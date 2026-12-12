@@ -14,7 +14,6 @@
     <h2 class="text-uppercase text-center fs-1 mb-5 text-gray-600"> Informe:
         {{ $business->name == '' ? 'No se encuentra nombre de la empresa' : $business->name }} </h2>
     @php
-        \Jenssegers\Date\Date::setLocale('es');
     @endphp
     <div class="row mb-6">
         <div class="col-auto m-auto">
@@ -62,7 +61,7 @@
                         <!--end::Info-->
                         <!--begin::Subtitle-->
                         <span class="text-gray-400 fw-bolder pt-1 fw-bold fs-3 align-self-center">Saldo total hasta
-                            {{ ucwords(\Jenssegers\Date\Date::parse(Carbon\Carbon::now())->format('F Y')) }}</span>
+                            {{ ucwords(\Carbon\Carbon::now()->locale('es')->translatedFormat('F Y')) }}</span>
                         <!--end::Subtitle-->
                     </div>
                     <!--end::Title-->

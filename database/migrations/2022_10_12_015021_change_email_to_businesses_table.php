@@ -14,7 +14,7 @@ class ChangeEmailToBusinessesTable extends Migration
     public function up()
     {
         Schema::table('businesses', function (Blueprint $table) {
-            $table->string('email',70)->change();
+            $table->string('email', 70)->default('')->change();
         });
     }
 

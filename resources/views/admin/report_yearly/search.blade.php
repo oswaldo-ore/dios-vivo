@@ -3,7 +3,6 @@
         $total_ingreso = 0;
         $total_egreso = 0;
         $saldo_anual = 0;
-        \Jenssegers\Date\Date::setLocale('es');
     @endphp
 
     @if (!is_null($close))
@@ -54,7 +53,7 @@
             $saldo_anual += $book->total_saldo;
         @endphp
         <tr>
-            <td class="fw-bolder fs-6">{{ ucwords(\Jenssegers\Date\Date::parse($book->new_date . '-01')->format('Y - F ')) }}</td>
+            <td class="fw-bolder fs-6">{{ ucwords(\Carbon\Carbon::parse($book->new_date . '-01')->locale('es')->translatedFormat('Y - F ')) }}</td>
             <td class="fw-bolder text-uppercase">{{ !isset($book->category_id) ? 'Todos' : $book->category->name }}</td>
             <td>
                 <span class="badge badge-light-primary fs-7  ">

@@ -26,7 +26,6 @@
 
 <body style="background-color: white;">
     @php
-        \Jenssegers\Date\Date::setLocale('es');
     @endphp
     <div class="  @isset($background) p-0 @endisset ">
 
@@ -90,9 +89,9 @@
                 style="border-bottom: 0; margin-bottom: 15px">
                 <div class="col-auto">
                     Cerrar caja desde
-                    <strong>{{ ucwords(\Jenssegers\Date\Date::parse($dateInicio)->format('j F Y')) }}</strong>
+                    <strong>{{ ucwords(\Carbon\Carbon::parse($dateInicio)->locale('es')->translatedFormat('j F Y')) }}</strong>
                     al
-                    <strong>{{ ucwords(\Jenssegers\Date\Date::parse($dateFin)->format('j F Y')) }}</strong>
+                    <strong>{{ ucwords(\Carbon\Carbon::parse($dateFin)->locale('es')->translatedFormat('j F Y')) }}</strong>
                 </div>
                 <div class="col-auto">
                     <span class="float-right"> <strong>Categoria:</strong>
