@@ -47,7 +47,7 @@ Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) and [RUNTIME_SETUP.md](RUNTI
 - [ ] D03-08 — Verify final upgrade
   - Depends on: D03-07
   - Required reading: `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Security audit, regression and isolated deployment verified.
+  - Acceptance: Security audit, clean isolated runtime boot, route/config/view checks and full regression verified. No production deployment.
   - Evidence: pending
 
 ## Acceptance
