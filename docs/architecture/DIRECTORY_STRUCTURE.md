@@ -4,13 +4,18 @@
 app/
   Mcp/{Servers,Middleware}/
   Modules/{Module}/
-    Domain/{Entities,ValueObjects,Contracts,Exceptions}/
-    Application/{Context}/{Actions,DTOs}/
-    Infrastructure/{Models,Repositories,Adapters}/
-    Presentation/Http/{Controllers,Requests,Resources}/
-    Presentation/Mcp/{Context}/Tools/
-    Presentation/Jobs/
+    Domain/{Entities,Aggregates,ValueObjects,Contracts,Services,Events,Specifications,Exceptions,Enums}/
+    Application/
+      {Context}/{Actions,DTOs}/
+      {Contracts,Services,Workflows,Exceptions}/
+    Infrastructure/{Models,Repositories,Mappers,Adapters,Clients,Providers,Cache,Queue,Authorization}/
+    Presentation/
+      Http/{Controllers,Requests,Resources,Middleware,Rules}/
+      Mcp/{Context}/Tools/
+      Mcp/Servers/
+      {Jobs,Listeners}/
+      Console/Commands/
   Shared/
 tests/{Unit,Feature,Integration,Architecture}/
 ```
-Create only directories containing actual implementations. Preserve legacy directories and Laravel autoloading. Group use cases by functional context.
+Example: app/Modules/Finance/Application/Expenses/Actions/CreateExpenseAction.php. Context is a functional grouping, not necessarily a separate bounded context. One Action, Request and DTO per feature; resource Controller may expose multiple methods, each invoking one Action. Shared contracts may be extended only when semantically substitutable. Create only used directories. Keep existing routes, migrations, seeders and factories in conventional Laravel locations.

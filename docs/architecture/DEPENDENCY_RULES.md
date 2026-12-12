@@ -1,9 +1,8 @@
 # Dependency rules
-
-- Domain is framework-independent in new code.
-- Application depends on domain contracts, not transport or Eloquent.
-- Infrastructure implements contracts and wraps legacy persistence.
-- Presentation invokes application use cases.
-- Resolve dependencies through Laravel's container.
-- Cross-module access uses explicit public contracts or use cases.
-- Shared must not depend on modules.
+- Domain depends on no outer layer or Laravel.
+- Application depends on Domain and its own ports; never directly on Eloquent, DB or transport.
+- Infrastructure implements Domain repository contracts and Application technical ports.
+- Presentation invokes Application; no direct persistence or business orchestration.
+- Composition roots/providers may bind outer implementations to inner contracts.
+- Cross-module access uses public contracts/use cases; Shared cannot depend on modules.
+- Domain invariants and application authorization apply to every transport. Map exceptions at boundaries. Use transaction ports and persistent idempotency for retryable writes.

@@ -1,11 +1,11 @@
 # Agent instructions
-- Read docs/architecture/ARCHITECTURE.md and the active plan index before changes.
-- Read only relevant artifact rules and active phase.
-- Load the audit skill for audits and create-plan skill for creating or executing plans.
-- Skills: .opencode/skills/audit/SKILL.md and .opencode/skills/create-plan/SKILL.md.
-- Execute one authorized unchecked task at a time. Verify acceptance, immediately tick the task and record evidence. Leave blocked tasks unchecked.
-- Update phase index only after all required tasks pass. Never claim unexecuted tests passed.
-- Work on the approved feature branch; never merge main or deploy without approval.
+- Read docs/architecture/ARCHITECTURE.md and active plan index before changes.
+- Read only relevant artifact rules via docs/architecture/artifacts/README.md.
+- Load .opencode/skills/audit/SKILL.md for audits and .opencode/skills/create-plan/SKILL.md for plans and execution.
+- Execute one authorized unchecked task at a time; verify acceptance, tick immediately and record evidence. Leave blocked tasks unchecked.
+- Update phase index only after required checks pass. Never claim unexecuted tests passed.
+- Read and prepare changes freely within scope; show diff and obtain explicit approval before remote commit/push. Merge and deployment require separate approval.
 - Preserve legacy behavior; no broad refactoring. Inspect existing implementations first.
+- One Action, Request and DTO per feature; Controllers may have multiple methods, each invoking one Action. Actions use repositories, never direct Model/DB queries.
 - Use isolated databases and synthetic fixtures. Never expose secrets.
 - Keep documentation concise, in English, and scoped to the task.
