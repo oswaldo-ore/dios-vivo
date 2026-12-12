@@ -5,17 +5,17 @@ Target: latest stable Laravel release at D01 execution, with a supported compati
 
 - [x] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
 - [x] [D01 — Audit current application](D01_AUDIT.md)
-- [ ] [D02 — Establish regression baseline](D02_REGRESSION_TESTS.md)
-- [ ] [D03 — Upgrade PHP and Laravel](D03_FRAMEWORK_UPGRADE.md)
+- [x] [D02 — Establish regression baseline](D02_REGRESSION_TESTS.md)
+- [x] [D03 — Upgrade PHP and Laravel](D03_FRAMEWORK_UPGRADE.md)
 - [ ] [D04 — Install independent MCP infrastructure](D04_MCP_INFRASTRUCTURE.md)
 - [ ] [D05 — Secure MCP](D05_MCP_SECURITY.md)
 - [ ] [D06 — Implement approved financial tools](D06_MCP_TOOLS.md)
 - [ ] [D07 — Verify independent MCP](D07_MCP_ACCEPTANCE.md)
 - [ ] [D08 — Integrate Gateway after separate approval](D08_GATEWAY_INTEGRATION.md)
 
-Authorized execution scope and mode: pending approval.
+Authorized execution scope and mode: D00–D07, continuous execution. D08 and remote operations require separate approval.
 
-Current phase: D00. Execution has not started; no runtime checks performed.
+Current phase: D03 accepted. D00–D03 are complete; D04 is next and has not started. The verified Laravel stages and their independent local commits are recorded in D03.
 
 ## Handoff
 For D04–D07, [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md) is the MCP MVP technical specification; the authoritative executable checklists remain D04–D07. This is one master plan with two sequential workstreams, not two independent plan roots.
