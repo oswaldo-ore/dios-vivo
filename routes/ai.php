@@ -1,0 +1,8 @@
+<?php
+
+use App\Mcp\Presentation\Middleware\CorrelateMcpErrors;
+use App\Mcp\Presentation\Servers\McpServer;
+use Laravel\Mcp\Facades\Mcp;
+
+Mcp::web('/mcp/dios-vivo', McpServer::class)
+    ->middleware(['auth:sanctum', CorrelateMcpErrors::class]);

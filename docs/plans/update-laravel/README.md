@@ -7,7 +7,7 @@ Target: latest stable Laravel release at D01 execution, with a supported compati
 - [x] [D01 — Audit current application](D01_AUDIT.md)
 - [x] [D02 — Establish regression baseline](D02_REGRESSION_TESTS.md)
 - [x] [D03 — Upgrade PHP and Laravel](D03_FRAMEWORK_UPGRADE.md)
-- [ ] [D04 — Install independent MCP infrastructure](D04_MCP_INFRASTRUCTURE.md)
+- [x] [D04 — Install independent MCP infrastructure](D04_MCP_INFRASTRUCTURE.md)
 - [ ] [D05 — Secure MCP](D05_MCP_SECURITY.md)
 - [ ] [D06 — Implement approved financial tools](D06_MCP_TOOLS.md)
 - [ ] [D07 — Verify independent MCP](D07_MCP_ACCEPTANCE.md)
@@ -15,10 +15,10 @@ Target: latest stable Laravel release at D01 execution, with a supported compati
 
 Authorized execution scope and mode: D00–D07, continuous execution. D08 and remote operations require separate approval.
 
-Current phase: D03 accepted. D00–D03 are complete; D04 is next and has not started. The verified Laravel stages and their independent local commits are recorded in D03.
+Current phase: D05. D00–D04 are accepted; the verified Laravel stages and their independent local commits are recorded in D03. D05–D07 are sequential and must be executed in order. The MCP MVP catalogue is fixed at exactly five Tools: `list_categories`, `get_balance`, `list_movements`, `register_income` and `register_expense`.
 
 ## Handoff
-For D04–D07, [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md) is the MCP MVP technical specification; the authoritative executable checklists remain D04–D07. This is one master plan with two sequential workstreams, not two independent plan roots.
+For D04-D07, [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md) is the MCP MVP technical specification; the authoritative executable checklists remain D04-D07. D04 is accepted; D05-D07 must follow the dependency tables in their files. D05-03 requires approval for one new idempotency table before implementation. This is one master plan with two sequential workstreams, not two independent plan roots.
 Use [RUNTIME_SETUP.md](RUNTIME_SETUP.md) for the reusable PHP environment. Read [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) for scope and [TESTING_SETUP.md](TESTING_SETUP.md) for D02 setup. Reuse [static audit](audits/laravel-upgrade.md) and [regression matrix](REGRESSION_MATRIX.md).
 
 ## Resume
