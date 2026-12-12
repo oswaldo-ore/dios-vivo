@@ -1,4 +1,6 @@
 # Testing strategy
+Use Pest for all automated tests. Run the suite with `./vendor/bin/pest`.
+
 ## Isolation
 Automated tests must never communicate with real external services. Mock or fake external contracts or transports (HTTP, MCP, Gateway, Evolution, AI, mail, storage and webhooks). Unexpected external requests must fail. Cover every transport, including SDKs that bypass Laravel HTTP. Use synthetic fixtures and an isolated production-equivalent database for persistence integration; never use production credentials or data.
 ## Test boundaries

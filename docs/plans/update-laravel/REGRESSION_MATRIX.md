@@ -1,5 +1,5 @@
 # Regression matrix
-Real HTTP Feature tests, compatible Pest preferred; PHPUnit fallback. Real isolated DB, synthetic fixtures, frozen time, external mocks only. Blade assert view/data/content; AJAX send actual headers and payload. Browser tests only if necessary and approved. Confirm expected behavior on Laravel 8; do not bless defects.
+Real HTTP Feature tests in Pest. Run the same suite throughout the upgrade with `./vendor/bin/pest`. Use an isolated DB, synthetic fixtures, frozen time and external mocks. Assert Blade views, data and content; send actual AJAX headers and payload. Browser tests only if necessary and approved. Confirm expected behavior on Laravel 8; do not bless defects.
 | ID | Task | Assertions |
 |---|---|---|
 | R01 | D02-03 | Login/logout, invalid credentials, guest redirects, disabled user, actual authorization, Sanctum user. |
