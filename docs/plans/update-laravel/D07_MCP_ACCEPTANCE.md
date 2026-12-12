@@ -1,35 +1,22 @@
-# D07 — Verify independent MCP
+# D07 — Verify independent MCP MVP
 
 ## Objective
-Verify independent MCP.
+Prove Dios Vivo MCP is independently usable, authenticated and safe before Gateway integration.
 
 ## Prerequisites
-Complete D06.
+D06 accepted; use isolated D02 runtime and synthetic database.
 
 ## Tasks
-- [ ] D07-01 — Verify protocol and schemas
-  - Depends on: phase prerequisites
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Initialization and discovery pass.
-  - Evidence: pending
-- [ ] D07-02 — Verify authorized operations
-  - Depends on: D07-01
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Read and write contracts pass.
-  - Evidence: pending
-- [ ] D07-03 — Verify negative cases
-  - Depends on: D07-02
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Errors, isolation and idempotency pass.
-  - Evidence: pending
-- [ ] D07-04 — Run Inspector and regression
-  - Depends on: D07-03
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Independent acceptance evidence recorded.
-  - Evidence: pending
+- [ ] D07-01 — Verify protocol and native discovery
+  - Authenticated Streamable HTTP initialize, tools/list and tools/call.
+  - Exactly the approved MVP catalogue is exposed; no custom registry divergence.
+- [ ] D07-02 — Verify read Tools
+  - Categories, balance and movements; schema, bounds, filters and business isolation.
+- [ ] D07-03 — Verify write Tools
+  - Income and expense, decimal correctness, atomicity, retry and concurrent idempotency.
+- [ ] D07-04 — Verify security and regressions
+  - Unauthorized, forged identity, cross-business, invalid input, safe errors and rate limits.
+  - Run full D02 HTTP/Blade regression; MCP Inspector evidence and client setup handoff recorded.
 
 ## Acceptance
-All required tasks verified and evidence recorded; approved exclusions documented.
-
-## Blockers
-None recorded.
+Independent authenticated MCP client discovers and invokes all approved MVP Tools; security and regression tests pass; no Gateway dependency. Fixes reopen the owning task.

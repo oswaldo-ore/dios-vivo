@@ -1,60 +1,34 @@
-# D06 — Implement approved financial tools
+# D06 — Implement Dios Vivo MCP MVP Tools
 
 ## Objective
-Implement approved financial tools.
+Expose only five verified existing business capabilities through the central MCP Server.
 
 ## Prerequisites
-Complete D05.
+D05 accepted. Confirm each capability and contract against D01 audit and baseline tests before implementation.
 
-## Tasks
-- [ ] D06-01 — Consult accounts
-  - Depends on: phase prerequisites
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-02 — Consult currencies
-  - Depends on: D06-01
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-03 — Consult categories
-  - Depends on: D06-02
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-04 — Consult balances
-  - Depends on: D06-03
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-05 — Consult movements
-  - Depends on: D06-04
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-06 — Register income
-  - Depends on: D06-05
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-07 — Register expenses
-  - Depends on: D06-06
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-08 — Modify movements if approved
-  - Depends on: D06-07
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
-- [ ] D06-09 — Delete movements if approved
-  - Depends on: D06-08
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
-  - Evidence: pending
+## MVP catalogue
+- [ ] D06-01 — list_categories (read)
+- [ ] D06-02 — get_balance (read)
+- [ ] D06-03 — list_movements (read; bounded filters/pagination)
+- [ ] D06-04 — register_income (write; idempotent)
+- [ ] D06-05 — register_expense (write; idempotent)
+
+Each task is serial and limited to its Tool, central registration, exact public Action/DTO/repository adapter required, and focused tests. Reuse existing logic. Extract only the necessary operation into an Action when none exists; preserve HTTP/Blade behavior. No broad refactoring or unrelated defect fixes.
+
+## Contract required before coding each Tool
+Record name, description, input/output schema, required/optional fields, date and decimal semantics, authenticated business scope, authorization, side effects, errors, idempotency (writes), result bounds and regression mapping.
+
+## Acceptance per Tool
+- SDK discovers explicitly registered Tool.
+- Input/output schemas are correct.
+- Authenticated user sees only authorized business data.
+- Happy path and invalid/unauthorized/failure paths pass.
+- Reads are bounded; writes atomic and idempotent.
+- Existing HTTP/Blade behavior remains unchanged.
+- No direct Model, DB or business logic in Tool.
+
+## Exclusions
+Accounts, currencies, transfers, update/delete movements, closures, reports, custom catalog, ToolSearch, Resources, Prompts, Apps, Skills and streaming. Add only through separately approved scope change.
 
 ## Acceptance
-All required tasks verified and evidence recorded; approved exclusions documented. Follow legacy migration rules for each tool; writes require idempotency.
-
-## Blockers
-None recorded.
+All supported MVP Tools verified; unsupported candidates documented as excluded.

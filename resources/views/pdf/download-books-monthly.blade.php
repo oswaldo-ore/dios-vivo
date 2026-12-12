@@ -293,7 +293,6 @@
 
 <body>
     @php
-        \Jenssegers\Date\Date::setLocale('es');
     @endphp
     <div style="padding: 0">
         <div class="card-body">
@@ -321,9 +320,9 @@
             </table>
             <div class="card-header px-1 py-2" style="border-bottom: 0; margin-bottom: 15px; font-size: 14px">
                 Reporte desde
-                <strong>{{ ucwords(\Jenssegers\Date\Date::parse($dateInicio)->format('j F Y')) }}</strong>
+                <strong>{{ ucwords(\Carbon\Carbon::parse($dateInicio)->locale('es')->translatedFormat('j F Y')) }}</strong>
                 al
-                <strong>{{ ucwords(\Jenssegers\Date\Date::parse($dateFin)->format('j F Y')) }}</strong>
+                <strong>{{ ucwords(\Carbon\Carbon::parse($dateFin)->locale('es')->translatedFormat('j F Y')) }}</strong>
                 <span class="float-right"> <strong>Categoria:</strong>
                     {{ $category_id == 0 ? 'Todas las categorias' : $category->name }}</span>
 

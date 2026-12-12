@@ -1,7 +1,7 @@
 # TOOL
 
 ## Layer and location
-presentation. `app/Modules/{Module}/Presentation/Mcp/{Context}/Tools/`
+presentation. `app/Mcp/Presentation/Tools/{Context}/`
 
 ## Rules
 - Constructor injection required where SDK supports it; verify construction and parent initialization in D04. Document SDK-required exceptions.
@@ -16,7 +16,7 @@ presentation. `app/Modules/{Module}/Presentation/Mcp/{Context}/Tools/`
 <?php
 declare(strict_types=1);
 
-namespace App\Modules\Finance\Presentation\Mcp\Expenses\Tools;
+namespace App\Mcp\Presentation\Tools\Expenses;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

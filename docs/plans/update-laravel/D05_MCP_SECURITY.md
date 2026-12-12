@@ -1,40 +1,29 @@
-# D05 — Secure MCP
+# D05 — Secure Laravel MCP MVP
 
 ## Objective
-Secure MCP.
+Protect MCP requests and financial operations using Dios Vivo's existing identity and business authorization.
 
 ## Prerequisites
-Complete D04.
+D04 accepted; read MCP_SERVER_PLAN.md.
 
 ## Tasks
-- [ ] D05-01 — Implement authentication and identity binding
-  - Depends on: phase prerequisites
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/infrastructure/AUTHORIZATION_ADAPTER.md`.
-  - Acceptance: Untrusted identity rejected.
-  - Evidence: pending
-- [ ] D05-02 — Reuse authorization and isolation
-  - Depends on: D05-01
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/infrastructure/AUTHORIZATION_ADAPTER.md`.
-  - Acceptance: Cross-user access denied.
-  - Evidence: pending
-- [ ] D05-03 — Implement persistent write idempotency
-  - Depends on: D05-02
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/infrastructure/AUTHORIZATION_ADAPTER.md`.
-  - Acceptance: Duplicate writes prevented.
-  - Evidence: pending
-- [ ] D05-04 — Configure limits and secrets
-  - Depends on: D05-03
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Limits and redaction verified.
-  - Evidence: pending
+- [ ] D05-01 — Configure route authentication
+  - Prefer existing supported token authentication (Sanctum only if already installed); no new OAuth/Passport system without approval.
+  - Acceptance: unauthenticated requests denied; valid test identity resolved.
+- [ ] D05-02 — Enforce business identity and authorization
+  - Derive principal and business scope server-side; reject caller-supplied identity overrides; reuse existing authorization.
+  - Acceptance: cross-user and cross-business access denied.
+- [ ] D05-03 — Implement write idempotency
+  - Persistent key scoped by principal/business, Tool and key; canonical payload match; concurrency-safe uniqueness; atomic mutation/result; replay same result; conflict on changed payload.
+  - Reuse an existing safe implementation or approve minimum persistence change.
+  - Acceptance: retry, concurrency, payload conflict and rollback tests pass.
+- [ ] D05-04 — Add rate limits and safe logging
+  - Acceptance: limits tested; no credentials, tokens or sensitive financial payloads in logs/errors.
 - [ ] D05-05 — Run negative security tests
-  - Depends on: D05-04
-  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Security suite passes.
-  - Evidence: pending
+  - Acceptance: missing/invalid credentials, forged identity, forbidden business, invalid payload, replay and concurrency cases pass.
+
+## Exclusions
+No duplicate ACL, per-Tool approval, public unauthenticated endpoint or production exposure.
 
 ## Acceptance
-All required tasks verified and evidence recorded; approved exclusions documented.
-
-## Blockers
-None recorded.
+All tasks verified with evidence.

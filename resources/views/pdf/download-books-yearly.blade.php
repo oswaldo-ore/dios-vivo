@@ -293,7 +293,6 @@
 
 <body>
     @php
-        \Jenssegers\Date\Date::setLocale('es');
     @endphp
     <div style="padding: 0">
         <div class="card-body">
@@ -393,7 +392,7 @@
                                                     style="padding: 3px !important; background-color: rgba(254, 254, 254, 0.3);text-align: center">
                                                     <strong>
                                                         Monto total hasta:
-                                                        {{ \Jenssegers\Date\Date::parse(Carbon\Carbon::parse($books->first()->new_date . '-01')->endOfYear())->format(
+                                                        {{ \Carbon\Carbon::parse(Carbon\Carbon::parse($books->first()->new_date . '-01')->endOfYear())->locale('es')->translatedFormat(
                                                             'F Y',
                                                         ) }}
                                                     </strong>
@@ -516,7 +515,7 @@
                             <tr>
                                 <td class="center">{{ $loop->iteration + (!is_null($close) ? 1 : 0) }}</td>
                                 <td class="left strong" style="font-weight: 700;">
-                                    {{ ucwords(\Jenssegers\Date\Date::parse($book->new_date . '-01')->format('Y - F ')) }}
+                                    {{ ucwords(\Carbon\Carbon::parse($book->new_date . '-01')->locale('es')->translatedFormat('Y - F ')) }}
                                 </td>
                                 <td class="left" style="font-weight: 600; ">
                                     {{ !isset($book->category_id) ? 'Todos' : $book->category->name }}

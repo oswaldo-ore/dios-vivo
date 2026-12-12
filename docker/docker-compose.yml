@@ -1,0 +1,101 @@
+x-runtime: &runtime
+  image: ${COMPOSE_PROJECT_NAME}-php:${PHP_VERSION:-8.1}
+  build:
+    context: .
+    args:
+      PHP_VERSION: ${PHP_VERSION:-8.1}
+
+services:
+  db:
+    # Local substitute for the existing MySQL 8.0 Compose lane, not a production version claim.
+    image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    # The pinned image escapes underscores in the schema grant (with partial_revokes off).
+    command: ["--bind-address=127.0.0.1", "--mysqlx=OFF", "--partial-revokes=OFF"]
+    network_mode: none
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: dios_vivo_testing
+      MYSQL_USER: dios_vivo_test
+      MYSQL_PASSWORD: test_password_local
+    volumes:
+      - db_test_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h 127.0.0.1 -u "$${MYSQL_USER}" "$${MYSQL_DATABASE}" -e 'SELECT 1'
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  deps:
+    <<: *runtime
+    profiles: [setup]
+    # The networked lane can see the manifests, but not application files or .env files.
+    volumes:
+      - ../composer.json:/var/www/html/composer.json:ro
+      - ../composer.lock:/var/www/html/composer.lock:ro
+      - type: volume
+        source: vendor
+        target: /var/www/html/vendor
+        volume:
+          nocopy: true
+      - composer_downloads:/composer-downloads
+    command:
+      - sh
+      - -ec
+      - |
+        rm -rf vendor/* vendor/.[!.]* vendor/..?*
+        composer --no-plugins --no-scripts install --no-interaction --prefer-dist
+        # Generate Pest's plugin manifest using the explicitly allowed Composer plugin.
+        COMPOSER_DISABLE_NETWORK=1 composer --no-scripts pest:dump-plugins --no-interaction
+        if [ -d vendor/pestphp/pest-plugin-mutate ]; then
+          mkdir -p vendor/pestphp/pest-plugin-mutate/.temp
+        fi
+        sha256sum composer.json composer.lock > vendor/.runtime-lock
+        php -r 'echo PHP_VERSION, PHP_EOL;' > vendor/.runtime-php
+
+  app:
+    <<: *runtime
+    profiles: [testing]
+    depends_on:
+      db:
+        condition: service_healthy
+    network_mode: service:db
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      APP_ENV: testing
+      COMPOSER_DISABLE_NETWORK: "1"
+    volumes:
+      - ..:/var/www/html
+      - type: tmpfs
+        target: /var/www/html/bootstrap/cache
+      - type: volume
+        source: vendor
+        target: /var/www/html/vendor
+        read_only: true
+        volume:
+          nocopy: true
+      - type: tmpfs
+        target: /var/www/html/vendor/pestphp/pest/.temp
+      - type: tmpfs
+        target: /var/www/html/vendor/pestphp/pest-plugin-mutate/.temp
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if ! sha256sum --status -c vendor/.runtime-lock ||
+           [ "$$(cat vendor/.runtime-php)" != "$$(php -r 'echo PHP_VERSION;')" ]; then
+          echo 'Install the current lockfile with the deps service first.' >&2
+          exit 1
+        fi
+        exec "$$@"
+      - --
+    command: ["php", "--version"]
+
+volumes:
+  db_test_data:
+  composer_downloads:
+  vendor:
+    name: ${COMPOSE_PROJECT_NAME}-vendor-php-${PHP_VERSION:-8.1}
