@@ -2,20 +2,16 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
-     *
-     * @return void
+     * Root URL redirects unauthenticated visitors to /admin/ (then to login).
      */
-    public function test_example()
+    public function test_root_redirects(): void
     {
         $response = $this->get('/');
-
-        $response->assertStatus(200);
+        $response->assertRedirect('admin/');
     }
 }

@@ -3,8 +3,8 @@
 Implementation branch: feature/update-laravel-version. One master plan with two execution workstreams: D00–D03 upgrade Laravel/PHP; D04–D07 implement and independently verify the MCP MVP. D08 Gateway integration is a separate, gated future phase. D00–D03 prohibit refactoring and DDD migration; D04–D07 permit only approved tool-specific extraction. Execution authorization remains required; D08 separately gated.
 Target: latest stable Laravel release at D01 execution, with a supported compatible PHP version. Verify official release and upgrade guides; Laravel 13 is the current planning milestone, not a verified ceiling. Do not silently lower the target. Execute phases in order using the execute-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
 
-- [ ] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
-- [ ] [D01 — Audit current application](D01_AUDIT.md)
+- [x] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
+- [x] [D01 — Audit current application](D01_AUDIT.md)
 - [ ] [D02 — Establish regression baseline](D02_REGRESSION_TESTS.md)
 - [ ] [D03 — Upgrade PHP and Laravel](D03_FRAMEWORK_UPGRADE.md)
 - [ ] [D04 — Install independent MCP infrastructure](D04_MCP_INFRASTRUCTURE.md)

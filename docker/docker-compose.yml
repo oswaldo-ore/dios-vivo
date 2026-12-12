@@ -1,0 +1,68 @@
+# Reusable upgrade test environment.
+# Usage:
+#   PHP_VERSION=8.1 docker compose -f docker/docker-compose.yml up --build --abort-on-container-exit
+#   PHP_VERSION=8.2 docker compose -f docker/docker-compose.yml up --build --abort-on-container-exit
+#   PHP_VERSION=8.3 docker compose -f docker/docker-compose.yml up --build --abort-on-container-exit
+#
+# The app service runs in --no-interaction --env=testing mode.
+# The db service is isolated and accessed only by the app container.
+# No external egress permitted during test execution (network: test_net is internal).
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root_test_only
+      MYSQL_DATABASE: dios_vivo_testing
+      MYSQL_USER: dios_vivo_test
+      MYSQL_PASSWORD: test_password_local
+    volumes:
+      - db_test_data:/var/lib/mysql
+    networks:
+      - test_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_test_only"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.3}
+    volumes:
+      - ..:/var/www/html
+      - composer_cache:/tmp/composer-cache
+    working_dir: /var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: testing
+      APP_KEY: ""
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: dios_vivo_testing
+      DB_USERNAME: dios_vivo_test
+      DB_PASSWORD: test_password_local
+    command: >
+      sh -c "
+        composer install --no-interaction --no-scripts --prefer-dist &&
+        php artisan key:generate --env=testing --force &&
+        php artisan config:clear &&
+        php artisan migrate --env=testing --force &&
+        php vendor/bin/phpunit --testdox
+      "
+    networks:
+      - test_net
+
+networks:
+  test_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  db_test_data:
+  composer_cache:
