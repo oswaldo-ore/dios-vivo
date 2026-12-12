@@ -32,4 +32,4 @@
 - Keep documentation concise, in English, and scoped to the task.
 
 ## OpenCode
-Use /status, /next, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow and permissions](docs/OPENCODE.md). Commands do not override task authorization.
+Use /status, /next, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow](docs/OPENCODE.md). Commands do not override task authorization.
