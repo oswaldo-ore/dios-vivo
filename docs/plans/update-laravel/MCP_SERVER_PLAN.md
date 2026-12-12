@@ -1,50 +1,76 @@
-# Independent MCP server implementation
+# Dios Vivo MCP MVP
 
-## Scope and dependencies
-D04–D07 follow verified D03 acceptance and explicit execution authorization. Use the official laravel/mcp package; verify installed-version APIs and official documentation before coding (https://laravel.com/docs/mcp). Reuse D02 runtime, synthetic database and regression suite. No custom MCP protocol, AI provider, WhatsApp integration, Gateway changes, broad DDD migration or production deployment. D08 requires separate approval.
+## Goal
+Expose a small, authenticated MCP interface over existing Dios Vivo business capabilities. Use the official laravel/mcp SDK and preserve modular DDD. Complete only after D03 (latest stable Laravel target) is accepted.
 
-## D04 — Infrastructure
-Install compatible SDK through Composer without bypasses. Use standard Streamable HTTP for remote clients; choose and document route and supported protocol versions using actual SDK APIs. Use one central DiosVivoServer with explicit tool registration grouped by context and automatic client discovery. Keep initial smoke server isolated until security passes. Verify initialize, tools/list and tools/call with harmless tool; remove or restrict smoke tool before acceptance. Structured errors and correlation without credentials or sensitive payloads.
+## MVP boundaries
+Included: one remote Streamable HTTP server, one central Server class, explicit native SDK Tool registration, authentication, server-side business identity, bounded read Tools, two financial write Tools, structured schemas/responses, persistent write idempotency, automated tests and MCP Inspector verification.
 
-## D05 — Security
-Choose SDK-supported authentication after auditing existing auth; bind authenticated principal and permitted business identity server-side, never trust caller-supplied user_id. Enforce existing authorization at execution, deny unknown or unauthorized access, rate-limit and redact logs. No duplicated Gateway business ACL or per-tool manual approval. For writes require persistent idempotency scoped by principal/business, tool and key, canonical payload comparison, atomic financial mutation and result persistence, concurrency-safe uniqueness, replay of same result and conflict for changed payload. Test missing/invalid credentials, forged identity, forbidden access, invalid inputs, concurrent duplicates, rollback and redaction. No external exposure before security acceptance.
+Excluded: custom ToolCatalog/ToolDefinition, ToolSearch, Resources, Prompts, Apps, Skills, streaming, local STDIO, multiple servers, Passport/OAuth unless existing auth/client constraints require it, Gateway integration (D08), WhatsApp, AI provider, custom protocol, broad refactoring, new business features and production deployment.
 
-## D06 — Candidate catalog (approval required)
-Use D01 actual models/routes and baseline evidence; do not invent domain capabilities.
-| Task | Candidate capability | Scope |
-|---|---|---|
-| D06-01 | list_accounts | Read; only if existing account concept is verified |
-| D06-02 | list_currencies | Read existing currency data; no FX service |
-| D06-03 | list_categories | Read existing categories and state |
-| D06-04 | get_balance | Read existing business balance |
-| D06-05 | list_movements | Read existing date/category filters with bounded results |
-| D06-06 | register_income | Existing income semantics and atomic balance update |
-| D06-07 | register_expense | Existing expense semantics and atomic balance update |
-| D06-08 | update_movement | Only if supported and explicitly approved |
-| D06-09 | delete_movement | Only if explicitly approved; preserve reversal semantics |
-
-Names are proposals, not final API contracts. Before coding each tool record exact input/output schema, required fields, money representation, currency/date semantics, authorization, side effects, errors, idempotency and regression mapping. No transfer, closure, destructive bulk operation or new financial capability without scope approval. Record unsupported capabilities as proposed exclusions, not completed implementations.
-
-## Approved directory decision
-
-```text
+## Architecture
+```
 app/Mcp/Presentation/
   Servers/DiosVivoServer.php
-  Middleware/
-  Tools/{Context}/
-app/Modules/{Module}/
+  Middleware/                 # only when route middleware is insufficient
+  Tools/
+    Finance/
+      Categories/ListCategoriesTool.php
+      Balances/GetBalanceTool.php
+      Movements/ListMovementsTool.php
+      Movements/RegisterIncomeTool.php
+      Movements/RegisterExpenseTool.php
+
+app/Modules/Finance/
   Domain/
   Application/{Context}/{Actions,DTOs}/
-  Infrastructure/
-  Presentation/Http/
+  Infrastructure/{Models,Repositories,Providers}/
+  Presentation/Http/{Controllers,Requests,Resources}/
+
+routes/ai.php                 # official SDK route registration
 ```
-One Tool file per capability; use SDK schema and response APIs, no redundant HTTP Request/Resource per tool. Central MCP presentation depends only on public Application use cases/DTOs and technical ports; no direct financial Models, repositories or business rules. Existing HTTP consumers remain in their modules. Create only used directories. This decision supersedes distributed MCP paths in V1; architecture artifacts are updated together.
+
+MCP is an inbound Presentation adapter. The Server registers Tools; it owns no business logic. Tools validate MCP input, derive identity from authenticated context, map to DTOs, invoke one Application Action and return SDK responses. Actions are transport-independent and shared with HTTP where contracts match. Repositories and Models remain in the business module. Do not add MCP Domain/Application/Infrastructure layers or a custom catalogue.
+
+Laravel documents its generator default as app/Mcp/Servers. Keep the agreed app/Mcp/Presentation path only after verifying Composer autoloading, namespace resolution, SDK discovery and generator workflow. Adapt generated class location deliberately; do not create duplicate Servers. Use official routes/ai.php registration.
+
+## MVP tools
+| Tool | Operation | Access |
+|---|---|---|
+| list_categories | Read existing categories | Read |
+| get_balance | Read current business balance | Read |
+| list_movements | Bounded, filtered movement query | Read |
+| register_income | Existing income use case | Write |
+| register_expense | Existing expense use case | Write |
+
+Names are candidates. D01 must confirm real flows, inputs, outputs, ownership/business scope and HTTP behavior. If a capability does not exist, exclude it; do not invent accounts, currencies, transfers, edit/delete, closures or reports.
 
 ## Implementation rules
-SDK -> authenticated context -> validation -> Tool -> DTO -> Action -> Repository -> structured result. Follow existing architecture artifacts, constructor DI and naming conventions. Tool contains no financial logic or direct DB access. Extract only the business behavior required for approved tools into shared Actions/repository contracts, preserving existing HTTP/Blade behavior. Avoid duplicate financial implementations. Writes must preserve transaction consistency and existing balance semantics; separately approve any unrelated legacy defect fix. Use exact decimal representation consistent with existing schema; do not introduce floating-point arithmetic. Test each tool through SDK and existing HTTP regression where affected.
+- Use official SDK Server, Tool, Request, Response, schema, route and testing APIs from the Composer-locked version. Verify signatures against installed package source.
+- One PHP file per Tool. Explicit registration in central Server. SDK discovery is authoritative; no duplicate custom registry.
+- Constructor DI where SDK supports it. If base Tool contract prevents it, document the SDK-specific exception and use Laravel container resolution.
+- Define input and output schemas; bounded pagination and date ranges. Use decimal-safe amounts, never floating-point money.
+- Authenticate at HTTP route. Prefer existing supported token auth (e.g. Sanctum if already installed); do not add Passport/OAuth or a new identity system without evidence and approval.
+- Derive user/business identity from authenticated context. Never trust caller-supplied actor_id, user_id or business_id. Enforce existing authorization in each Action.
+- Write Tools require persistent idempotency scoped by principal/business, Tool and key; canonical payload comparison; concurrency-safe uniqueness; atomic mutation/result; same-result replay; changed-payload conflict. Reuse existing safe mechanism if available; otherwise approve the minimum persistence change.
+- No direct Eloquent, DB, HTTP or business calculations in Tools. Actions depend on repository contracts; preserve HTTP behavior when extracting shared use cases.
+- Return structured minimal data; do not expose internal exceptions, secrets or unrelated financial data. Apply rate limits and redact logs.
+- Automated tests use synthetic DB fixtures and local SDK calls; no external network. Test auth, business isolation, schemas, discovery, happy paths, failures, idempotency, concurrency and rollback.
 
-## D07 — Independent acceptance
-Verify authenticated protocol initialization, automatic discovery, schemas, valid reads/writes, validation failures, permission denial, isolation, retries and idempotency with local SDK tests and a real local MCP client/Inspector. Automated tests must not contact external services; use local protocol endpoint and synthetic data. Run full D02 regression and clean install. Document endpoint, transport, authentication setup without secrets, approved catalog, schemas, error semantics, idempotency and sample client calls in a client handoff. No Gateway dependency. Record versions and evidence in existing task checklist/history; do not duplicate audits or valid checks. D08 remains separate.
+## D04 — SDK and server foundation
+Install compatible SDK; publish/register routes/ai.php; configure one Streamable HTTP endpoint, central Server metadata/instructions and explicit Tool registration. Verify initialize, tools/list and tools/call with a harmless Tool. Verify custom directory/namespace and constructor DI against installed SDK. Keep endpoint private/authenticated.
 
-## Execution bounds
-All D04–D07 tasks are serial by default because SDK registration, security, shared financial state and test DB overlap. Use medium worker for implementation and security; low worker for bounded documentation or smoke verification. Reuse D01 flow evidence; inspect only affected HTTP callers and public use cases. Rollback via approved stage recovery point and reversible isolated schema changes; never reset production data. Evidence stays in existing task checklist/history. No new task IDs or completion claims.
+## D05 — Security
+Use existing authentication integration; derive principal/business scope server-side; reuse business authorization; rate-limit; redact logs; implement and test write idempotency and transaction boundaries. No custom ACL or per-Tool approval workflow.
+
+## D06 — Five MVP Tools
+Confirm catalogue against D01. Implement one Tool at a time, reusing or minimally extracting existing Actions/DTOs/repository contracts. If no existing use case exists, implement only the exact capability approved; no unrelated refactoring. Remove unsupported candidates.
+
+## D07 — Acceptance
+Use SDK automated tests and MCP Inspector. Verify authenticated remote connection, discovery, schemas, read/write behavior, unauthorized and cross-business denial, duplicate/concurrent writes, rollback, structured errors and full D02 regression. Produce concise client setup documentation without secrets. No Gateway dependency.
+
+## Completion
+All approved MVP Tools work through authenticated remote MCP; only approved capabilities are exposed; HTTP/Blade regressions remain green; security/idempotency tests pass; no direct persistence/business logic in MCP Presentation; Inspector evidence and client handoff recorded.
+
+## Future, not MVP
+ToolSearch/native searchable catalogue only when tool count justifies it; Resources and Prompts for concrete client workflows; Apps, Skills and streaming only for demonstrated needs. D08 Gateway integration remains separately gated.
