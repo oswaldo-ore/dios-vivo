@@ -25,7 +25,7 @@ This is a cross-repository reference for the selected link + code login and the 
 ## MCP service identity and per-call actor identity
 
 - The project-scoped MCP technical Bearer authenticates the Gateway integration. It may authorize initialize/tools/list, but never identifies the financial actor.
-- Each user tools/call includes the short-lived HMAC actor assertion in _meta.gateway/actor-assertion. Existing assertion lifetime is 60 seconds and binds issuer, canonical audience, project, connection, session, tool, effective scopes, execution key, canonical argument hash, iat and exp.
+- Each user tools/call includes the short-lived HMAC actor assertion in tools/call.params._meta["gateway/actor-assertion"]. Existing assertion lifetime is 60 seconds and binds issuer, canonical audience, project, connection, session, tool, effective scopes, execution key, canonical argument hash, iat and exp.
 - The existing sub remains Gateway's internal user UUID. Add a separate signed externalSubject claim, e.g. dios-vivo:user:<stable-user-id>, derived only from Gateway's verified external identity. Do not interpret Gateway's internal UUID as a Laravel user ID.
 - Dios Vivo verifies the assertion and resolves (issuer, externalSubject) to its existing Laravel User, checks is_enabled on every tools/call, and establishes request-scoped actor context. No actor ID from Gemini/tool arguments is trusted; no actor context is shared across concurrent requests.
 - The actor-assertion HMAC key is separate from both the technical Bearer and the Dios Vivo-to-Gateway callback HMAC key. Provision and rotate them independently. Do not add X-DV-Delegated-Session or an opaque per-user grant unless a documented SDK interoperability failure and explicit user approval justify it.
