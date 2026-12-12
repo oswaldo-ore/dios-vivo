@@ -37,6 +37,9 @@ Read only relevant artifact rules. Cross-cutting standards are authoritative in 
 - [presentation/CONSOLE_COMMAND](presentation/CONSOLE_COMMAND.md)
 - [presentation/LISTENER](presentation/LISTENER.md)
 - [testing/TEST](testing/TEST.md)
+- [testing/MOCK](testing/MOCK.md)
+- [testing/FAKE](testing/FAKE.md)
+- [testing/FIXTURE](testing/FIXTURE.md)
 
 - [shared/BASE_DTO](shared/BASE_DTO.md)
 - [shared/HELPER](shared/HELPER.md)

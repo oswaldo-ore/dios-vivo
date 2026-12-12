@@ -4,6 +4,7 @@
 `tests/{Unit,Feature,Integration,Architecture}/`
 
 ## Rules
+- Follow [testing strategy](../../TESTING_STRATEGY.md); mock external services and block unexpected external requests.
 - Characterize critical legacy behavior before upgrading.
 - Use isolated production-equivalent database engine and synthetic fixtures; guard against production access.
 - Test Actions, permissions, isolation, rollback and idempotency; test HTTP/MCP contracts separately.

@@ -10,7 +10,7 @@ Complete D01.
 - [ ] D02-01 — Configure isolated test database
   - Depends on: phase prerequisites
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Production access prevented.
+  - Acceptance: Production access prevented; external transports mocked or faked and unexpected external requests fail, per docs/architecture/TESTING_STRATEGY.md.
   - Evidence: pending
 - [ ] D02-02 — Prepare synthetic fixtures
   - Depends on: D02-01
