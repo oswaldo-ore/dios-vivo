@@ -4,7 +4,7 @@
 Verify independent MCP.
 
 ## Prerequisites
-Complete D06.
+Complete D06. Follow [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md).
 
 ## Tasks
 - [ ] D07-01 — Verify protocol and schemas
@@ -25,7 +25,7 @@ Complete D06.
 - [ ] D07-04 — Run Inspector and regression
   - Depends on: D07-03
   - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Independent acceptance evidence recorded.
+  - Acceptance: Independent authenticated Streamable HTTP client and Inspector evidence, complete regression, negative security tests, clean install and client handoff recorded; no Gateway dependency.
   - Evidence: pending
 
 ## Acceptance
