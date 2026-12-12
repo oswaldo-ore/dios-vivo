@@ -18,15 +18,19 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Application\Expenses\DTOs;
 
 
-final readonly class CreateExpenseDTO {
+use App\Shared\DTOs\BaseDTO;
+
+final readonly class CreateExpenseDTO extends BaseDTO {
     public function __construct(
-        public string $actorId,
-        public string $accountId,
-        public int $minorUnits,
+        public string $actor_id,
+        public string $account_id,
+        public int $amount,
         public string $currency,
     ) {}
 }
 ```
+
+Use `CreateExpenseDTO::from($validatedData)` with trusted actor fields and explicitly normalized types. DTO properties are snake_case. See [BaseDTO](../shared/BASE_DTO.md).
 
 ## Testing
 Test mapping and nontrivial normalization.

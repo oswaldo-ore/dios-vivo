@@ -5,7 +5,7 @@ application. `app/Modules/{Module}/Application/{Context}/Actions/`
 
 ## Rules
 - One Action file per feature; one public execute method.
-- Inject repository contracts; NEVER query Model, Eloquent, DB facade or raw SQL.
+- Inject repository contracts through the constructor; NEVER query Model, Eloquent, DB facade or raw SQL.
 - Use domain invariants, trusted actor authorization and transaction ports.
 - Split complex logic into focused private methods or cohesive collaborators; avoid generic CRUD Actions.
 - Enforce persistent idempotency for retryable writes; example omits its implementation and is not production-ready.
@@ -35,15 +35,15 @@ final readonly class CreateExpenseAction {
     ) {}
     public function execute(CreateExpenseDTO $dto): Expense {
         return $this->transactions->run(function () use ($dto): Expense {
-            $this->authorizer->authorizeCreation($dto->actorId, $dto->accountId);
+            $this->authorizer->authorizeCreation($dto->actor_id, $dto->account_id);
             $expense = $this->buildExpense($dto);
             $this->expenses->save($expense);
             return $expense;
         });
     }
     private function buildExpense(CreateExpenseDTO $dto): Expense {
-        return new Expense($this->ids->generate(), $dto->accountId,
-            new Money($dto->minorUnits, $dto->currency));
+        return new Expense($this->ids->generate(), $dto->account_id,
+            new Money($dto->amount, $dto->currency));
     }
 }
 ```

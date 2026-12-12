@@ -37,3 +37,6 @@ Read only relevant artifact rules. All examples are illustrative and require ada
 - [presentation/CONSOLE_COMMAND](presentation/CONSOLE_COMMAND.md)
 - [presentation/LISTENER](presentation/LISTENER.md)
 - [testing/TEST](testing/TEST.md)
+
+- [shared/BASE_DTO](shared/BASE_DTO.md)
+- [shared/HELPER](shared/HELPER.md)

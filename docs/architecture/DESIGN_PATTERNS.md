@@ -9,3 +9,5 @@
 - Strategy: only for actual interchangeable implementations.
 
 Do not introduce CQRS, command buses or custom protocol dispatchers without demonstrated need.
+
+- DTO factory: BaseDTO::from maps explicit named fields; never hydrate from untrusted raw input.

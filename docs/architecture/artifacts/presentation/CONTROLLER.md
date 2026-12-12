@@ -4,6 +4,7 @@
 presentation. `app/Modules/{Module}/Presentation/Http/Controllers/`
 
 ## Rules
+- Inject Actions through the constructor; method parameters are request/route data.
 - Group related endpoints by resource; multiple methods allowed.
 - Exactly one Action per endpoint method. Separate Request and Resource; map to DTO.
 - No queries, transactions or business rules.
@@ -22,12 +23,16 @@ use App\Modules\Finance\Application\Expenses\Actions\CreateExpenseAction;
 use App\Modules\Finance\Application\Expenses\DTOs\CreateExpenseDTO;
 
 final class ExpenseController {
-    public function store(CreateExpenseRequest $request, CreateExpenseAction $action): ExpenseResource {
+    public function __construct(private readonly CreateExpenseAction $createAction) {}
+
+    public function store(CreateExpenseRequest $request): ExpenseResource {
         $data = $request->validated();
-        return new ExpenseResource($action->execute(new CreateExpenseDTO(
-            (string) $request->user()->id, $data['account_id'],
-            (int) $data['amount'], $data['currency']
-        )));
+        return new ExpenseResource($this->createAction->execute(CreateExpenseDTO::from([
+            'actor_id' => (string) $request->user()->id,
+            'account_id' => $data['account_id'],
+            'amount' => (int) $data['amount'],
+            'currency' => $data['currency'],
+        ])));
     }
     // index, show, update and destroy may each invoke their own Action.
 }

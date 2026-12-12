@@ -4,6 +4,7 @@
 presentation. `app/Modules/{Module}/Presentation/Http/Resources/`
 
 ## Rules
+- Output keys use snake_case; preserve legacy public contracts unless migration is approved.
 - Reuse only identical output contracts; no queries or business rules.
 - Do not expose sensitive fields or trigger lazy loading.
 

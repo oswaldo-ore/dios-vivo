@@ -13,11 +13,11 @@ Approved feature branch.
   - Evidence: pending
 - [ ] D00-02 — Review dependencies and patterns
   - Depends on: D00-01
-  - Acceptance: Dependency direction and patterns approved.
+  - Acceptance: Dependency direction, constructor injection and documented lifecycle exceptions approved.
   - Evidence: pending
 - [ ] D00-03 — Review artifact rules
   - Depends on: D00-02
-  - Acceptance: All artifact responsibilities approved.
+  - Acceptance: All artifact responsibilities, naming conventions, BaseDTO contract and helper policy approved.
   - Evidence: pending
 - [ ] D00-04 — Review legacy and test strategy
   - Depends on: D00-03

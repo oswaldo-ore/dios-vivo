@@ -20,7 +20,10 @@ use App\Modules\Finance\Application\Workflows\ImportExpensesWorkflow;
 
 final class ImportExpensesCommand extends Command {
     protected $signature = 'expenses:import';
-    public function handle(ImportExpensesWorkflow $workflow): int {
+    public function __construct(private readonly ImportExpensesWorkflow $workflow) {
+        parent::__construct();
+    }
+    public function handle(): int {
         // Resolve validated input and authorized actor before invoking workflow.
         return self::FAILURE;
     }

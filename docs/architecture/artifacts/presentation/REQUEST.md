@@ -4,6 +4,7 @@
 presentation. `app/Modules/{Module}/Presentation/Http/Requests/`
 
 ## Rules
+- Input keys use snake_case; normalize validated values explicitly before DTO mapping.
 - One Request per feature/input contract; extend shared base only for genuinely shared rules.
 - Transport validation is not business authorization; never accept actor identity from body.
 

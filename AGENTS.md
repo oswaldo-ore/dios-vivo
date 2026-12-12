@@ -9,3 +9,7 @@
 - One Action, Request and DTO per feature; Controllers may have multiple methods, each invoking one Action. Actions use repositories, never direct Model/DB queries.
 - Use isolated databases and synthetic fixtures. Never expose secrets.
 - Keep documentation concise, in English, and scoped to the task.
+
+- Constructor injection is mandatory for services; documented framework lifecycle exceptions only (queued Job handle injection).
+- DTO properties and Request/Resource keys use snake_case; other PHP properties, variables and methods use camelCase. DTOs extend shared BaseDTO and map validated data with ::from().
+- Global helpers must be pure; audit existing helpers before adding any.

@@ -17,7 +17,7 @@ Complete D00.
   - Evidence: pending
 - [ ] D01-03 — Inventory routes and critical flows
   - Depends on: D01-02
-  - Acceptance: Actual flows mapped to files.
+  - Acceptance: Actual flows mapped to files; inventory existing DTO bases, helpers, Composer autoload files, manual includes and provider loading. Record paths, callers and compatibility risks; do not assume absence.
   - Evidence: pending
 - [ ] D01-04 — Inspect migrations, fixtures and tests
   - Depends on: D01-03

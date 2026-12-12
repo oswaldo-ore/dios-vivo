@@ -4,6 +4,7 @@
 presentation. `app/Modules/{Module}/Presentation/Jobs/`
 
 ## Rules
+- Serialization exception: constructor receives payload only; Laravel resolves services in handle(). Never serialize repositories or service objects.
 - One job per responsibility; delegate to Action.
 - Coordinator belongs in Application/Workflows; dispatch through port.
 - Reauthorize trusted actor on execution; define retry and persistent idempotency before enabling writes.
