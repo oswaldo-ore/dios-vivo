@@ -6,13 +6,13 @@ Upgrade PHP and Laravel.
 ## Prerequisites
 Complete D02.
 
-Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md). Compatibility-only changes; no refactoring, DDD migration, new features or frontend redesign. Preserve baseline assertions and existing contracts. Stop on unexplained regressions.
+Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) and [RUNTIME_SETUP.md](RUNTIME_SETUP.md). Reuse the parameterized runtime and baseline suite; select PHP per stage without changing host PHP. Compatibility-only changes; no refactoring, DDD migration, new features or frontend redesign. Preserve baseline assertions and existing contracts. Stop on unexplained regressions.
 
 ## Tasks
 - [ ] D03-01 — Establish recovery point and PHP matrix
   - Depends on: phase prerequisites
   - Required reading: `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Recovery commit and compatible PHP per stage recorded.
+  - Acceptance: Recovery point and compatible PHP per stage recorded; reusable commands verified.
   - Evidence: pending
 - [ ] D03-02 — Upgrade Laravel 8 to 9 if within approved target
   - Depends on: D03-01
@@ -42,7 +42,7 @@ Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md). Compatibility-only changes;
 - [ ] D03-07 — Finalize target PHP and dependencies
   - Depends on: D03-06
   - Required reading: `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Platform requirements and target versions verified.
+  - Acceptance: All required major stages through the latest stable target approved in D01 completed; platform requirements and target versions verified.
   - Evidence: pending
 - [ ] D03-08 — Verify final upgrade
   - Depends on: D03-07
@@ -51,7 +51,7 @@ Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md). Compatibility-only changes;
   - Evidence: pending
 
 ## Acceptance
-All required tasks verified and evidence recorded; approved exclusions documented. Each major upgrade has an independent commit. Never use --ignore-platform-reqs.
+All required tasks verified and evidence recorded; approved exclusions documented. Each major upgrade has an independent commit, subject to commit approval. If the verified target exceeds Laravel 13, insert sequential tasks before D03-07 and update its dependencies. A lower target requires explicit user approval and a documented blocker. Never use --ignore-platform-reqs.
 
 ## Blockers
 None recorded.
