@@ -4,7 +4,7 @@
 Implement approved financial tools.
 
 ## Prerequisites
-Complete D05.
+Complete D05. Approve the catalog and actual supported capabilities in [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md) before implementation. Unsupported accounts, currencies or movement updates must not be invented; record approved exclusions and adjust dependencies explicitly.
 
 ## Tasks
 - [ ] D06-01 — Consult accounts
@@ -54,7 +54,7 @@ Complete D05.
   - Evidence: pending
 
 ## Acceptance
-All required tasks verified and evidence recorded; approved exclusions documented. Follow legacy migration rules for each tool; writes require idempotency.
+All required tasks verified and evidence recorded; approved exclusions documented. Follow legacy migration rules for each tool; writes require idempotency. Reuse the same business Action for existing HTTP and MCP entry points where extraction is needed, preserving baseline behavior. No broad refactoring.
 
 ## Blockers
 None recorded.
