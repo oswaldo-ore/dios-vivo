@@ -11,7 +11,7 @@ WhatsApp sender -> Evolution API -> Gateway verified channel identity -> Gateway
 ## Proposed phases and atomic task IDs
 ### GW00 — Inventory, compatibility and approved joint contract
 - [ ] GW00-01 Inspect actual existing Gateway modules, F00–F08 status, provider docs, APIs, QR/session, Gemini integration, MCP client and storage. Depends: access authorization. Acceptance: evidence-linked reuse/change matrix. Verification: read-only trace and existing tests; no code change. Scope: Gateway docs only; serial discovery.
-- [ ] GW00-02 Compare observed APIs/DTOs/auth against Dios Vivo CONTRACT v0.1. Decide final endpoint names, token exchange, idempotency, sender canonicalization, operational hostnames and cross-project tests. Depends GW00-01 and Dios Vivo DV00. Acceptance: signed-off CONTRACT v1.0 mirrored identically; unresolved mismatches recorded. No speculative endpoints.
+- [ ] GW00-02 Compare observed APIs/DTOs/auth against Dios Vivo CONTRACT v0.2. Decide final endpoint names, callback code/idempotency semantics, actor-assertion claim and metadata transport, sender canonicalization, operational hostnames and cross-project tests. Depends GW00-01 and Dios Vivo DV00. Acceptance: jointly approved CONTRACT v1.0 mirrored identically; unresolved mismatches recorded. No speculative endpoints.
 
 ### GW01 — Project integration and assistant connection
 - [ ] GW01-01 Reuse or minimally extend existing project connection CRUD/activation for Dios Vivo, provider selection and encrypted credentials; SSRF and project isolation. Depends GW00-02. Acceptance: connect, reconnect, revoke and test without rebuild; no unsafe URL, tokens never displayed in responses/logs. Verification: REST/E2E with fake providers.
@@ -23,7 +23,7 @@ WhatsApp sender -> Evolution API -> Gateway verified channel identity -> Gateway
 
 ### GW03 — Login link + code, 24-hour session and revocation
 - [ ] GW03-01 Reuse the existing login flow to create a URL challenge plus separate six-digit code and send both to the originating WhatsApp sender; never capture passwords/code in Gemini. Depends GW00-02, GW02-01, Dios Vivo DV03. Acceptance: user receives challenge; pending/expired/replay safe; rate limited. Tests: fake Dios Vivo REST.
-- [ ] GW03-02 Receive Dios Vivo's HMAC authorize-channel callback containing URL challenge secret + six-digit verification_code; verify both atomically and create Gateway's own fixed 24h session. Do not issue a separate opaque user grant. Depends GW03-01. Acceptance: grant not exposed in chat/log; two users coexist. Tests: key swap, invalid sender, status retries.
+- [ ] GW03-02 Receive Dios Vivo's HMAC authorize-channel callback containing URL challenge secret + six-digit verification_code; verify both atomically and create Gateway's own fixed 24h session. Do not issue a separate opaque user grant. Depends GW03-01. Acceptance: URL challenge/code never enter Gemini, logs or callback responses; both proofs are consumed once; two users coexist. Tests: key swap, invalid sender, status retries.
 - [ ] GW03-03 Expire/revoke the local Gateway authenticated session on its fixed 24h deadline, account revocation and disconnection; never auto-refresh or resume a previously unconfirmed write. Depends GW03-02. Acceptance: at 24h exactly, prompt new login; previous pending action cannot execute. Tests with clock control.
 
 ### GW04 — Native MCP client and Gemini
@@ -37,11 +37,11 @@ WhatsApp sender -> Evolution API -> Gateway verified channel identity -> Gateway
 - [ ] GW05-03 Send structured result to Gemini for explanation and WhatsApp output; preserve privacy, bounded context and delivery retry. Depends GW05-02. Acceptance: user-specific results never cross conversations; no secret prompts. Tests: fake Gemini and Evolution provider.
 
 ### GW06 — End-to-end acceptance and deployment handoff
-- [ ] GW06-01 Run joint cross-service contract suite with two users, one shared MCP technical connection, 24h fixed expiry, revocation, QR failure, sender impersonation, concurrent writes and all five tools. Depends GW01–GW05 + Dios Vivo DV07. Acceptance: automated suite and correlation evidence; external transports mocked.
+- [ ] GW06-01 Run joint cross-service contract suite with two users, one shared MCP technical connection, 24h fixed expiry, revocation, QR failure, sender impersonation, link-only/login-only/code failure, assertion subject mapping, concurrent writes and all five tools. Depends GW01–GW05 + Dios Vivo DV07. Acceptance: automated suite and correlation evidence; external transports mocked.
 - [ ] GW06-02 Validate real WhatsApp QR scan/sending and live network separately **only upon specific authorization**. Acceptance: verified provider session and delivery; no production financial writes. Deployment separately gated; capture rollback and secret rotation.
 
 ## Scope restrictions
-Gateway never stores Dios Vivo user passwords, never owns finance ledger or a duplicate ACL. Avoid new tool catalog, per-tool approval, duplicate idempotency business store, external MCP auth provider client or direct DB connection. The user must approve edits to any other repo. Gateway may use its own database for channel identity links, hashed login challenges/codes, authenticated sessions, conversations and queue safety, not financial state.
+Gateway never stores Dios Vivo user passwords, never owns finance ledger or a duplicate ACL. Avoid new tool catalog, per-tool approval, duplicate idempotency business store, external MCP auth provider client or direct DB connection. The user must approve edits to any other repo. Gateway may use its own database for channel identity links, protected login challenge/code verifiers, fixed 24-hour authenticated sessions, conversations and queue safety, not financial state. No separate opaque per-user grant is issued by Dios Vivo.
 
 ## Proposed Gateway destination
 docs/plans/dios-vivo-integration/README.md + CONTRACT.md + execution/historical notes. After GW00, split tasks into bounded phase files using Gateway's own plan skill/template and preserve existing F task IDs/history. This handoff is not a replacement for its current execution plan.
