@@ -1,0 +1,16 @@
+# Laravel and PHP upgrade plan
+
+Branch: feature/update-laravel-version-and-php.
+Provisional target: PHP 8.4 and Laravel 13, subject to D01 audit. Execute phases in order using the create-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
+
+- [ ] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
+- [ ] [D01 — Audit current application](D01_AUDIT.md)
+- [ ] [D02 — Establish regression baseline](D02_REGRESSION_TESTS.md)
+- [ ] [D03 — Upgrade PHP and Laravel](D03_FRAMEWORK_UPGRADE.md)
+- [ ] [D04 — Install independent MCP infrastructure](D04_MCP_INFRASTRUCTURE.md)
+- [ ] [D05 — Secure MCP](D05_MCP_SECURITY.md)
+- [ ] [D06 — Implement approved financial tools](D06_MCP_TOOLS.md)
+- [ ] [D07 — Verify independent MCP](D07_MCP_ACCEPTANCE.md)
+- [ ] [D08 — Integrate Gateway after separate approval](D08_GATEWAY_INTEGRATION.md)
+
+Current phase: D00. Documentation awaits review. No runtime checks performed.
