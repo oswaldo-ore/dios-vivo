@@ -4,7 +4,7 @@
 Install independent MCP infrastructure.
 
 ## Prerequisites
-Complete D03.
+Complete D03 and obtain execution authorization. Read [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md). Keep any initial smoke endpoint isolated until D05 security passes.
 
 ## Tasks
 - [ ] D04-01 — Install compatible official SDK
@@ -15,7 +15,7 @@ Complete D03.
 - [ ] D04-02 — Configure server and modular registration
   - Depends on: D04-01
   - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/presentation/MCP_SERVER.md`, `docs/architecture/artifacts/infrastructure/PROVIDER.md`.
-  - Acceptance: Standard transport and discovery work.
+  - Acceptance: Official SDK Streamable HTTP initialization, tools/list and tools/call work in isolated testing; modular registration and route documented.
   - Evidence: pending
 - [ ] D04-03 — Configure errors and logs
   - Depends on: D04-02
