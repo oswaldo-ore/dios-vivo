@@ -34,7 +34,7 @@ Approved feature branch.
   - Evidence: pending
 - [ ] D00-06 — Review agent instructions and plan
   - Depends on: D00-05
-  - Required reading: `AGENTS.md`, `.opencode/skills/create-plan/SKILL.md`, `docs/plans/update-laravel/README.md`.
+  - Required reading: `AGENTS.md`, `.opencode/skills/create-plan/SKILL.md`, `.opencode/skills/execute-plan/SKILL.md`, `docs/OPENCODE.md`, `docs/plans/update-laravel/README.md`.
   - Acceptance: User approves documentation.
   - Evidence: pending
 

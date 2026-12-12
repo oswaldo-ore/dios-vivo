@@ -20,7 +20,9 @@
 | Other artifacts | docs/architecture/artifacts/README.md |
 | Legacy / tests | docs/architecture/LEGACY_MIGRATION.md; docs/architecture/artifacts/testing/TEST.md |
 | Audit | .opencode/skills/audit/SKILL.md |
-| Plan / execution | .opencode/skills/create-plan/SKILL.md |
+| Plan creation | .opencode/skills/create-plan/SKILL.md |
+| Plan execution | .opencode/skills/execute-plan/SKILL.md |
+| Review | .opencode/skills/review/SKILL.md |
 
 ## Authority and safety
 - Architecture documents define standards; artifact documents specialize them; plans define authorized scope and acceptance. If contradictory, stop and record the conflict for approval. Do not silently override rules.
@@ -28,3 +30,6 @@
 - Read and prepare freely within scope; show diff and obtain explicit approval before remote commit/push. Merge and deployment require separate approval.
 - Use isolated databases and synthetic fixtures. Never expose secrets or claim unexecuted checks passed.
 - Keep documentation concise, in English, and scoped to the task.
+
+## OpenCode
+Use /status, /next, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow and permissions](docs/OPENCODE.md). Commands do not override task authorization.
