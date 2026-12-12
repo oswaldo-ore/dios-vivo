@@ -1,7 +1,7 @@
 # Laravel and PHP upgrade plan
 
-Implementation branch: feature/update-laravel-php. Initial execution scope D00–D03 only; D04–D08 require separate approval. No refactoring or DDD migration.
-Provisional target: PHP 8.4 and Laravel 13, subject to D01 audit. Execute phases in order using the execute-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
+Implementation branch: feature/update-laravel-version. Initial execution scope D00–D03 only; D04–D08 require separate approval. No refactoring or DDD migration.
+Target: latest stable Laravel release at D01 execution, with a supported compatible PHP version. Verify official release and upgrade guides; Laravel 13 is the current planning milestone, not a verified ceiling. Do not silently lower the target. Execute phases in order using the execute-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
 
 - [ ] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
 - [ ] [D01 — Audit current application](D01_AUDIT.md)
@@ -18,7 +18,7 @@ Authorized execution scope and mode: pending approval.
 Current phase: D00. Documentation awaits review. No runtime checks performed.
 
 ## Handoff
-Read [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) for scope and [TESTING_SETUP.md](TESTING_SETUP.md) for D02 setup. Reuse [static audit](audits/laravel-upgrade.md) and [regression matrix](REGRESSION_MATRIX.md).
+Use [RUNTIME_SETUP.md](RUNTIME_SETUP.md) for the reusable PHP environment. Read [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) for scope and [TESTING_SETUP.md](TESTING_SETUP.md) for D02 setup. Reuse [static audit](audits/laravel-upgrade.md) and [regression matrix](REGRESSION_MATRIX.md).
 
 ## Resume
 Use /resume after interruption. Read AGENTS.md if not loaded, then this index and only the active phase or subplan. Select the first authorized unchecked task with satisfied dependencies. Read its Required reading paths (repository-relative), then inspect relevant code. Use task evidence and blockers as the durable handoff; do not infer completion from conversation history. Update Current phase only when phase acceptance is verified.
