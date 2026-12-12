@@ -8,35 +8,24 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\CloseBox;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SeedsCategories;
 use Tests\Concerns\SeedsRoles;
-use Tests\TestCase;
 
 /**
  * R08 — Annual totals, duplicate/empty year, prior balance.
  */
-class AnnualCloseBoxTest extends TestCase
-{
-    use RefreshDatabase, SeedsRoles;
+uses(RefreshDatabase::class, SeedsRoles::class, SeedsCategories::class);
 
-    private User $user;
-    private Category $incomeChild;
+beforeEach(function (): void {
+    $this->seedRoles();
+    $this->user = $this->createAdminUser();
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->seedRoles();
-        $this->user = $this->createAdminUser();
+    [$incomeParent] = $this->seedParentCategories();
+    $this->incomeChild = Category::create(['name' => 'Ofrendas', 'category_id' => $incomeParent->id]);
+    Business::create(['saldo_total' => 0]);
 
-        $incomeParent      = Category::create(['name' => 'ingreso']);
-        Category::create(['name' => 'egreso']);
-        $this->incomeChild = Category::create(['name' => 'Ofrendas', 'category_id' => $incomeParent->id]);
-        Business::create(['saldo_total' => 0]);
-    }
-
-    private function createBook(string $date, string $type, float $amount): void
-    {
+    $this->createBook = function (string $date, string $type, float $amount): void {
         $isIncome = $type === 'ingreso';
         Book::create([
             'date'        => $date,
@@ -48,48 +37,52 @@ class AnnualCloseBoxTest extends TestCase
             'category_id' => $this->incomeChild->id,
             'user_id'     => $this->user->id,
         ]);
-    }
+    };
 
-    private function closeYear(int $year)
-    {
+    $this->closeYear = function (int $year) {
         return $this->actingAs($this->user)
             ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->post('/admin/close-box/close/', ['year' => $year]);
-    }
+    };
+});
 
-    public function test_annual_close_index_loads(): void
-    {
-        $this->actingAs($this->user)->get('/admin/close-box/')->assertStatus(200);
-    }
+test('annual close index loads', function (): void {
+    $this->actingAs($this->user)->get('/admin/close-box/')->assertStatus(200);
+});
 
-    public function test_close_year_creates_close_box_record(): void
-    {
-        $this->createBook('2023-06-01', 'ingreso', 1500);
-        $this->createBook('2023-11-01', 'egreso', 300);
+test('close year creates close box record', function (): void {
+    ($this->createBook)('2023-06-01', 'ingreso', 1500);
+    ($this->createBook)('2023-11-01', 'egreso', 300);
 
-        $data = $this->closeYear(2023)->assertStatus(200)->json();
-        $this->assertEquals(1, $data['codigo']);
+    $data = ($this->closeYear)(2023)->assertStatus(200)->json();
+    $this->assertEquals(1, $data['codigo']);
 
-        $closeBox = CloseBox::where('year', 2023)->first();
-        $this->assertNotNull($closeBox);
-        $this->assertEquals(1500, $closeBox->total_haber);
-        $this->assertEquals(300, $closeBox->total_debe);
-        $this->assertEquals(1200, $closeBox->total_saldo);
-    }
+    $closeBox = CloseBox::where('year', 2023)->first();
+    $this->assertNotNull($closeBox);
+    $this->assertEquals(1500, $closeBox->total_haber);
+    $this->assertEquals(300, $closeBox->total_debe);
+    $this->assertEquals(1200, $closeBox->total_saldo);
+});
 
-    public function test_duplicate_year_closure_rejected(): void
-    {
-        $this->createBook('2023-06-01', 'ingreso', 500);
-        $this->closeYear(2023);
+test('duplicate year closure rejected', function (): void {
+    ($this->createBook)('2023-06-01', 'ingreso', 500);
+    ($this->closeYear)(2023);
 
-        $data = $this->closeYear(2023)->json();
-        $this->assertEquals(0, $data['codigo']);
-        $this->assertDatabaseCount('close_boxes', 1);
-    }
+    $data = ($this->closeYear)(2023)->json();
+    $this->assertEquals(0, $data['codigo']);
+    $this->assertDatabaseCount('close_boxes', 1);
+});
 
-    public function test_guest_cannot_perform_annual_closure(): void
-    {
-        $this->post('/admin/close-box/close/', ['year' => 2023])
-            ->assertRedirect('/admin/login');
-    }
-}
+test('year with no books does not persist an annual closure or change balance', function (): void {
+    $response = ($this->closeYear)(2025);
+
+    $this->assertDatabaseCount('close_boxes', 0);
+    $this->assertDatabaseHas('businesses', ['saldo_total' => 0]);
+    // The legacy empty-year aggregate fails before persistence; avoid pinning its error wording.
+    $this->assertNotEquals(1, $response->json('codigo'));
+});
+
+test('guest cannot perform annual closure', function (): void {
+    $this->post('/admin/close-box/close/', ['year' => 2023])
+        ->assertRedirect('/admin/login');
+});

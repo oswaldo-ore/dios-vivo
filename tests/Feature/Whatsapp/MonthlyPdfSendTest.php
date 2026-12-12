@@ -8,104 +8,136 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\MonthlyClosure;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\SeedsCategories;
 use Tests\Concerns\SeedsRoles;
-use Tests\TestCase;
 
 /**
  * R14 — Monthly PDF send: synthetic recipients, media payload, error response.
  */
-class MonthlyPdfSendTest extends TestCase
-{
-    use RefreshDatabase, SeedsRoles;
+uses(RefreshDatabase::class, SeedsRoles::class, SeedsCategories::class);
 
-    private User $user;
-    private MonthlyClosure $closure;
-    // whatsapp_instance is varchar(11)
-    private string $baseUrl = 'https://whatsapp.test';
+beforeEach(function (): void {
+    $this->seedRoles();
+    $this->user = $this->createAdminUser();
+    $this->baseUrl = 'https://whatsapp.test';
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->seedRoles();
-        $this->user = $this->createAdminUser();
+    Business::create([
+        'name'               => 'Test Church',
+        'whatsapp_instance'  => 'TST_INST01',
+        'state_connection'   => true,
+        'saldo_total'        => 0,
+    ]);
 
-        Business::create([
-            'name'               => 'Test Church',
-            'whatsapp_instance'  => 'TST_INST01',
-            'state_connection'   => true,
-            'saldo_total'        => 0,
-        ]);
+    [$incomeParent] = $this->seedParentCategories();
+    $incomeChild = Category::create(['name' => 'Ofrendas', 'category_id' => $incomeParent->id]);
 
-        $incomeParent = Category::create(['name' => 'ingreso']);
-        Category::create(['name' => 'egreso']);
-        $incomeChild = Category::create(['name' => 'Ofrendas', 'category_id' => $incomeParent->id]);
+    Book::create([
+        'date'        => '2024-01-05',
+        'debe'        => 0,
+        'haber'       => 500,
+        'saldo'       => 500,
+        'type'        => 'ingreso',
+        'description' => 'Test',
+        'category_id' => $incomeChild->id,
+        'user_id'     => $this->user->id,
+    ]);
 
-        Book::create([
-            'date'        => '2024-01-05',
-            'debe'        => 0,
-            'haber'       => 500,
-            'saldo'       => 500,
-            'type'        => 'ingreso',
-            'description' => 'Test',
-            'category_id' => $incomeChild->id,
-            'user_id'     => $this->user->id,
-        ]);
+    $this->closure = MonthlyClosure::create([
+        'total_haber'      => 500,
+        'total_debe'       => 0,
+        'total_debe_haber' => 500,
+        'total_anterior'   => 0,
+        'total_cierre'     => 500,
+        'description'      => 'Test',
+        'start_date'       => '2024-01-01',
+        'end_date'         => '2024-01-31',
+    ]);
+});
 
-        $this->closure = MonthlyClosure::create([
-            'total_haber'      => 500,
-            'total_debe'       => 0,
-            'total_debe_haber' => 500,
-            'total_anterior'   => 0,
-            'total_cierre'     => 500,
-            'description'      => 'Test',
-            'start_date'       => '2024-01-01',
-            'end_date'         => '2024-01-31',
-        ]);
+test('send monthly pdf calls whatsapp send media', function (): void {
+    Http::fake([
+        "{$this->baseUrl}/client/sendMessage/TST_INST01" => Http::response(['success' => true]),
+    ]);
+
+    $response = $this->actingAs($this->user)->post('/admin/close-monthly-box/report/pdf/enviar', [
+        'monthly_id'  => $this->closure->id,
+        'contacts'    => ['00000000001@c.us'],
+        'category_id' => 0,
+    ]);
+
+    $response->assertStatus(200);
+    $this->assertTrue($response->json('success'));
+    Http::assertSent(fn($r) => $r->method() === 'POST'
+        && $r->url() === "{$this->baseUrl}/client/sendMessage/TST_INST01"
+        && $r->hasHeader('Accept', 'application/json')
+        && $r->hasHeader('x-api-key', 'test-only')
+        && $r['chatId'] === '00000000001@c.us'
+        && $r['contentType'] === 'MessageMedia'
+        && isset($r['content']['data'], $r['content']['filename'], $r['content']['mimetype']));
+});
+
+test('send pdf to multiple recipients', function (): void {
+    Http::fake([
+        "{$this->baseUrl}/client/sendMessage/TST_INST01" => Http::response(['success' => true]),
+    ]);
+
+    $this->actingAs($this->user)->post('/admin/close-monthly-box/report/pdf/enviar', [
+        'monthly_id'  => $this->closure->id,
+        'contacts'    => ['00000000001@c.us', '00000000002@c.us'],
+        'category_id' => 0,
+    ]);
+
+    Http::assertSentCount(2);
+    foreach (['00000000001@c.us', '00000000002@c.us'] as $recipient) {
+        Http::assertSent(fn($r) => $r->url() === "{$this->baseUrl}/client/sendMessage/TST_INST01"
+            && $r['chatId'] === $recipient
+            && $r['contentType'] === 'MessageMedia');
     }
+});
 
-    public function test_send_monthly_pdf_calls_whatsapp_send_media(): void
-    {
-        Http::fake([
-            "{$this->baseUrl}/session/status/*"    => Http::response(json_encode(['message' => 'session_not_connected']), 200, ['Content-Type' => 'application/json']),
-            "{$this->baseUrl}/client/sendMessage/*" => Http::response(json_encode(['success' => true]), 200, ['Content-Type' => 'application/json']),
-        ]);
+test('guest cannot send monthly pdf', function (): void {
+    $this->post('/admin/close-monthly-box/report/pdf/enviar', [
+        'monthly_id' => $this->closure->id,
+        'contacts'   => ['00000000001@c.us'],
+    ])->assertRedirect('/admin/login');
+});
 
-        $response = $this->actingAs($this->user)->post('/admin/close-monthly-box/report/pdf/enviar', [
-            'monthly_id'  => $this->closure->id,
-            'contacts'    => ['5591600000001@c.us'],
-            'category_id' => 0,
-        ]);
+test('monthly pdf send attempts request when whatsapp returns an upstream error', function (): void {
+    Http::fake([
+        "{$this->baseUrl}/client/sendMessage/TST_INST01" => Http::response(['success' => false, 'message' => 'synthetic failure'], 500),
+    ]);
 
-        $response->assertStatus(200);
-        $this->assertTrue($response->json('success'));
-        Http::assertSent(fn($r) => str_contains($r->url(), '/client/sendMessage/'));
-    }
+    $response = $this->actingAs($this->user)->post('/admin/close-monthly-box/report/pdf/enviar', [
+        'monthly_id' => $this->closure->id,
+        'contacts' => ['00000000001@c.us'],
+        'category_id' => 0,
+    ]);
 
-    public function test_send_pdf_to_multiple_recipients(): void
-    {
-        Http::fake([
-            "{$this->baseUrl}/session/status/*"    => Http::response(json_encode(['message' => 'session_not_connected']), 200, ['Content-Type' => 'application/json']),
-            "{$this->baseUrl}/client/sendMessage/*" => Http::response(json_encode(['success' => true]), 200, ['Content-Type' => 'application/json']),
-        ]);
+    $response->assertOk();
+    Http::assertSent(fn($r) => $r->method() === 'POST'
+        && $r->url() === "{$this->baseUrl}/client/sendMessage/TST_INST01"
+        && $r->hasHeader('Accept', 'application/json')
+        && $r->hasHeader('x-api-key', 'test-only')
+        && $r['chatId'] === '00000000001@c.us'
+        && $r['contentType'] === 'MessageMedia'
+        && $r['content']['filename'] === 'Reporte 2024-01-01 2024-01-31.pdf'
+        && $r['content']['mimetype'] === 'application/pdf'
+        && is_string($r['content']['data'])
+        && $r['content']['data'] !== '');
+});
 
-        $this->actingAs($this->user)->post('/admin/close-monthly-box/report/pdf/enviar', [
-            'monthly_id'  => $this->closure->id,
-            'contacts'    => ['5591600000001@c.us', '5591600000002@c.us'],
-            'category_id' => 0,
-        ]);
+test('missing monthly closure returns local failure without whatsapp request', function (): void {
+    Http::fake([
+        "{$this->baseUrl}/client/sendMessage/TST_INST01" => Http::response(['success' => true]),
+    ]);
 
-        // 1 status (constructor) + 2 sendMessage calls
-        Http::assertSentCount(3);
-    }
+    $this->actingAs($this->user)->post('/admin/close-monthly-box/report/pdf/enviar', [
+        'monthly_id' => 99999999,
+        'contacts' => ['00000000001@c.us'],
+        'category_id' => 0,
+    ])->assertOk()->assertJsonPath('success', false);
 
-    public function test_guest_cannot_send_monthly_pdf(): void
-    {
-        $this->post('/admin/close-monthly-box/report/pdf/enviar', [
-            'monthly_id' => $this->closure->id,
-            'contacts'   => ['5591600000001@c.us'],
-        ])->assertRedirect('/admin/login');
-    }
-}
+    Http::assertNothingSent();
+});

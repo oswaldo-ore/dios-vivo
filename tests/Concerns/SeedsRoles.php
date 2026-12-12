@@ -15,9 +15,10 @@ trait SeedsRoles
 
     protected function seedRoles(): void
     {
-        $this->superAdminRol = Rol::create(['name' => 'super admin']);
-        $this->adminRol      = Rol::create(['name' => 'administrador']);
-        Rol::create(['name' => 'secretaria']);
+        // The legacy super-administrator check depends on role ID 1.
+        $this->superAdminRol = Rol::forceCreate(['id' => 1, 'name' => 'super admin']);
+        $this->adminRol = Rol::forceCreate(['id' => 2, 'name' => 'administrador']);
+        Rol::forceCreate(['id' => 3, 'name' => 'secretaria']);
     }
 
     protected function createAdminUser(
