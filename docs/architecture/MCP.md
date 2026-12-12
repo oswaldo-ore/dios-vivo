@@ -1,9 +1,20 @@
 # MCP architecture
 
-Use official laravel/mcp after verifying compatibility. Use standard Streamable HTTP for remote clients. Reuse SDK discovery, schemas, registration and execution.
+Use the official laravel/mcp SDK after verifying compatibility with upgraded Laravel/PHP. MVP exposes one remote Streamable HTTP Server.
 
-Flow: SDK → authentication/context → validation → Tool → DTO → Action → Repository → structured result.
+## Structure
+app/Mcp/Presentation/Servers/ contains one central Server; Tools/{Context}/ contains one class per capability; Middleware/ contains MCP-specific middleware only when route middleware is insufficient. Register through official routes/ai.php. Laravel's generator defaults to app/Mcp/Servers; verify custom PSR-4 location and SDK discovery before adopting the agreed Presentation path.
 
-Centralize the server in `app/Mcp/Presentation/Servers/`, middleware in `app/Mcp/Presentation/Middleware/` and tools in `app/Mcp/Presentation/Tools/{Context}/`. Register tools explicitly in one server, grouped by functional context; no manual per-tool approval. Dios Vivo owns business authorization and financial rules. Gateway remains domain-agnostic and discovers tools automatically. Derive identity from authenticated authorized bindings, not arbitrary user IDs. Enforce isolation, persistent write idempotency and safe errors. Correlate logs without secrets. Verify independently with automated tests and MCP Inspector before Gateway integration.
+## Responsibilities
+Server: metadata and explicit Tool registration. Tool: input/output schema, boundary validation, authenticated context, one DTO and one Application Action, structured SDK response. Middleware: authentication/context only where needed. No custom catalog, ToolDefinition or duplicate discovery registry; SDK registration and tools/list are authoritative.
 
-MCP consumes public Application use cases and DTOs; never owns financial persistence or business logic. HTTP presentation stays inside business modules.
+## Flow
+MCP Client → authenticated route → Server → Tool → DTO → Application Action → Domain contract → Infrastructure Repository → structured MCP response.
+
+MCP is an inbound Presentation adapter, not a business module. Actions remain transport-independent and are shared with HTTP where contracts match. No direct Model/DB access or business rules in Tools. Derive user/business identity from authenticated context; never trust caller-supplied identity. Enforce existing authorization, bounded reads, safe errors and persistent idempotency for writes.
+
+## MVP
+Five candidate Tools: list_categories, get_balance, list_movements, register_income, register_expense. Confirm against audited capabilities before implementation. No custom catalog, ToolSearch, Resources, Prompts, Apps, Skills, streaming, local STDIO or Gateway integration. Add only for demonstrated requirements and approved scope.
+
+## Testing
+SDK server/tool tests, HTTP authentication tests, synthetic DB fixtures and MCP Inspector. Test discovery, schemas, identity, isolation, happy paths, failures, write idempotency/concurrency/rollback and full HTTP/Blade regressions. External services are mocked; tests must not access external networks.
