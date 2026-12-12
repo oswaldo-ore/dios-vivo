@@ -33,7 +33,7 @@ From the Dios Vivo administration UI, manage a WhatsApp assistant through Gatewa
 | DV01 | Technical integration identity and credential lifecycle | DV00 and approved contract | [DV01](phases/DV01_INTEGRATION_SECURITY.md) |
 | DV02 | Gateway/Evolution assistant admin panel | DV01; Gateway endpoint review | [DV02](phases/DV02_WHATSAPP_ADMIN.md) |
 | DV03 | WhatsApp account binding and 24-hour login | DV01 | [DV03](phases/DV03_USER_AUTH.md) |
-| DV04 | Delegated actor security in MCP | DV01, DV03 | [DV04](phases/DV04_DELEGATED_MCP.md) |
+| DV04 | Per-call signed actor assertion and request-scoped actor security in MCP | DV01, DV03 | [DV04](phases/DV04_DELEGATED_MCP.md) |
 | DV05 | Finance read Tools | DV04 | [DV05](phases/DV05_READ_TOOLS.md) |
 | DV06 | Finance write Tools and idempotency | DV04, DV05; schema approval | [DV06](phases/DV06_WRITE_TOOLS.md) |
 | DV07 | Integration acceptance and regressions | DV02, DV03, DV04, DV05, DV06 | [DV07](phases/DV07_ACCEPTANCE.md) |

@@ -15,7 +15,7 @@ Wait for explicit user answer. If authorized, inspect Gateway **read-only**, inv
 - No duplicate finance logic or permission tables in Gateway; no manual tool approval catalog, no duplicate MCP server, no OAuth/Passport/roles without additional approval.
 - No code change for documentation-only planning; when implementation is authorized, preserve legacy HTTP/Blade behavior and run mapped regressions.
 - Never put real secrets/QR/challenge codes/actor assertions in plans, logs, prompts or agent context. Rotate exposed secrets.
-- Independent reviews and true concurrency tests required for money and delegated auth changes. Simulated concurrency is insufficient.
+- Independent reviews and true concurrency tests required for money and signed actor-assertion authentication changes. Simulated concurrency is insufficient.
 - Keep project docs in English as required by AGENTS.md; user-facing explanation may be in Spanish.
 
 ## Verification gates

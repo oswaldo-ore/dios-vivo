@@ -14,7 +14,7 @@ MCP Client → authenticated route → Server → Tool → DTO → Application A
 MCP is an inbound Presentation adapter, not a business module. Actions remain transport-independent and are shared with HTTP where contracts match. No direct Model/DB access or business rules in Tools. Derive user/business identity from authenticated context; never trust caller-supplied identity. Enforce existing authorization, bounded reads, safe errors and persistent idempotency for writes.
 
 ## MVP
-Exactly five Tools: list_categories, get_balance, list_movements, register_income, register_expense. Their contracts and dependency order are defined in D06. No custom catalog, ToolSearch, Resources, Prompts, Apps, Skills, streaming, local STDIO or Gateway integration. Add only for demonstrated requirements and approved scope.
+Exactly five Tools: list_categories, get_balance, list_movements, register_income, register_expense. Their current contracts and dependency order are defined in the active [DV05](../plans/mcp-gateway/phases/DV05_READ_TOOLS.md) and [DV06](../plans/mcp-gateway/phases/DV06_WRITE_TOOLS.md) phases; archived D06 material is reference only. No custom catalog, ToolSearch, Resources, Prompts, Apps, Skills, streaming, local STDIO or Gateway integration. Add only for demonstrated requirements and approved scope.
 
 ## Testing
 SDK server/tool tests, HTTP authentication tests, synthetic DB fixtures and MCP Inspector. Test discovery, schemas, identity, isolation, happy paths, failures, write idempotency/concurrency/rollback and full HTTP/Blade regressions. External services are mocked; tests must not access external networks.
