@@ -1,0 +1,31 @@
+# MIDDLEWARE
+
+## Layer and location
+presentation. `app/Modules/{Module}/Presentation/Http/Middleware/`
+
+## Rules
+- Use built-in authentication middleware when sufficient.
+- Cross-cutting transport concerns only.
+
+## Example
+`RequireIdentity.php` (illustrative target PHP; not existing schema).
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\Modules\Finance\Presentation\Http\Middleware;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+final class RequireIdentity {
+    public function handle(Request $request, Closure $next): Response {
+        abort_unless($request->user(), 401);
+        return $next($request);
+    }
+}
+```
+
+## Testing
+Test rejection and pass-through.

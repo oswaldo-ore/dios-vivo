@@ -1,0 +1,49 @@
+# BASE DTO
+
+## Location
+`app/Shared/DTOs/BaseDTO.php`
+
+## Rules
+- All new application DTOs extend this abstract readonly base. One concrete DTO per use case.
+- from(array) maps exact constructor parameter names regardless of order. Reject unknown keys, missing required keys and incompatible types; honor defaults and explicit nullable values. No implicit coercion or recursive hydration.
+- Use validated, explicitly normalized data and trusted actor identity only. No mass assignment from raw requests. No business validation, framework dependency or service resolution.
+- toArray returns initialized public properties shallowly; do not expose it directly as an API Resource. Never include secrets in logs.
+- Implement after PHP upgrade; this is a reference, not a runtime file yet.
+
+## Example
+```php
+<?php
+declare(strict_types=1);
+namespace App\Shared\DTOs;
+
+use InvalidArgumentException;
+use ReflectionClass;
+
+abstract readonly class BaseDTO
+{
+    final public static function from(array $data): static
+    {
+        $parameters = (new ReflectionClass(static::class))
+            ->getConstructor()?->getParameters() ?? [];
+        $allowed = [];
+        foreach ($parameters as $parameter) {
+            $name = $parameter->getName();
+            $allowed[$name] = true;
+            if (!array_key_exists($name, $data) && !$parameter->isOptional()) {
+                throw new InvalidArgumentException('Missing DTO field: '.$name);
+            }
+        }
+        if (array_diff_key($data, $allowed) !== []) {
+            throw new InvalidArgumentException('Unknown DTO fields.');
+        }
+        return new static(...$data);
+    }
+
+    final public function toArray(): array
+    {
+        return get_object_vars($this);
+    }
+}
+```
+
+Concrete DTOs must use public promoted typed properties, non-variadic constructors and no private state. Strict PHP constructor invocation enforces types (PHP permits int to float widening); normalize numeric strings explicitly at boundaries. Nested DTOs are constructed explicitly. Test unordered keys, defaults, null, missing/unknown keys, wrong types, inheritance and round trip.

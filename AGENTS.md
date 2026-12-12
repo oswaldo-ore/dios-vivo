@@ -1,0 +1,45 @@
+# Agent instructions
+
+## Start or resume
+1. Read the [active plan](docs/plans/update-laravel/README.md); load architecture overview only when needed.
+2. Open only the current section, phase or subplan; select eligible authorized unchecked tasks with satisfied dependencies.
+3. Load the relevant skill and task Required reading. Use the navigation table below for additional artifact rules only when needed. Do not read all artifacts by default.
+4. Inspect existing code, execute within scope, verify acceptance and immediately record evidence/check the task. Leave blocked tasks unchecked with reason and next action.
+5. Update the phase index only after phase acceptance. Resume from recorded evidence, not chat history.
+
+## Navigation
+| Work | Read (repository-relative) |
+| --- | --- |
+| Architecture / directories | docs/architecture/DIRECTORY_STRUCTURE.md |
+| Dependencies / DI | docs/architecture/DEPENDENCY_RULES.md; docs/architecture/DEPENDENCY_INJECTION.md |
+| Naming | docs/architecture/NAMING_CONVENTIONS.md |
+| Action / DTO | docs/architecture/artifacts/application/ACTION.md; docs/architecture/artifacts/application/DTO.md; docs/architecture/artifacts/shared/BASE_DTO.md |
+| Repository | docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md; docs/architecture/artifacts/infrastructure/REPOSITORY.md |
+| HTTP | docs/architecture/artifacts/presentation/CONTROLLER.md; REQUEST.md and RESOURCE.md in the same directory |
+| MCP | docs/architecture/MCP.md; docs/architecture/artifacts/presentation/TOOL.md |
+| Other artifacts | docs/architecture/artifacts/README.md |
+| Testing policy | docs/architecture/TESTING_STRATEGY.md |
+| Legacy / tests | docs/architecture/LEGACY_MIGRATION.md; docs/architecture/artifacts/testing/TEST.md |
+| Audit | .opencode/skills/audit/SKILL.md |
+| Plan creation | .opencode/skills/create-plan/SKILL.md |
+| Plan execution | .opencode/skills/execute-plan/SKILL.md |
+| Resume | .opencode/skills/resume-plan/SKILL.md |
+| Review | .opencode/skills/review/SKILL.md |
+
+## Authority and safety
+- Architecture documents define standards; artifact documents specialize them; plans define authorized scope and acceptance. If contradictory, stop and record the conflict for approval. Do not silently override rules.
+- Preserve legacy behavior; no broad refactoring. Audit and approval tasks do not modify runtime code.
+- Read and prepare freely within scope; show diff and obtain explicit approval before remote commit/push. Merge and deployment require separate approval.
+- Use isolated databases and synthetic fixtures; automated tests must mock/fake external services and fail on unexpected external requests. Never expose secrets or claim unexecuted checks passed.
+- Keep documentation concise, in English, and scoped to the task.
+
+## OpenCode
+Use /status, /resume, /next, /execute-plan, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow](docs/OPENCODE.md). Commands do not override task authorization.
+
+## Orchestration
+The orchestrator owns acceptance and shared progress. Delegate bounded tasks to worker-low or worker-medium, at most two independent implementation workers. Recorder is optional and drafts brief verified history when useful; only orchestrator writes checklist, evidence and HISTORY.md. /next stops after one task; /execute-plan continues only within authorized scope. Model preferences are not configured IDs. See execute-plan skill for assignment, escalation and fallback.
+
+## Context economy
+Read AGENTS.md once per session if not already loaded. Follow the active plan index to the relevant section only. Read history entries, evidence, architecture, source ranges and templates on demand; reuse valid checks and retained context. Never scan or reload the whole repository by default. Checklists are the progress source of truth; history records concise verified decisions. No checkpoint or per-attempt logs. Use resume-plan after interruption or model change.
+
+Scale investigation, delegation and verification to task risk. Reuse audit findings, worker evidence and successful checks unless invalidated. Do not require a separate review or recorder for trivial tasks. Keep output concise; never skip acceptance criteria.

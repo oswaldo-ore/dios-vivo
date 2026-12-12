@@ -1,0 +1,32 @@
+# AGGREGATE
+
+## Layer and location
+domain. `app/Modules/{Module}/Domain/Aggregates/`
+
+## Rules
+- Define consistency boundary and enforce invariants at root.
+- Illustrative single-currency account only; actual rules require audit.
+
+## Example
+`Account.php` (illustrative target PHP; not existing schema).
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\Modules\Finance\Domain\Aggregates;
+use App\Modules\Finance\Domain\ValueObjects\Money;
+
+final class Account {
+    public function __construct(public readonly string $id, private int $balance) {}
+    public function debit(Money $amount): void {
+        if ($amount->minorUnits > $this->balance) {
+            throw new \DomainException('Insufficient balance.');
+        }
+        $this->balance -= $amount->minorUnits;
+    }
+}
+```
+
+## Testing
+Verify invariants and atomic persistence.
