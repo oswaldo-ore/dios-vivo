@@ -51,7 +51,7 @@ Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md), [RUNTIME_SETUP.md](RUNTIME_
   - Evidence: Clean final lock install in the isolated Composer service; `composer --no-plugins audit --locked --format=json` exited `0` with no advisories or abandoned packages. Reused the verified 125-case offline regression and Artisan boot/routes/config/Blade/schema checks from D03-06.
 
 ## Acceptance
-Accepted. All required tasks are verified and approved exclusions are documented. Independent local commits: `8e1bdc5` (Laravel 8 → 12) and `d9e2eff` (Laravel 12 → 13). The latter directly follows the former and changes only the Composer manifest and lockfile. Each commit records the corresponding verification evidence. No remote action was performed.
+Accepted. All required tasks are verified and approved exclusions are documented. Independent local commits: `8e1bdc5` (Laravel 8 → 12) and `d9e2eff` (Laravel 12 → 13). The latter directly follows the former and changes only the Composer manifest and lockfile. Each commit records the corresponding verification evidence. D00–D03 was published to `origin/feature/update-laravel-version` and PR #3; no merge or deployment was performed.
 
 ## Blockers
 None.

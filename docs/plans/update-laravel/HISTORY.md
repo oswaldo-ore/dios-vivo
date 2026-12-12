@@ -27,3 +27,4 @@ Completed. PHP 8.1.34 / Composer 2.9.4 / Laravel 8.83.18 / Docker 28.2.2 on host
 - D02 runtime, Pest baseline and supporting documentation committed as `0b73b15`, `57d2a4d` and `747d21c`.
 - D03 compatibility tests and phase evidence committed as `884c370` and `d30cffc`; the Laravel stage commits remain `8e1bdc5` and `d9e2eff`.
 - Clean detached-worktree verification at `d30cffc`: PHP 8.3.37 / Laravel 13.46.0 / Pest 4.7.8, 125 cases and 335 assertions, zero Composer advisories or abandoned packages, 62 routes, compiled configuration and Blade, and guarded MySQL migrations.
+- Published to origin/feature/update-laravel-version and PR #3; no merge or deployment was performed.
