@@ -1,8 +1,7 @@
 # Execution history
-Append verified events only; retain earlier entries. Use task IDs and evidence links.
+Append one concise entry per verified completion, meaningful blocker or reopening. Do not duplicate in parent histories.
 ## <Task ID> — <Completed / Blocked / Reopened>
-- Agent:
 - Changes or blocker:
-- Decision (if material):
-- Verification:
-- Evidence / next action:
+- Decision (only if material):
+- Verification / evidence link:
+- Next action (if blocked):

@@ -9,4 +9,7 @@
 - [ ] [D00 — <title>](D00_<PHASE>.md)
 ## Verification and rollback strategy
 ## Current status and resume
+- Active section / phase / subplan:
+- Authorized execution scope and mode: pending approval
+- Resume via /resume; follow only active links.
 History: HISTORY.md

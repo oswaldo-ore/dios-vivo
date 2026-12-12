@@ -5,6 +5,7 @@ Target local version: 2.5.1 (reported by user). Project commands and skills are 
 | Command | Purpose |
 | --- | --- |
 | /status | Read-only progress |
+| /resume [plan or scope] | Recover interrupted execution with minimal context |
 | /next | One authorized task |
 | /execute-plan [scope] | Continuous authorized execution |
 | /audit [scope] | Audit and document findings |
@@ -19,3 +20,6 @@ References: https://opencode.ai/docs/commands/ ; https://opencode.ai/docs/skills
 
 ## Agent profiles and validation
 Primary orchestrator: GPT-6.2 Medium preferred; worker-low: Luna Low; worker-medium: Luna Medium; recorder: cheapest suitable model. These are preferences, not verified IDs or enforced variants. Run opencode models and inspect supported variants before pinning. Validate agent discovery, child delegation, escalation and parallel execution with harmless independent tasks; use serial fallback if unsupported. Record checks in D00-06. No project permission overrides.
+
+## Recovery and context economy
+Use /resume after quota exhaustion, model changes or interruption. Follow active index links, reconcile unchecked tasks with targeted local changes, reuse valid evidence and continue authorized scope. No checkpoint file. Small plans use sections; larger plans use phases and nested subplans. Only owning checklists and brief local histories record task progress. Test recovery locally with a harmless interrupted task and verify no duplicate implementation or history.

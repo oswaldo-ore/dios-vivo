@@ -1,8 +1,8 @@
 # Agent instructions
 
 ## Start or resume
-1. Read [architecture overview](docs/architecture/ARCHITECTURE.md) and [active plan](docs/plans/update-laravel/README.md).
-2. Open the current phase; select eligible authorized unchecked tasks with satisfied dependencies.
+1. Read the [active plan](docs/plans/update-laravel/README.md); load architecture overview only when needed.
+2. Open only the current section, phase or subplan; select eligible authorized unchecked tasks with satisfied dependencies.
 3. Load the relevant skill and task Required reading. Use the navigation table below for additional artifact rules only when needed. Do not read all artifacts by default.
 4. Inspect existing code, execute within scope, verify acceptance and immediately record evidence/check the task. Leave blocked tasks unchecked with reason and next action.
 5. Update the phase index only after phase acceptance. Resume from recorded evidence, not chat history.
@@ -22,6 +22,7 @@
 | Audit | .opencode/skills/audit/SKILL.md |
 | Plan creation | .opencode/skills/create-plan/SKILL.md |
 | Plan execution | .opencode/skills/execute-plan/SKILL.md |
+| Resume | .opencode/skills/resume-plan/SKILL.md |
 | Review | .opencode/skills/review/SKILL.md |
 
 ## Authority and safety
@@ -32,7 +33,10 @@
 - Keep documentation concise, in English, and scoped to the task.
 
 ## OpenCode
-Use /status, /next, /execute-plan, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow](docs/OPENCODE.md). Commands do not override task authorization.
+Use /status, /resume, /next, /execute-plan, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow](docs/OPENCODE.md). Commands do not override task authorization.
 
 ## Orchestration
 The orchestrator owns acceptance and shared progress. Delegate bounded tasks to worker-low or worker-medium, at most two independent implementation workers. Recorder drafts brief verified history; only orchestrator writes checklist, evidence and HISTORY.md. /next stops after one task; /execute-plan continues only within authorized scope. Model preferences are not configured IDs. See execute-plan skill for assignment, escalation and fallback.
+
+## Context economy
+Read AGENTS.md once per session if not already loaded. Follow the active plan index to the relevant section only. Read history entries, evidence, architecture, source ranges and templates on demand; reuse valid checks and retained context. Never scan or reload the whole repository by default. Checklists are the progress source of truth; history records concise verified decisions. No checkpoint or per-attempt logs. Use resume-plan after interruption or model change.
