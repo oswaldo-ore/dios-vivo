@@ -74,3 +74,31 @@ it('returns the authenticated Sanctum user', function () {
         ->assertStatus(200)
         ->assertJsonFragment(['email' => 'admin@test.local']);
 });
+
+it('handles configured API CORS preflight requests through the core middleware', function () {
+    $this->call('OPTIONS', '/api/user', [], [], [], [
+        'HTTP_ORIGIN' => 'https://client.example.test',
+        'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+        'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization,content-type',
+    ])->assertSuccessful()
+        ->assertHeader('Access-Control-Allow-Origin', '*')
+        ->assertHeader('Access-Control-Allow-Methods', 'GET')
+        ->assertHeader('Access-Control-Allow-Headers', 'authorization,content-type');
+});
+
+it('issues Sanctum tokens with and without optional expiry', function () {
+    $permanent = $this->admin->createToken('permanent')->accessToken;
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'id' => $permanent->getKey(),
+        'name' => 'permanent',
+        'expires_at' => null,
+    ]);
+
+    $expiry = now()->addHour()->startOfSecond();
+    $expiring = $this->admin->createToken('expiring', ['*'], $expiry)->accessToken;
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'id' => $expiring->getKey(),
+        'name' => 'expiring',
+        'expires_at' => $expiry->toDateTimeString(),
+    ]);
+});
