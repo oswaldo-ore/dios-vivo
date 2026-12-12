@@ -9,10 +9,10 @@ Complete D01.
 Use [TESTING_SETUP.md](TESTING_SETUP.md) and [REGRESSION_MATRIX.md](REGRESSION_MATRIX.md). Prefer HTTP Feature tests with compatible Pest; PHPUnit fallback. Assert real Blade/JSON/redirect/PDF and database effects. No application refactoring.
 
 ## Tasks
-- [ ] D02-01 — Configure isolated test database
+- [ ] D02-01 — Configure reusable runtime and isolated test database
   - Depends on: phase prerequisites
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Prepared environment and guard verified locally; negative guard checks pass; dedicated least-privilege database and compatible test runner verified; production access prevented; external transports mocked or faked and unexpected external requests fail, per docs/architecture/TESTING_STRATEGY.md.
+  - Acceptance: [RUNTIME_SETUP.md](RUNTIME_SETUP.md) implemented and baseline runtime verified; prepared environment and guard verified locally; negative guard checks pass; dedicated least-privilege database and compatible test runner verified; production access prevented; external transports mocked or faked and unexpected external requests fail, per docs/architecture/TESTING_STRATEGY.md.
   - Evidence: pending
 - [ ] D02-02 — Prepare synthetic fixtures
   - Depends on: D02-01
