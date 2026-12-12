@@ -12,8 +12,8 @@ From the Dios Vivo administration UI, manage a WhatsApp assistant through Gatewa
 - WhatsApp assistant number: one Evolution instance managed by Gateway; QR and connection status surfaced in Dios Vivo administration. This is NOT end-user authentication.
 - MCP: one remote Streamable HTTP endpoint /mcp/dios-vivo, one gateway technical client configuration for the project. Reuse the official Laravel MCP SDK and existing D04 infrastructure.
 - Users: already exist in Dios Vivo; **all active users may read and register** within the existing singleton shared business ledger. No new user roles, ACL mirror, per-tool approvals or per-user ledgers.
-- User login: request from WhatsApp, complete account authentication on Dios Vivo's existing web login with a short-lived binding challenge. Never ask for passwords in WhatsApp. Bind actual sender to account.
-- WhatsApp account binding survives login expiry until revoked. Each login grants a **fixed 24-hour authorization**, calculated from successful login, without sliding or message-based renewal; user must authenticate again after expiry.
+- User login: **Option A — link + six-digit one-time code**. Gateway sends a high-entropy login link and separate code to the originating WhatsApp sender. User opens the link, signs in through Dios Vivo's existing web login, and enters the code. Dios Vivo signs the server-to-server callback; Gateway verifies both proofs and creates the channel identity link/session. Never ask for passwords in WhatsApp.
+- Gateway owns the persistent WhatsApp identity link and a **fixed 24-hour session**. Session expires absolutely after 24 hours, without sliding or message-based renewal; user repeats link + code + Dios Vivo login after expiry. Dios Vivo remains the IdP and financial authorization authority.
 - Gemini proposes tool calls; Gateway validates, obtains confirmation for financial writes and executes; Laravel independently authorizes and executes. No direct Gemini-to-MCP transport or user-supplied actor keys.
 - Gateway stays generic/reusable; no direct access to Dios Vivo MySQL or replicated finance rules.
 - No merge, deployment, external WhatsApp test or production data access covered by planning authorization.
@@ -40,7 +40,8 @@ From the Dios Vivo administration UI, manage a WhatsApp assistant through Gatewa
 | DV08 | Operational handoff and controlled release | DV07; explicit deploy approval | [DV08](phases/DV08_OPERATIONS.md) |
 
 ## Shared documents
-- [CONTRACT.md](CONTRACT.md): proposed versioned transport/security contract; values marked provisional require GW00/Gateway review and joint approval.
+- [CONTRACT.md](CONTRACT.md): proposed versioned transport/security contract, updated to link + code authentication and Gateway's signed actor assertion.
+- [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): observed Gateway callback, exact headers/payload, selected login flow, 24-hour target, gaps and acceptance matrix.
 - [GATEWAY_PLAN.md](GATEWAY_PLAN.md): exportable companion plan for the other application; not an authorization to modify that repository.
 - [EXECUTION.md](EXECUTION.md): mandatory discovery, local-directory authorization, approvals, test isolation and change limits.
 - [PR4_AUDIT.md](audits/PR4_AUDIT.md): observed implementation, defects/risks and reused evidence.
@@ -55,4 +56,4 @@ This change **authorizes documentation publication only**. DV00–DV08 tasks are
 - Tool -> DTO -> Action -> repository contract -> infrastructure. No Model/DB/business calculations in Tools. No duplicate catalog or business authorization in Gateway.
 - Current users, categories and books belong to **one business**, not tenants. Role checks currently appear at Blade presentation level rather than robust HTTP policies; **do not claim role enforcement**.
 - Secure the administration panel with server-side privileged access using a minimal approved rule; without a reliable authorized administrator rule, block the panel (do not make it accessible to all active users).
-- Define and test service identity vs end-user identity separately; existing authenticated MCP test identity equals the token owner and needs migration, not blind reuse.
+- Define and test service identity vs end-user identity separately; use Gateway's signed actor assertion with a stable Dios Vivo subject claim, not a raw Gateway UUID or a second opaque grant.

@@ -1,6 +1,6 @@
 # Gateway ↔ Dios Vivo integration contract
 
-**Proposed contract v0.1 — NOT yet confirmed against Gateway source.** DV00/GW00 must inspect real Gateway routes, DTOs, provider configuration, deployment/networking and MCP client, then publish a joint approved v1.0; do not implement guessed endpoint paths.
+**Proposed contract v0.2 — user-selected authentication UX (link + six-digit code).** Static Gateway source inspection confirms the existing signed-callback route and URL challenge. The separate numeric code and 24-hour session target are not yet implemented. DV00/GW00 must jointly approve v1.0 after contract tests; do not treat planned extensions as existing endpoints.
 
 ## 1. System ownership
 | Boundary | Dios Vivo (Laravel) | Gateway (NestJS) |
@@ -8,8 +8,8 @@
 | Users / passwords / account status | Authority | Never stores password; stores temporary binding/session reference |
 | WhatsApp assistant settings UI | Owns admin UI, authorizes administrator | Owns channel/instance lifecycle and provider configuration |
 | Evolution API / QR / webhook | Does not call Evolution directly | Creates instance, retrieves QR/status, receives verified webhooks |
-| User binding/challenges | Authority and persistence | Sends challenges via real sender channel; requests status |
-| 24h authorization | Issues, verifies, expires, revokes | Stores session handle securely; discards upon expiration |
+| User credentials / account status | Authority; authenticates existing users and signs callback | Never stores Dios Vivo password; maintains channel identity link and Gateway session |
+| WhatsApp link challenge + code | Login page and callback client; receives user-entered code after login | Generates URL challenge + six-digit code, validates both, stores channel link and fixed 24h session |
 | MCP server / financial data | Server, actor validation, application use cases | Authenticated MCP client, tools/list, tools/call |
 | Gemini / conversation | No model credentials or prompts | Model interaction, batching/context, tool proposal |
 | Write confirmation | Enforces valid session and idempotency | Owns confirmation UX and pending operation state |
@@ -19,23 +19,25 @@
 
 **B. Gateway → Dios Vivo REST + MCP:** dedicated non-human gateway integration identity with narrowly scoped Sanctum personal access token, scoped to project/connection; never reuse a human administrator's token or web session. Implementation must verify the actual Sanctum guard, token abilities and whether a service identity can be safely represented with current schema. New identity/schema requires explicit approval.
 
-**C. End-user WhatsApp access:** random opaque grant at least 256 bits entropy, hashed at rest in Dios Vivo, encrypted in Gateway. Bound to gateway integration, project, WhatsApp connection, **canonical verified sender identity** and existing user ID. Expires at authenticated_at + 24h (fixed); new messages do not extend it. No direct presentation to WhatsApp or Gemini; revoke immediately by account disabling, binding revocation, logout or administrator revocation. An account link can remain after expiration; the grant does not.
+**C. End-user WhatsApp access:** Gateway owns the WhatsApp channel identity link and fixed 24-hour authenticated session. Dios Vivo remains the IdP: it authenticates an existing active user and sends a signed server-to-server callback. No opaque per-user grant is required by the selected design. The Gateway session expires at authenticated_at + 24h (fixed), with no sliding or message-based renewal. The link can remain after session expiry until revoked.
 
-**MCP authentication:** /mcp/dios-vivo validates the technical integration Bearer and, **on each user Tool call**, an independent delegated-grant header, provisionally X-DV-Delegated-Session. Middleware resolves user ID server-side from hashed grant plus trusted integration; verifies active user, binding, channel and unexpired grant; stores request-scoped actor context. The technical token principal is not the finance actor. Untrusted user_id/actor_id/business_id/role/tool arguments never set identity. MCP initialize and tools/list may use only the technical identity, while tools/call always requires a valid user grant.
+**MCP authentication:** Gateway uses its project-scoped technical MCP Bearer and existing signed actor assertion in `_meta.gateway/actor-assertion` for each `tools/call`. The current assertion is HMAC-signed and expires after 60 seconds; it binds audience, project, connection, Gateway session, tool, execution key and arguments hash. Its current `sub` is Gateway's internal user UUID, not a Laravel user ID. Extend the signed assertion with a stable `externalSubject` claim derived from verified Dios Vivo external identity (e.g. `dios-vivo:user:<stable-user-id>`). Dios Vivo verifies signature and claims, resolves `(issuer, externalSubject)` to its existing user, checks that account remains enabled and creates request-scoped actor context. Technical token principal is never the finance actor. Untrusted user_id/actor_id/business_id/role/tool arguments never set identity. Do not add a custom `X-DV-Delegated-Session` header or opaque grant unless the existing signed assertion fails a documented interoperability test and the user approves a replacement.
 
-**Important:** adding custom auth headers must be tested against laravel/mcp 1.4.0 actual HTTP middleware and the Gateway MCP client; if not feasible use a reviewed equivalent transport binding with the same properties, not a plain user ID or a forged tool argument. Statefulness of MCP must not cache an actor across concurrent user requests.
+## 3. Selected sequence: link + code and 24-hour session
 
-## 3. Example sequence: first login / reauthentication
-1. A genuine Evolution webhook arrives at Gateway; Gateway verifies provider origin, deduplicates, extracts canonical sender (prefer stable JID; phone number alone is not authority) and identifies project/assistant connection.
-2. No valid stored 24h grant. Gateway sends "authenticate" response and initiates a rate-limited challenge with Dios Vivo through its service API.
-3. Dios Vivo issues single-use high-entropy challenge ID and separate short code, proposed 5-minute TTL, bound to project + connection + sender. No account is attached yet and no financial Tool can execute.
-4. Gateway delivers the short code or secure URL solely to the originating verified WhatsApp sender. User opens Dios Vivo's real HTTPS web application and signs in using existing authentication. A code/link by itself must never grant an account session.
-5. In an authenticated Dios Vivo web page the user confirms the specific WhatsApp sender/assistant connection and proves possession using the challenge/code. Consume challenge atomically; bind phone/JID to user, disallow collision with another user, handle already-linked and re-link cases safely.
-6. Dios Vivo creates one fixed 24h user grant (hashed in DB). Gateway, authenticated as the registered integration, receives the opaque grant through a protected server-to-server completion/status exchange associated with that exact challenge/sender. The web UI never leaks grant to WhatsApp or JS.
-7. Gateway stores encrypted grant with expiry, acknowledges successful authentication, resumes or asks user to repeat the pending query safely; no mutation is automatically replayed.
-8. Subsequent Tool calls carry both technical credential and grant. Dios Vivo revalidates both on **each call**, including after a queued delay. At expiration require fresh login; no sliding extension or automatic refresh.
+1. Evolution delivers an inbound message. Gateway verifies webhook origin, resolves project/assistant connection and canonical sender identity.
+2. If no active Gateway session exists, Gateway creates a single-use login challenge bound to project + connection + channel identity: high-entropy URL secret (existing 32-byte random challenge, stored as hash), separate six-digit verification code (new requirement, hash only), five-minute absolute expiry (target), and maximum five attempts (target).
+3. Gateway sends one WhatsApp message containing the Dios Vivo HTTPS login link and six-digit code. Neither value is passed to Gemini or conversation context.
+4. The user opens the link. Dios Vivo moves the challenge secret into server-side session state and redirects to a clean URL; the secret must not leak to logs, referrers, analytics or third-party resources.
+5. The user signs in using Dios Vivo's existing web login. Dios Vivo verifies the account already exists and is enabled, then shows the code-entry screen identifying the WhatsApp assistant/sender. Link alone or login alone is insufficient.
+6. The user enters the six-digit code. Dios Vivo backend sends the existing Gateway signed callback with both server-held challenge_code and user-entered verification_code, plus stable external_subject, phone_e164 and account_active:true.
+7. Gateway verifies HMAC headers, issuer, timestamp, nonce and idempotency; atomically validates URL challenge + code + project + connection + observed sender + external subject + active flag. Wrong codes increment attempts; fifth failure locks the challenge. Success consumes it once and creates/updates Gateway external identity link and authenticated session.
+8. Gateway session expires absolutely at authenticated_at + 24 hours. Messages do not extend expiry; renew_automatically:false; inactivity timeout is 1440 minutes. After expiry the user repeats link + code + login. Assistant QR pairing is unrelated and not repeated.
+9. Gateway success message reports configured 24-hour duration. Pending financial writes are not resumed automatically; they must be revalidated and reconfirmed.
+10. For each MCP tools/call, Gateway sends technical Bearer plus short-lived signed actor assertion in _meta.gateway/actor-assertion. Extend it with verified stable Dios Vivo externalSubject; Dios Vivo validates HMAC, audience, expiry, project, connection, session, tool, execution key and argument hash, maps subject to its own user, checks account enabled and executes under request-scoped actor context.
+11. Disabling/revoking a Dios Vivo account immediately blocks new MCP calls at Dios Vivo even if Gateway session has not yet expired. Session-revocation notification can invalidate Gateway UX session; financial authorization never depends only on Gateway session.
 
-**Binding versus session:** a user can remain bound to WhatsApp after expiration, but must reauthenticate every 24 hours.
+**Binding versus session:** verified WhatsApp identity link may persist until revoked; authenticated session is fixed at 24 hours and does not slide.
 
 ## 4. Candidate REST contract — route names provisional
 | Direction | Operation | Minimum input/response | Rules |
@@ -44,14 +46,14 @@
 | Dios Vivo → Gateway | Get QR/status | connection id → QR short-lived payload/status | never persist QR as permanent data |
 | Dios Vivo → Gateway | Disconnect/reconnect | connection id + admin intent → state | explicit admin action, authorization and audit |
 | Dios Vivo → Gateway | Configure MCP endpoint | project, URL, secret reference → safe status | validate URL/SSRF; no secret echo |
-| Gateway → Dios Vivo | Start auth challenge | project, connection, verified sender, request id → challenge id, expiry | service-auth only, bounded, dedupe |
-| Gateway → Dios Vivo | Read challenge result | challenge id + verified sender → pending/approved/denied, one-time grant | integration/channel/sender match and one-time claim |
-| Dios Vivo web | Confirm binding/login | authenticated web user + challenge + proof → success | CSRF, one-time, brute-force throttles |
-| Gateway → Dios Vivo | Revoke/inspect grant | delegated grant reference → active/expired/revoked | no raw grants in logs or UI |
+| Gateway internal | Initiate login | existing channel identity → challenge URL + six-digit code sent to that WhatsApp sender | Gateway-owned challenge, 5-minute TTL, five attempts; not a Dios Vivo REST endpoint |
+| Dios Vivo web | Existing login + code entry | authenticated active user + server-held URL challenge + six-digit code | CSRF, rate limit, no secret leakage |
+| Dios Vivo backend → Gateway | `POST /internal/v1/auth/authorize-channel` | HMAC body: `project_key`, `challenge_code`, `verification_code`, `external_subject`, `phone_e164`, `account_active` | Existing endpoint; `verification_code` is a planned extension, not currently accepted |
+| Gateway → Dios Vivo MCP | `tools/call` | technical Bearer + `_meta.gateway/actor-assertion` | Existing assertion mechanism; extend with stable `externalSubject`; 60-second expiry |
 | Gateway → Dios Vivo | MCP initialize/tools/list | service credential | no end-user access implied |
 | Gateway → Dios Vivo | MCP tools/call | service credential + delegated grant + tool args | actor derived server-side; writes require idempotency key |
 
-DV00/GW00 must decide if Gateway stores the MCP URL/token by UI API or operator configuration; neither secret shall be returned to Gemini. Avoid an unauthenticated introspection endpoint. Use HTTPS, explicit timeouts, correlation IDs, consistent safe errors and secret rotation.
+DV00/GW00 must decide if Gateway stores the MCP URL/token by UI API or operator configuration; neither secret shall be returned to Gemini. Avoid an unauthenticated introspection endpoint. Use HTTPS, explicit timeouts, correlation IDs, consistent safe errors and secret rotation. The callback currently requires `X-Gateway-Issuer`, `X-Gateway-Timestamp`, `X-Gateway-Nonce`, `X-Gateway-Signature` and `Idempotency-Key`; canonical input is method, path, timestamp, nonce and SHA-256 of raw body. Add `verification_code` to the signed raw body and Gateway's strict schema.
 
 ## 5. Error semantics
 REST: stable machine code, HTTP status, safe user message, correlation ID, no raw credentials or financial descriptions. Proposed codes: auth_required, auth_expired, challenge_expired, challenge_consumed, account_disabled, sender_mismatch, integration_revoked, gateway_unavailable, conflict, rate_limited.
@@ -75,11 +77,11 @@ No other tools, external actor/user selector, custom registry, prompts or resour
 
 ## 8. Required isolation and verification
 - Same shared business ledger for all active authenticated users; records books.user_id reflect **actual WhatsApp user**, not integration principal.
-- Two users interleaving MCP calls cannot leak request-scoped identities; tests include same technical token for different grants.
-- Forged sender headers, swapped grants, missing/wrong integration, cross-channel replay, expired grant, disabled user, revocation, login code brute force, same/different write retries and concurrent distinct writes all denied or processed exactly once as appropriate.
+- Two users interleaving MCP calls cannot leak request-scoped identities; tests include same technical token with different signed actor assertions.
+- Forged sender headers, altered actor assertions, missing/wrong integration, cross-channel replay, expired 24h session, disabled user, revocation, link-only login, login-only, wrong/expired/replayed six-digit code, five failed attempts, same/different write retries and concurrent distinct writes all denied or processed exactly once as appropriate.
 - Gateway must not allow arbitrary remote MCP URL from an untrusted WhatsApp message; protect SSRF, allowed schemes/hosts, redirects, credentials and response sizes.
 - Confirm observed SDK protocol version from installed package; existing D04 tests send 2025-11-25 while archived D07 proposes negotiating 2026-07-28. Do not assume one hard-coded value.
 - Offline tests fake Gateway/Evolution/Gemini transport; full external E2E and deployment require separate approval.
 
 ## 9. Versioning and sign-off
-Contract owner: Dios Vivo for user/finance/auth; Gateway for channel/MCP client. Every API change: ADR or contract revision, contract test on both sides, change log, coordinated deployment/rollback. No assertion that Gateway endpoints presently exist until GW00 evidence.
+Contract owner: Dios Vivo for user/finance/auth; Gateway for channel/MCP client. Every API change: ADR or contract revision, contract test on both sides, change log, coordinated deployment/rollback. The signed callback endpoint exists in Gateway source; the separate numeric code and `externalSubject` assertion claim are planned extensions and are not implemented yet.
