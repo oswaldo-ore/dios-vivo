@@ -13,6 +13,8 @@
 | Gemini / conversation | No model credentials or prompts | Model interaction, batching/context, tool proposal |
 | Write confirmation | Enforces valid session and idempotency | Owns confirmation UX and pending operation state |
 
+**MVP administration boundary:** Dios Vivo exposes only assistant WhatsApp connection and MCP integration administration. A per-user binding/session list and individual revoke controls are outside the MVP. Keep revocation as an internal security/operations capability; do not add a user-management screen or per-user administration API for this purpose.
+
 ## 2. Separate credentials, actors and lifetimes
 **A. Dios Vivo → Gateway admin API:** project-scoped service credential, stored encrypted by Dios Vivo, validated by Gateway; used ONLY for channel/connection administration. Rotate/revoke independently.
 
@@ -25,7 +27,7 @@
 ## 3. Selected sequence: link + code and 24-hour session
 
 1. Evolution delivers an inbound message. Gateway verifies webhook origin, resolves project/assistant connection and canonical sender identity.
-2. If no active Gateway session exists, Gateway creates a single-use login challenge bound to project + connection + channel identity: high-entropy URL secret (existing 32-byte random challenge, stored as a hash), separate six-digit verification code (new requirement, stored as a keyed verifier/HMAC using a server-held pepper, not a bare six-digit hash), five-minute absolute expiry (target), and maximum five attempts (target).
+2. If no active Gateway session exists, Gateway creates a single-use login challenge bound to project + connection + channel identity: high-entropy URL secret (existing 32-byte random challenge, stored as a hash), separate six-digit verification code (new requirement, stored as a keyed verifier/HMAC using a server-held pepper, not a bare six-digit hash), ten-minute absolute expiry (target), and maximum five attempts (target).
 3. Gateway sends one WhatsApp message containing the Dios Vivo HTTPS login link and six-digit code. Neither value is passed to Gemini or conversation context.
 4. The user opens the link. Dios Vivo moves the challenge secret into server-side session state and redirects to a clean URL; the secret must not leak to logs, referrers, analytics or third-party resources.
 5. The user signs in using Dios Vivo's existing web login. Dios Vivo verifies the account already exists and is enabled, then shows the code-entry screen identifying the WhatsApp assistant/sender. Link alone or login alone is insufficient.
@@ -45,7 +47,7 @@
 | Dios Vivo → Gateway | Get QR/status | connection id → QR short-lived payload/status | never persist QR as permanent data |
 | Dios Vivo → Gateway | Disconnect/reconnect | connection id + admin intent → state | explicit admin action, authorization and audit |
 | Dios Vivo → Gateway | Configure MCP endpoint | project, URL, secret reference → safe status | validate URL/SSRF; no secret echo |
-| Gateway internal | Initiate login | existing channel identity → challenge URL + six-digit code sent to that WhatsApp sender | Gateway-owned challenge, 5-minute TTL, five attempts; not a Dios Vivo REST endpoint |
+| Gateway internal | Initiate login | existing channel identity → challenge URL + six-digit code sent to that WhatsApp sender | Gateway-owned challenge, 10-minute TTL, five attempts; not a Dios Vivo REST endpoint |
 | Dios Vivo web | Existing login + code entry | authenticated active user + server-held URL challenge + six-digit code | CSRF, rate limit, no secret leakage |
 | Dios Vivo backend → Gateway | `POST /internal/v1/auth/authorize-channel` | HMAC body: `project_key`, `challenge_code`, `verification_code`, `external_subject`, `phone_e164`, `account_active` | Existing endpoint; `verification_code` is a planned extension, not currently accepted |
 | Gateway → Dios Vivo MCP | `tools/call` | technical Bearer + `tools/call.params._meta["gateway/actor-assertion"]` | Existing assertion mechanism; extend with stable `externalSubject`; 60-second expiry |

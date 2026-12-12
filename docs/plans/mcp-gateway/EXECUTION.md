@@ -21,7 +21,7 @@ Wait for explicit user answer. If authorized, inspect Gateway **read-only**, inv
 ## Verification gates
 1. DV00 confirms actual Gateway APIs, existing Dios Vivo user/login model, schema and prior PR4 baseline. Contract v1 approved before DV01/DV02/DV03.
 2. DV01 proves service identity/technical auth distinct from web user and scoped token.
-3. DV03 proves link + code, HMAC callback, 24h fixed Gateway session expiry, account binding, cross-sender and revocation.
+3. DV03 proves link + code with a 10-minute challenge expiry, HMAC callback, 24h fixed Gateway session expiry, account binding, cross-sender and revocation.
 4. DV04 proves per-call signed actor assertion verification, externalSubject mapping and request-scoped actor isolation for concurrent tool calls.
 5. DV06 proves idempotency + distinct-key serialized balance update under real MySQL concurrency.
 6. DV07 verifies protocol and complete regression with isolated data; live WhatsApp QR scan separately authorized.

@@ -26,3 +26,10 @@ Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Up
 - Replaced the proposed opaque per-user delegated grant with Gateway's existing per-call HMAC actor assertion plus the planned signed externalSubject claim. Technical MCP Bearer remains service identity only.
 - Recorded five-minute challenge expiry, five-attempt lockout, protected code verifier, callback replay/idempotency rules and request-scoped Laravel actor resolution.
 - Documentation only: no runtime code, migrations, credentials, external calls or tests changed; no implementation task marked complete. Local Gateway directory was not accessed.
+
+
+## 2026-12-12 — MVP scope refinement
+
+- Confirmed the URL challenge and six-digit code share a **10-minute** single-use expiry, with a maximum of five incorrect code attempts. This supersedes the earlier five-minute target recorded above; the observed Gateway baseline already uses a 10-minute challenge expiry.
+- Deferred the per-user binding/session administration panel, listings and individual revoke controls from the MVP. Internal security/operations revocation and per-call account-disable checks remain in scope.
+- No new phase or runtime work was added; this is a bounded correction to the existing contract and task acceptance.

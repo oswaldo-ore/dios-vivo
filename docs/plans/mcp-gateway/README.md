@@ -14,6 +14,8 @@ From the Dios Vivo administration UI, manage a WhatsApp assistant through Gatewa
 - Users: already exist in Dios Vivo; **all active users may read and register** within the existing singleton shared business ledger. No new user roles, ACL mirror, per-tool approvals or per-user ledgers.
 - User login: **Option A — link + six-digit one-time code**. Gateway sends a high-entropy login link and separate code to the originating WhatsApp sender. User opens the link, signs in through Dios Vivo's existing web login, and enters the code. Dios Vivo signs the server-to-server callback; Gateway verifies both proofs and creates the channel identity link/session. Never ask for passwords in WhatsApp.
 - Gateway owns the persistent WhatsApp identity link and a **fixed 24-hour session**. Session expires absolutely after 24 hours, without sliding or message-based renewal; user repeats link + code + Dios Vivo login after expiry. Dios Vivo remains the IdP and financial authorization authority.
+- The URL challenge and six-digit code expire together after **10 minutes**, are single-use and allow at most five incorrect attempts.
+- MVP administration covers only assistant WhatsApp setup and MCP integration. User-binding/session listings and individual revoke controls are explicitly deferred; internal security/operations revocation remains available.
 - Gemini proposes tool calls; Gateway validates, obtains confirmation for financial writes and executes; Laravel independently authorizes and executes. No direct Gemini-to-MCP transport or user-supplied actor keys.
 - Gateway stays generic/reusable; no direct access to Dios Vivo MySQL or replicated finance rules.
 - No merge, deployment, external WhatsApp test or production data access covered by planning authorization.
@@ -57,3 +59,4 @@ This change **authorizes documentation publication only**. DV00–DV08 tasks are
 - Current users, categories and books belong to **one business**, not tenants. Role checks currently appear at Blade presentation level rather than robust HTTP policies; **do not claim role enforcement**.
 - Secure the administration panel with server-side privileged access using a minimal approved rule; without a reliable authorized administrator rule, block the panel (do not make it accessible to all active users).
 - Define and test service identity vs end-user identity separately; use Gateway's signed actor assertion with a stable Dios Vivo subject claim, not a raw Gateway UUID or a second opaque grant.
+- Do not build a per-user binding/session administration panel or per-user revoke UI in the MVP; do not remove internal security revocation capability.

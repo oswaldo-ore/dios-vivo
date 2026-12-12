@@ -12,7 +12,7 @@ This is a cross-repository reference for the selected link + code login and the 
 ## Selected first-login and reauthentication
 
 1. Gateway creates a challenge bound to project, connection and canonical verified WhatsApp sender. It contains an existing 32-byte random URL challenge stored as a hash and a separate cryptographically generated six-digit code stored only as a keyed verifier/HMAC with a server-held pepper. Preserve leading zeroes.
-2. Both values are single-use, expire after five minutes, and the numeric code has a maximum of five failed attempts. Store the attempt count and code verifier; use an atomic transaction/row lock or compare-and-set so concurrent submissions cannot bypass the limit or consume twice.
+2. Both values are single-use, expire after ten minutes, and the numeric code has a maximum of five failed attempts. Store the attempt count and code verifier; use an atomic transaction/row lock or compare-and-set so concurrent submissions cannot bypass the limit or consume twice.
 3. Gateway sends the Dios Vivo HTTPS login link and six-digit code to the originating WhatsApp sender in one message. Neither is copied into Gemini input, tool arguments or conversation history.
 4. The browser opens the link. Dios Vivo captures the URL challenge into server-side session state and redirects to a clean URL. Do not retain the secret in browser storage, referrer headers, analytics or access logs.
 5. The user authenticates through Dios Vivo's existing web login. Dios Vivo confirms the account exists and is enabled, shows the challenged WhatsApp assistant/sender and asks for the six-digit code plus explicit confirmation. Link alone, login alone or code alone is insufficient.
@@ -34,12 +34,13 @@ This is a cross-repository reference for the selected link + code login and the 
 
 Static source inspection recorded: the Gateway already generates and hashes a 32-byte URL challenge, sends its link, exposes POST /internal/v1/auth/authorize-channel with signed HMAC callback guard, consumes the URL challenge transactionally, creates a Gateway external identity, and creates sessions using authentication.session.duration_minutes. The current accounting/project.yaml session duration is 240 minutes; the current callback does not accept verification_code; no six-digit code is generated or stored; the confirmation message is hardcoded to four hours; and the current MCP assertion's sub is the Gateway internal user UUID without the additional externalSubject claim.
 
-The six-digit code, five-minute/two-proof challenge, 24-hour session configuration, dynamic confirmation message and externalSubject assertion claim are planned changes, not implemented. No runtime tests were executed by this documentation update.
+The six-digit code, ten-minute/two-proof challenge, 24-hour session configuration, dynamic confirmation message and externalSubject assertion claim are planned changes, not implemented. No runtime tests were executed by this documentation update.
 
 ## Acceptance
 
 - Link only, login only, code only, expired/reused challenge or wrong code never creates a session.
-- Five failed codes lock the challenge; concurrent submissions cannot exceed the limit or consume twice.
+- The 10-minute expiry is absolute for both proofs; test immediately before and at expiry. Five failed codes lock the challenge; concurrent submissions cannot exceed the limit or consume twice.
+- MVP excludes a per-user binding/session administration panel and individual revoke UI; internal security/operations revocation remains available.
 - Invalid/stale/replayed HMAC callback is denied; phone mismatch or disabled Dios Vivo account is denied.
 - Session expiry is absolute at 24 hours; messages do not extend it; assistant QR pairing is unaffected.
 - The same technical Bearer with two different signed externalSubject assertions resolves two different existing Laravel users concurrently without actor leakage.
