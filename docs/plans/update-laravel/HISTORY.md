@@ -22,3 +22,8 @@ Completed. PHP 8.1.34 / Composer 2.9.4 / Laravel 8.83.18 / Docker 28.2.2 on host
 - D03-05 accepted: PHP 8.2.36/Laravel 12.77.0/Pest 3.8.7 installed and audited with zero advisories. Offline suite passed 125 cases (335 assertions), including the two added CORS and token-expiry checks. Artisan boot/routes/config/Blade and isolated migrations passed. Preserved the installed stage's lock and source snapshot before proceeding.
 - D03-06–08 verified: PHP 8.3.37/Laravel 13.46.0/Pest 4.7.8 passed 125 tests (335 assertions), a clean lock install/audit/platform check, 62 routes, compiled config and views, and isolated migrations. Phase acceptance awaits the independent stage-commit approval.
 - D03 accepted: Authorized local commits `8e1bdc5` (Laravel 8 → 12) and `d9e2eff` (Laravel 12 → 13) are adjacent. Compared staged paths and checked both diffs. D02-only working changes and generated artifacts were excluded.
+
+## D00–D03 publication
+- D02 runtime, Pest baseline and supporting documentation committed as `0b73b15`, `57d2a4d` and `747d21c`.
+- D03 compatibility tests and phase evidence committed as `884c370` and `d30cffc`; the Laravel stage commits remain `8e1bdc5` and `d9e2eff`.
+- Clean detached-worktree verification at `d30cffc`: PHP 8.3.37 / Laravel 13.46.0 / Pest 4.7.8, 125 cases and 335 assertions, zero Composer advisories or abandoned packages, 62 routes, compiled configuration and Blade, and guarded MySQL migrations.
