@@ -1,6 +1,6 @@
 # Laravel and PHP upgrade plan
 
-Implementation branch: feature/update-laravel-version. Initial execution scope D00–D03 only; D04–D08 require separate approval. No refactoring or DDD migration.
+Implementation branch: feature/update-laravel-version. Planned scope D00–D07: framework upgrade followed by independent MCP server. D00–D03 prohibit refactoring and DDD migration; D04–D07 permit only approved tool-specific extraction. Execution authorization remains required; D08 separately gated.
 Target: latest stable Laravel release at D01 execution, with a supported compatible PHP version. Verify official release and upgrade guides; Laravel 13 is the current planning milestone, not a verified ceiling. Do not silently lower the target. Execute phases in order using the execute-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
 
 - [ ] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
@@ -18,6 +18,7 @@ Authorized execution scope and mode: pending approval.
 Current phase: D00. Documentation awaits review. No runtime checks performed.
 
 ## Handoff
+For D04–D07 use [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md).
 Use [RUNTIME_SETUP.md](RUNTIME_SETUP.md) for the reusable PHP environment. Read [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) for scope and [TESTING_SETUP.md](TESTING_SETUP.md) for D02 setup. Reuse [static audit](audits/laravel-upgrade.md) and [regression matrix](REGRESSION_MATRIX.md).
 
 ## Resume
