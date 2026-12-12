@@ -12,7 +12,7 @@ D03 accepted; execution authorized. Read MCP_SERVER_PLAN.md and official Laravel
   - Install laravel/mcp without platform bypasses; record exact version and API source.
   - Acceptance: Composer checks and SDK boot tests pass.
 - [ ] D04-02 — Register central Server and HTTP route
-  - Publish official routes/ai.php; configure one Streamable HTTP endpoint and DiosVivoServer.
+  - Publish official routes/ai.php; configure one Streamable HTTP endpoint and McpServer (extending Laravel\\Mcp\\Server).
   - Verify app/Mcp/Presentation/Servers custom location against PSR-4, SDK discovery and generator. Laravel generator defaults to app/Mcp/Servers; do not create duplicate Servers.
   - Acceptance: authenticated initialize and tools/list work; registration documented.
 - [ ] D04-03 — Define metadata and safe errors
