@@ -53,4 +53,6 @@ Test discovery, schema, identity, errors and execution.
 
 ## Gateway integration boundary (separately gated)
 
+See the [Dios Vivo/Gateway integration plan](../../../plans/mcp-gateway/README.md) and [actor-authentication contract](../../../plans/mcp-gateway/CONTRACT.md).
+
 For Gateway-originated tools/call requests, authentication middleware—not the Tool—must verify the signed actor assertion and resolve its externalSubject to the existing enabled Laravel User in request scope. The Tool reads that resolved user from the SDK request context and invokes its single Action. Never trust user_id/actor_id in tool arguments, never use the Gateway technical token owner as the financial actor, and never cache actor context across concurrent requests. Implement only after DV04 verifies MCP metadata transport against the installed SDK.
