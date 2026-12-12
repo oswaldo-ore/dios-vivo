@@ -1,6 +1,6 @@
 # Laravel and PHP upgrade plan
 
-Branch: feature/update-laravel-version-and-php.
+Documentation branch: feature/docs-v1. Implementation branch to be selected before execution.
 Provisional target: PHP 8.4 and Laravel 13, subject to D01 audit. Execute phases in order using the execute-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
 
 - [ ] [D00 — Approve architecture and standards](D00_ARCHITECTURE.md)
