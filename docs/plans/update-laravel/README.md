@@ -1,4 +1,4 @@
-# Laravel and PHP upgrade plan
+# Dios Vivo — Laravel Upgrade and MCP MVP Plan
 
 Implementation branch: feature/update-laravel-version. One master plan with two execution workstreams: D00–D03 upgrade Laravel/PHP; D04–D07 implement and independently verify the MCP MVP. D08 Gateway integration is a separate, gated future phase. D00–D03 prohibit refactoring and DDD migration; D04–D07 permit only approved tool-specific extraction. Execution authorization remains required; D08 separately gated.
 Target: latest stable Laravel release at D01 execution, with a supported compatible PHP version. Verify official release and upgrade guides; Laravel 13 is the current planning milestone, not a verified ceiling. Do not silently lower the target. Execute phases in order using the execute-plan skill. D08 requires separate approval. No production deployment or broad legacy migration.
@@ -18,7 +18,7 @@ Authorized execution scope and mode: pending approval.
 Current phase: D00. Execution has not started; no runtime checks performed.
 
 ## Handoff
-For D04–D07 use [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md).
+For D04–D07, [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md) is the MCP MVP technical specification; the authoritative executable checklists remain D04–D07. This is one master plan with two sequential workstreams, not two independent plan roots.
 Use [RUNTIME_SETUP.md](RUNTIME_SETUP.md) for the reusable PHP environment. Read [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md) for scope and [TESTING_SETUP.md](TESTING_SETUP.md) for D02 setup. Reuse [static audit](audits/laravel-upgrade.md) and [regression matrix](REGRESSION_MATRIX.md).
 
 ## Resume
