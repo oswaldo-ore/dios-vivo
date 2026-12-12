@@ -1,15 +1,30 @@
 # Agent instructions
-- Read docs/architecture/ARCHITECTURE.md and active plan index before changes.
-- Read only relevant artifact rules via docs/architecture/artifacts/README.md.
-- Load .opencode/skills/audit/SKILL.md for audits and .opencode/skills/create-plan/SKILL.md for plans and execution.
-- Execute one authorized unchecked task at a time; verify acceptance, tick immediately and record evidence. Leave blocked tasks unchecked.
-- Update phase index only after required checks pass. Never claim unexecuted tests passed.
-- Read and prepare changes freely within scope; show diff and obtain explicit approval before remote commit/push. Merge and deployment require separate approval.
-- Preserve legacy behavior; no broad refactoring. Inspect existing implementations first.
-- One Action, Request and DTO per feature; Controllers may have multiple methods, each invoking one Action. Actions use repositories, never direct Model/DB queries.
-- Use isolated databases and synthetic fixtures. Never expose secrets.
-- Keep documentation concise, in English, and scoped to the task.
 
-- Constructor injection is mandatory for services; documented framework lifecycle exceptions only (queued Job handle injection).
-- DTO properties and Request/Resource keys use snake_case; other PHP properties, variables and methods use camelCase. DTOs extend shared BaseDTO and map validated data with ::from().
-- Global helpers must be pure; audit existing helpers before adding any.
+## Start or resume
+1. Read [architecture overview](docs/architecture/ARCHITECTURE.md) and [active plan](docs/plans/update-laravel/README.md).
+2. Open the current phase; select the first authorized unchecked task with satisfied dependencies.
+3. Load the relevant skill and task Required reading. Use the navigation table below for additional artifact rules only when needed. Do not read all artifacts by default.
+4. Inspect existing code, execute within scope, verify acceptance and immediately record evidence/check the task. Leave blocked tasks unchecked with reason and next action.
+5. Update the phase index only after phase acceptance. Resume from recorded evidence, not chat history.
+
+## Navigation
+| Work | Read (repository-relative) |
+| --- | --- |
+| Architecture / directories | docs/architecture/DIRECTORY_STRUCTURE.md |
+| Dependencies / DI | docs/architecture/DEPENDENCY_RULES.md; docs/architecture/DEPENDENCY_INJECTION.md |
+| Naming | docs/architecture/NAMING_CONVENTIONS.md |
+| Action / DTO | docs/architecture/artifacts/application/ACTION.md; docs/architecture/artifacts/application/DTO.md; docs/architecture/artifacts/shared/BASE_DTO.md |
+| Repository | docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md; docs/architecture/artifacts/infrastructure/REPOSITORY.md |
+| HTTP | docs/architecture/artifacts/presentation/CONTROLLER.md; REQUEST.md and RESOURCE.md in the same directory |
+| MCP | docs/architecture/MCP.md; docs/architecture/artifacts/presentation/TOOL.md |
+| Other artifacts | docs/architecture/artifacts/README.md |
+| Legacy / tests | docs/architecture/LEGACY_MIGRATION.md; docs/architecture/artifacts/testing/TEST.md |
+| Audit | .opencode/skills/audit/SKILL.md |
+| Plan / execution | .opencode/skills/create-plan/SKILL.md |
+
+## Authority and safety
+- Architecture documents define standards; artifact documents specialize them; plans define authorized scope and acceptance. If contradictory, stop and record the conflict for approval. Do not silently override rules.
+- Preserve legacy behavior; no broad refactoring. Audit and approval tasks do not modify runtime code.
+- Read and prepare freely within scope; show diff and obtain explicit approval before remote commit/push. Merge and deployment require separate approval.
+- Use isolated databases and synthetic fixtures. Never expose secrets or claim unexecuted checks passed.
+- Keep documentation concise, in English, and scoped to the task.

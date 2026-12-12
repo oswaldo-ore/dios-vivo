@@ -14,3 +14,6 @@ Provisional target: PHP 8.4 and Laravel 13, subject to D01 audit. Execute phases
 - [ ] [D08 — Integrate Gateway after separate approval](D08_GATEWAY_INTEGRATION.md)
 
 Current phase: D00. Documentation awaits review. No runtime checks performed.
+
+## Resume
+Read AGENTS.md, then this index and the current phase. Select the first authorized unchecked task with satisfied dependencies. Read its Required reading paths (repository-relative), then inspect relevant code. Use task evidence and blockers as the durable handoff; do not infer completion from conversation history. Update Current phase only when phase acceptance is verified.

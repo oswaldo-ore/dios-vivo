@@ -9,38 +9,47 @@ Complete D05.
 ## Tasks
 - [ ] D06-01 — Consult accounts
   - Depends on: phase prerequisites
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-02 — Consult currencies
   - Depends on: D06-01
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-03 — Consult categories
   - Depends on: D06-02
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-04 — Consult balances
   - Depends on: D06-03
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-05 — Consult movements
   - Depends on: D06-04
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-06 — Register income
   - Depends on: D06-05
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-07 — Register expenses
   - Depends on: D06-06
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-08 — Modify movements if approved
   - Depends on: D06-07
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 - [ ] D06-09 — Delete movements if approved
   - Depends on: D06-08
+  - Required reading: `docs/architecture/MCP.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/application/DTO.md`, `docs/architecture/artifacts/shared/BASE_DTO.md`, `docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md`, `docs/architecture/artifacts/infrastructure/REPOSITORY.md`, `docs/architecture/artifacts/presentation/TOOL.md`, `docs/architecture/artifacts/testing/TEST.md`.
   - Acceptance: Approved scope; existing logic characterized and reused via Action; Tool contract, authorization and regression tests pass.
   - Evidence: pending
 

@@ -1,6 +1,6 @@
 # Artifact index
 
-Read only relevant artifact rules. All examples are illustrative and require adaptation to audited schema and SDK. Supporting ports such as ExpenseAuthorizerInterface and IdGeneratorInterface belong in Application/Contracts/ and must be defined before implementation.
+Read only relevant artifact rules. Cross-cutting standards are authoritative in [naming](../NAMING_CONVENTIONS.md), [dependency injection](../DEPENDENCY_INJECTION.md) and [dependency rules](../DEPENDENCY_RULES.md). Artifact examples illustrate these rules; if inconsistent, stop and report the conflict. All examples are illustrative and require adaptation to audited schema and SDK. Supporting ports such as ExpenseAuthorizerInterface and IdGeneratorInterface belong in Application/Contracts/ and must be defined before implementation.
 
 - [domain/ENTITY](domain/ENTITY.md)
 - [domain/VALUE_OBJECT](domain/VALUE_OBJECT.md)
