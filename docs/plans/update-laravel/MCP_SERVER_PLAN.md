@@ -4,14 +4,14 @@
 Expose a small, authenticated MCP interface over existing Dios Vivo business capabilities. Use the official laravel/mcp SDK and preserve modular DDD. Complete only after D03 (latest stable Laravel target) is accepted.
 
 ## MVP boundaries
-Included: one remote Streamable HTTP server, one central Server class, explicit native SDK Tool registration, authentication, server-side business identity, bounded read Tools, two financial write Tools, structured schemas/responses, persistent write idempotency, automated tests and MCP Inspector verification.
+Included: one remote Streamable HTTP server, one central application Server class named McpServer (extending Laravel\\Mcp\\Server), explicit native SDK Tool registration, authentication, server-side business identity, bounded read Tools, two financial write Tools, structured schemas/responses, persistent write idempotency, automated tests and MCP Inspector verification.
 
 Excluded: custom ToolCatalog/ToolDefinition, ToolSearch, Resources, Prompts, Apps, Skills, streaming, local STDIO, multiple servers, Passport/OAuth unless existing auth/client constraints require it, Gateway integration (D08), WhatsApp, AI provider, custom protocol, broad refactoring, new business features and production deployment.
 
 ## Architecture
 ```
 app/Mcp/Presentation/
-  Servers/DiosVivoServer.php
+  Servers/McpServer.php
   Middleware/                 # only when route middleware is insufficient
   Tools/
     Finance/
@@ -58,7 +58,7 @@ Names are candidates. D01 must confirm real flows, inputs, outputs, ownership/bu
 - Automated tests use synthetic DB fixtures and local SDK calls; no external network. Test auth, business isolation, schemas, discovery, happy paths, failures, idempotency, concurrency and rollback.
 
 ## D04 — SDK and server foundation
-Install compatible SDK; publish/register routes/ai.php; configure one Streamable HTTP endpoint, central Server metadata/instructions and explicit Tool registration. Verify initialize, tools/list and tools/call with a harmless Tool. Verify custom directory/namespace and constructor DI against installed SDK. Keep endpoint private/authenticated.
+Install compatible SDK; publish/register routes/ai.php; configure one Streamable HTTP endpoint, central McpServer metadata/instructions and explicit Tool registration. Verify initialize, tools/list and tools/call with a harmless Tool. Verify custom directory/namespace and constructor DI against installed SDK. Keep endpoint private/authenticated.
 
 ## D05 — Security
 Use existing authentication integration; derive principal/business scope server-side; reuse business authorization; rate-limit; redact logs; implement and test write idempotency and transaction boundaries. No custom ACL or per-Tool approval workflow.
