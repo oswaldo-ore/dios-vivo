@@ -6,6 +6,8 @@ Verify independent MCP.
 ## Prerequisites
 Complete D06. Follow [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md).
 
+Serial verification using existing isolated runtime and test DB; allowed scope tests and client handoff/evidence only. Fixes require reopening the owning implementation task. Verify central server registration and absence of direct financial persistence in MCP presentation.
+
 ## Tasks
 - [ ] D07-01 — Verify protocol and schemas
   - Depends on: phase prerequisites

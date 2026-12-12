@@ -1,24 +1,24 @@
 # MCP SERVER
 
 ## Layer and location
-presentation. `app/Modules/{Module}/Presentation/Mcp/Servers/`
+presentation. `app/Mcp/Presentation/Servers/`
 
 ## Rules
-- Register tools explicitly using official SDK; shared technical server may live in app/Mcp/Servers/.
+- Register tools explicitly using official SDK; one central DiosVivoServer registers approved tools.
 - No business logic or custom protocol implementation; verify SDK API in D04.
 
 ## Example
-`FinanceServer.php` (illustrative target PHP; not existing schema).
+`DiosVivoServer.php` (illustrative target PHP; not existing schema).
 
 ```php
 <?php
 declare(strict_types=1);
 
-namespace App\Modules\Finance\Presentation\Mcp\Servers;
+namespace App\Mcp\Presentation\Servers;
 use Laravel\Mcp\Server;
-use App\Modules\Finance\Presentation\Mcp\Expenses\Tools\CreateExpenseTool;
+use App\Mcp\Presentation\Tools\Expenses\CreateExpenseTool;
 
-final class FinanceServer extends Server {
+final class DiosVivoServer extends Server {
     protected array $tools = [CreateExpenseTool::class];
 }
 ```

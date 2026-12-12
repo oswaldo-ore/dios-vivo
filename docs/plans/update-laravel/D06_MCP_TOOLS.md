@@ -6,6 +6,8 @@ Implement approved financial tools.
 ## Prerequisites
 Complete D05. Approve the catalog and actual supported capabilities in [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md) before implementation. Unsupported accounts, currencies or movement updates must not be invented; record approved exclusions and adjust dependencies explicitly.
 
+Each task is serial, worker-medium, bounded to one approved capability: app/Mcp/Presentation/Tools/{Context}, central registration, affected module public Action/DTO/contracts and necessary repository implementation, existing HTTP caller if extraction is required, and targeted tests. No unrelated modules or schema changes without approval. Verify actual write set and regression mapping before assignment.
+
 ## Tasks
 - [ ] D06-01 — Consult accounts
   - Depends on: phase prerequisites

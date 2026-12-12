@@ -4,7 +4,7 @@
 Secure MCP.
 
 ## Prerequisites
-Complete D04. Follow [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md).
+Complete D04. Follow [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md). Middleware belongs in app/Mcp/Presentation/Middleware; business authorization and persistent write guarantees remain in module Application/Infrastructure. Serial medium-risk or high-risk assignments; scope each task to its security responsibility and tests.
 
 ## Tasks
 - [ ] D05-01 — Implement authentication and identity binding
