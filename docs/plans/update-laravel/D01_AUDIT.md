@@ -12,7 +12,7 @@ Reuse [static audit](audits/laravel-upgrade.md); verify only missing or changed 
 - [ ] D01-01 — Verify runtime and deployment versions
   - Depends on: phase prerequisites
   - Required reading: `.opencode/skills/audit/SKILL.md`.
-  - Acceptance: Effective PHP, Composer and Laravel versions evidenced.
+  - Acceptance: Effective PHP, Composer and Laravel versions evidenced; verify Docker/Compose availability, required extensions, database engine/version and baseline runtime.
   - Evidence: pending
 - [ ] D01-02 — Inspect dependencies and lockfile
   - Depends on: D01-01
@@ -42,7 +42,7 @@ Reuse [static audit](audits/laravel-upgrade.md); verify only missing or changed 
 - [ ] D01-07 — Confirm target and regression matrix
   - Depends on: D01-06
   - Required reading: `.opencode/skills/audit/SKILL.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Target and [regression matrix](REGRESSION_MATRIX.md) approved; Pest compatibility checked without runtime dependency changes.
+  - Acceptance: Latest stable Laravel target and compatible supported PHP selected from official sources; record a minimal PHP/Composer/extension matrix for every major upgrade, reusing runtimes where compatible. Extend D03 with stable task IDs if newer majors are required. Target and [regression matrix](REGRESSION_MATRIX.md) approved; Pest compatibility checked without runtime dependency changes.
   - Evidence: pending
 
 ## Acceptance
