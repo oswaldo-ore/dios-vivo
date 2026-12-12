@@ -4,7 +4,7 @@
 Secure MCP.
 
 ## Prerequisites
-Complete D04.
+Complete D04. Follow [MCP_SERVER_PLAN.md](MCP_SERVER_PLAN.md).
 
 ## Tasks
 - [ ] D05-01 — Implement authentication and identity binding
@@ -20,7 +20,7 @@ Complete D04.
 - [ ] D05-03 — Implement persistent write idempotency
   - Depends on: D05-02
   - Required reading: `docs/architecture/MCP.md`, `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/artifacts/application/ACTION.md`, `docs/architecture/artifacts/infrastructure/AUTHORIZATION_ADAPTER.md`.
-  - Acceptance: Duplicate writes prevented.
+  - Acceptance: Persistent principal/tool/key-scoped idempotency, atomic financial write and result, concurrent duplicate and changed-payload conflict tests pass.
   - Evidence: pending
 - [ ] D05-04 — Configure limits and secrets
   - Depends on: D05-03
