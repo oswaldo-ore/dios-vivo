@@ -6,6 +6,8 @@ Upgrade PHP and Laravel.
 ## Prerequisites
 Complete D02.
 
+Follow [EXECUTION_HANDOFF.md](EXECUTION_HANDOFF.md). Compatibility-only changes; no refactoring, DDD migration, new features or frontend redesign. Preserve baseline assertions and existing contracts. Stop on unexplained regressions.
+
 ## Tasks
 - [ ] D03-01 — Establish recovery point and PHP matrix
   - Depends on: phase prerequisites

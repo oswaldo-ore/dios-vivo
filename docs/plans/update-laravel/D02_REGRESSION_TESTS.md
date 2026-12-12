@@ -6,11 +6,13 @@ Establish regression baseline.
 ## Prerequisites
 Complete D01.
 
+Use [TESTING_SETUP.md](TESTING_SETUP.md) and [REGRESSION_MATRIX.md](REGRESSION_MATRIX.md). Prefer HTTP Feature tests with compatible Pest; PHPUnit fallback. Assert real Blade/JSON/redirect/PDF and database effects. No application refactoring.
+
 ## Tasks
 - [ ] D02-01 — Configure isolated test database
   - Depends on: phase prerequisites
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Production access prevented; external transports mocked or faked and unexpected external requests fail, per docs/architecture/TESTING_STRATEGY.md.
+  - Acceptance: Prepared environment and guard verified locally; negative guard checks pass; dedicated least-privilege database and compatible test runner verified; production access prevented; external transports mocked or faked and unexpected external requests fail, per docs/architecture/TESTING_STRATEGY.md.
   - Evidence: pending
 - [ ] D02-02 — Prepare synthetic fixtures
   - Depends on: D02-01
@@ -20,17 +22,17 @@ Complete D01.
 - [ ] D02-03 — Characterize authentication and permissions
   - Depends on: D02-02
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Relevant feature tests executed.
+  - Acceptance: R01–R02 executed.
   - Evidence: pending
 - [ ] D02-04 — Characterize financial flows
   - Depends on: D02-03
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Critical operations and balances tested.
+  - Acceptance: R03–R08 executed.
   - Evidence: pending
 - [ ] D02-05 — Characterize essential routes and reports
   - Depends on: D02-04
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Selected routes and outputs tested.
+  - Acceptance: R09–R15 executed.
   - Evidence: pending
 - [ ] D02-06 — Configure CI if available
   - Depends on: D02-05
@@ -40,7 +42,7 @@ Complete D01.
 - [ ] D02-07 — Run baseline
   - Depends on: D02-06
   - Required reading: `docs/architecture/artifacts/testing/TEST.md`, `docs/architecture/LEGACY_MIGRATION.md`.
-  - Acceptance: Results and pre-existing failures recorded.
+  - Acceptance: Full Laravel 8 baseline recorded; pre-existing failures explicitly dispositioned before upgrade.
   - Evidence: pending
 
 ## Acceptance

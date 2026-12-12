@@ -6,6 +6,8 @@ Audit current application.
 ## Prerequisites
 Complete D00.
 
+Reuse [static audit](audits/laravel-upgrade.md); verify only missing or changed evidence. No runtime changes.
+
 ## Tasks
 - [ ] D01-01 — Verify runtime and deployment versions
   - Depends on: phase prerequisites
@@ -40,7 +42,7 @@ Complete D00.
 - [ ] D01-07 — Confirm target and regression matrix
   - Depends on: D01-06
   - Required reading: `.opencode/skills/audit/SKILL.md`, `docs/architecture/LEGACY_MIGRATION.md`, `docs/architecture/artifacts/testing/TEST.md`.
-  - Acceptance: Target and test scope approved.
+  - Acceptance: Target and [regression matrix](REGRESSION_MATRIX.md) approved; Pest compatibility checked without runtime dependency changes.
   - Evidence: pending
 
 ## Acceptance
