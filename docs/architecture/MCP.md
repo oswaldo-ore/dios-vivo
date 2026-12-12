@@ -18,3 +18,10 @@ Exactly five Tools: list_categories, get_balance, list_movements, register_incom
 
 ## Testing
 SDK server/tool tests, HTTP authentication tests, synthetic DB fixtures and MCP Inspector. Test discovery, schemas, identity, isolation, happy paths, failures, write idempotency/concurrency/rollback and full HTTP/Blade regressions. External services are mocked; tests must not access external networks.
+
+
+## Gateway consumer integration (separately gated)
+
+The standalone five-Tool MVP above remains independently usable and does not depend on Gateway. When the separately approved Dios Vivo/Gateway integration is enabled, the MCP technical credential authenticates the Gateway service; it does not identify the end user. Each user tools/call must carry Gateway's short-lived signed actor assertion in _meta.gateway/actor-assertion. Authentication middleware verifies the HMAC, issuer, audience, expiry, project/connection/session/tool/execution/argument bindings and the additional signed externalSubject claim, then resolves that subject to an existing enabled Laravel User and establishes request-scoped authentication context.
+
+The Tool continues to consume the authenticated Laravel user from the SDK request context and call its one Application Action. It must not parse Gateway metadata, trust a caller-supplied actor/user ID, or perform external-identity lookup itself. The assertion HMAC secret is separate from the technical Bearer and Dios Vivo-to-Gateway callback HMAC secret. Implementation is blocked until DV04 proves that laravel/mcp 1.4.0 preserves the required MCP metadata through the actual Streamable HTTP middleware path. This note defines a future integration boundary; it does not claim the assertion verifier is implemented.

@@ -17,3 +17,12 @@ Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Up
 - Created new independent MCP/Gateway plan with DV00–DV08 phases, versioned proposed contract, companion Gateway plan, execution preflight and audit.
 - Archived historical D04–D08/MCP_SERVER_PLAN under legacy/, removed them from active update-laravel scope, and moved prior D04 historical summary here.
 - No application code changed, no tests rerun, no Gateway local directory inspected, no implementation tasks completed and no production actions.
+
+
+## 2026-12-12 — Joint authentication contract alignment
+
+- Applied the user's selected Option A: Dios Vivo login link + separate six-digit code, followed by a signed server-to-server callback.
+- Aligned DV00–DV08, the companion Gateway plan, contract v0.2 and MCP architecture notes around Gateway-owned channel binding and fixed 24-hour session; Dios Vivo remains IdP and financial authorization authority.
+- Replaced the proposed opaque per-user delegated grant with Gateway's existing per-call HMAC actor assertion plus the planned signed externalSubject claim. Technical MCP Bearer remains service identity only.
+- Recorded five-minute challenge expiry, five-attempt lockout, protected code verifier, callback replay/idempotency rules and request-scoped Laravel actor resolution.
+- Documentation only: no runtime code, migrations, credentials, external calls or tests changed; no implementation task marked complete. Local Gateway directory was not accessed.
