@@ -3,7 +3,7 @@
 Use the official laravel/mcp SDK after verifying compatibility with upgraded Laravel/PHP. MVP exposes one remote Streamable HTTP Server.
 
 ## Structure
-app/Mcp/Presentation/Servers/McpServer.php contains one central application Server class extending the SDK's Laravel\\Mcp\\Server; Tools/{Context}/ contains one class per capability; Middleware/ contains MCP-specific middleware only when route middleware is insufficient. Register through official routes/ai.php. The application class is named McpServer; the SDK base class remains Laravel\\Mcp\\Server. Laravel's generator defaults to app/Mcp/Servers; D04 must verify the custom PSR-4 location and generator workflow before adopting the agreed Presentation path.
+app/Mcp/Presentation/Servers/McpServer.php contains one central application Server class extending the SDK's Laravel\Mcp\Server; Tools/{Context}/ contains one class per capability; Middleware/ contains MCP-specific middleware only when route middleware is insufficient. Register through official routes/ai.php. The application class is named McpServer; the SDK base class remains Laravel\Mcp\Server. Laravel's generator defaults to app/Mcp/Servers; D04 must verify the custom PSR-4 location and generator workflow before adopting the agreed Presentation path.
 
 ## Responsibilities
 Server: metadata and explicit Tool registration. Tool: input/output schema, boundary validation, authenticated context, one DTO and one Application Action, structured SDK response. Middleware: authentication/context only where needed. No custom catalog, ToolDefinition or duplicate discovery registry; SDK registration and tools/list are authoritative.
