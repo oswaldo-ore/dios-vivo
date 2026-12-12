@@ -4,7 +4,7 @@
 Expose a small, authenticated MCP interface over existing Dios Vivo business capabilities. Use the official laravel/mcp SDK and preserve modular DDD. Complete only after D03 (latest stable Laravel target) is accepted.
 
 ## MVP boundaries
-Included: one remote Streamable HTTP server, one central application Server class named McpServer (extending Laravel\\Mcp\\Server), explicit native SDK Tool registration, authentication, server-side business identity, bounded read Tools, two financial write Tools, structured schemas/responses, persistent write idempotency, automated tests and MCP Inspector verification.
+Included: one remote Streamable HTTP server, one central application Server class named McpServer (extending Laravel\Mcp\Server), explicit native SDK Tool registration, authentication, server-side business identity, bounded read Tools, two financial write Tools, structured schemas/responses, persistent write idempotency, automated tests and MCP Inspector verification.
 
 Excluded: custom ToolCatalog/ToolDefinition, ToolSearch, Resources, Prompts, Apps, Skills, streaming, local STDIO, multiple servers, Passport/OAuth unless existing auth/client constraints require it, Gateway integration (D08), WhatsApp, AI provider, custom protocol, broad refactoring, new business features and production deployment.
 
