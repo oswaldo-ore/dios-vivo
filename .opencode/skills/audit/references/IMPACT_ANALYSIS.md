@@ -1,0 +1,2 @@
+# Impact analysis
+For each affected flow record entry point, actor, inputs, ordered calls with file/line, reads/writes, authorization, transaction, external calls, events/jobs/cache, output and error/retry paths. Trace callers and consumers of affected contracts, schemas and events in reverse. Identify shared state and cross-module dependencies. Classify impact as direct, indirect or unknown; record evidence and regression scenarios. Do not infer a call from naming alone.

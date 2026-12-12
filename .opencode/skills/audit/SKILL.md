@@ -1,12 +1,18 @@
 ---
 name: audit
-description: Inspect existing code and verify implementation against requirements without changing it.
+description: Trace existing behavior, dependencies, impact and risks before proposing changes.
 ---
 # Audit
-1. Read AGENTS.md, the active plan and relevant architecture rules.
-2. Define scope and acceptance criteria. Inspect only relevant files, dependencies and tests.
-3. Record each finding with ID, severity, file/line, observed behavior, expected behavior and evidence.
-4. Separate confirmed defects, risks and unknowns. Do not infer runtime success from static inspection.
-5. Run safe checks when available; record commands and results. Never use production data.
-6. Save findings in docs/plans/<plan-name>/AUDIT.md or the active audit phase. Reuse existing evidence.
-7. Do not fix code during audit unless separately authorized. Convert actionable findings into plan tasks using create-plan.
+## Inputs and scope
+Read AGENTS.md, request, active plan if applicable and relevant architecture. Identify expected behavior, boundaries, exclusions and evidence needed. Ask only for material missing requirements. Never modify runtime code.
+## Procedure
+1. Locate entry points, routes, commands, tools, jobs, listeners, schedules, configuration and tests relevant to the request.
+2. Trace actual calls from entry through validation, authorization, action/service, repository, persistence and side effects. Include success, alternate, failure and retry paths. Trace reverse consumers of changed contracts, tables and shared services.
+3. Map direct and transitive dependencies, external integrations, data ownership, transaction boundaries and affected flows. Use references/IMPACT_ANALYSIS.md and references/AUDIT_CHECKLIST.md. Mark unverified edges and justify non-applicable checks.
+4. Compare observed behavior with requirements and architecture. Distinguish confirmed defects, risks and unknowns; identify root causes only when supported.
+5. Run safe targeted checks with isolated synthetic data when authorized. Record exact commands, outcomes and limitations. Static inspection is not runtime proof.
+6. Consolidate findings with stable IDs, severity, file/line, observed/expected behavior, impact, evidence, proposed correction and regression tests. Delegate independent read-only investigations if useful; reconcile results centrally.
+## Deliverable
+Use templates/AUDIT.md. Save standalone audits to docs/audits/<audit-name>/AUDIT.md or plan audits to docs/plans/<plan-name>/audits/<audit-name>.md. Link from the active task; reuse existing reports rather than duplicate. No secrets. No fixes without approval.
+## Completion
+Every relevant flow and consumer is traced or explicitly unknown; findings are evidence-backed, risks and tests identified, report saved and linked. Hand actionable findings to create-plan; only the orchestrator updates task acceptance.

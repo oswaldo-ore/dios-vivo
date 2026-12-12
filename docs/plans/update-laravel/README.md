@@ -17,3 +17,6 @@ Current phase: D00. Documentation awaits review. No runtime checks performed.
 
 ## Resume
 Read AGENTS.md, then this index and the current phase. Select the first authorized unchecked task with satisfied dependencies. Read its Required reading paths (repository-relative), then inspect relevant code. Use task evidence and blockers as the durable handoff; do not infer completion from conversation history. Update Current phase only when phase acceptance is verified.
+
+## Execution history
+See [HISTORY.md](HISTORY.md). Orchestrator persists each verified task or blocker before continuing. Existing tasks without delegation metadata require bounded assignments derived from their acceptance; do not expand scope. /next runs one task; /execute-plan runs explicitly authorized scope only.

@@ -2,7 +2,7 @@
 
 ## Start or resume
 1. Read [architecture overview](docs/architecture/ARCHITECTURE.md) and [active plan](docs/plans/update-laravel/README.md).
-2. Open the current phase; select the first authorized unchecked task with satisfied dependencies.
+2. Open the current phase; select eligible authorized unchecked tasks with satisfied dependencies.
 3. Load the relevant skill and task Required reading. Use the navigation table below for additional artifact rules only when needed. Do not read all artifacts by default.
 4. Inspect existing code, execute within scope, verify acceptance and immediately record evidence/check the task. Leave blocked tasks unchecked with reason and next action.
 5. Update the phase index only after phase acceptance. Resume from recorded evidence, not chat history.
@@ -32,4 +32,7 @@
 - Keep documentation concise, in English, and scoped to the task.
 
 ## OpenCode
-Use /status, /next, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow](docs/OPENCODE.md). Commands do not override task authorization.
+Use /status, /next, /execute-plan, /audit, /review and /create-plan. Load skills by exact ID using the skill tool. See [workflow](docs/OPENCODE.md). Commands do not override task authorization.
+
+## Orchestration
+The orchestrator owns acceptance and shared progress. Delegate bounded tasks to worker-low or worker-medium, at most two independent implementation workers. Recorder drafts brief verified history; only orchestrator writes checklist, evidence and HISTORY.md. /next stops after one task; /execute-plan continues only within authorized scope. Model preferences are not configured IDs. See execute-plan skill for assignment, escalation and fallback.

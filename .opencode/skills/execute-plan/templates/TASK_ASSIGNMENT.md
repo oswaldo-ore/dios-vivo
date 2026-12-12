@@ -1,0 +1,12 @@
+# Task assignment
+- Task ID:
+- Objective:
+- Complexity and worker:
+- Required context and reading:
+- Affected flows:
+- Allowed files / resources:
+- Out of scope:
+- Acceptance:
+- Required verification:
+- Escalation: report blocker, evidence, attempts and options; await guidance.
+- Return: status, changed files, decisions, tests and limitations. Do not update plan/history.
