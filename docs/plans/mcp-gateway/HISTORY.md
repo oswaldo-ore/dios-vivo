@@ -1,0 +1,19 @@
+# MCP/Gateway plan history
+
+## Imported historical evidence — D04 (accepted in old upgrade plan)
+The following entries are copied from docs/plans/update-laravel/HISTORY.md at PR #4, feature/mcp commit bc1e9c40. These are **prior recorded results**, not tests rerun during this documentation migration.
+
+- D04-01: Installed and audited the official Laravel MCP SDK 1.4.0 on PHP 8.3/Laravel 13. SDK provider and generator classes registered.
+- D04-02: Registered single HTTP endpoint /mcp/dios-vivo with Sanctum; verified authenticated discovery and guest denial (2 tests, 11 assertions).
+- D04-03: Added purpose metadata and correlated/redacted error handling; four feature tests passed (49 assertions) at previous execution.
+- D04-04: Registered temporary read-only smoke_test; HTTP and SDK API execution passed without external/DB side effects.
+- D04-05: Reported five MCP tests (60 assertions) and MCP Inspector 2.13.0 initialize/tools-list/tools-call, disposable test runtime and token removed.
+- D04 accepted: Infrastructure only; current catalogue still only smoke_test, not the five finance tools.
+
+Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Upgrade D00–D03 history remains in update-laravel/HISTORY.md.
+
+## 2026-12-12 — Documentation migration
+- Reviewed PR #4 and current D04–D08/MCP_SERVER_PLAN docs statically.
+- Created new independent MCP/Gateway plan with DV00–DV08 phases, versioned proposed contract, companion Gateway plan, execution preflight and audit.
+- Archived historical D04–D08/MCP_SERVER_PLAN under legacy/, removed them from active update-laravel scope, and moved prior D04 historical summary here.
+- No application code changed, no tests rerun, no Gateway local directory inspected, no implementation tasks completed and no production actions.

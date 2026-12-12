@@ -1,7 +1,7 @@
 # Agent instructions
 
 ## Start or resume
-1. Read the [active plan](docs/plans/update-laravel/README.md); load architecture overview only when needed.
+1. Select the relevant [MCP/Gateway integration plan](docs/plans/mcp-gateway/README.md) for MCP, WhatsApp or Gateway work; use the [completed Laravel upgrade plan](docs/plans/update-laravel/README.md) only for historical upgrade evidence. Load architecture overview only when needed.
 2. Open only the current section, phase or subplan; select eligible authorized unchecked tasks with satisfied dependencies.
 3. Load the relevant skill and task Required reading. Use the navigation table below for additional artifact rules only when needed. Do not read all artifacts by default.
 4. Inspect existing code, execute within scope, verify acceptance and immediately record evidence/check the task. Leave blocked tasks unchecked with reason and next action.
@@ -10,6 +10,7 @@
 ## Navigation
 | Work | Read (repository-relative) |
 | --- | --- |
+| Active MCP/Gateway plan | docs/plans/mcp-gateway/README.md; docs/plans/mcp-gateway/EXECUTION.md; docs/plans/mcp-gateway/CONTRACT.md |
 | Architecture / directories | docs/architecture/DIRECTORY_STRUCTURE.md |
 | Dependencies / DI | docs/architecture/DEPENDENCY_RULES.md; docs/architecture/DEPENDENCY_INJECTION.md |
 | Naming | docs/architecture/NAMING_CONVENTIONS.md |

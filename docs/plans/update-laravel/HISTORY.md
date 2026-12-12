@@ -29,10 +29,4 @@ Completed. PHP 8.1.34 / Composer 2.9.4 / Laravel 8.83.18 / Docker 28.2.2 on host
 - Clean detached-worktree verification at `d30cffc`: PHP 8.3.37 / Laravel 13.46.0 / Pest 4.7.8, 125 cases and 335 assertions, zero Composer advisories or abandoned packages, 62 routes, compiled configuration and Blade, and guarded MySQL migrations.
 - Published to origin/feature/update-laravel-version and PR #3; no merge or deployment was performed.
 
-## D04 — Laravel MCP MVP foundation
-- D04-01: Installed and audited the official Laravel MCP SDK 1.4.0 on the verified PHP 8.3/Laravel 13 runtime. The guarded app loaded the SDK provider and classes; its generators were registered. No endpoint was exposed at this step.
-- D04-02: Registered the single official HTTP server at `/mcp/dios-vivo` with Sanctum. Verified the custom namespace, route listing, authenticated discovery and guest denial (2 tests, 11 assertions).
-- D04-03: Added the authenticated-purpose instructions and a correlation/redaction middleware. Four MCP feature tests passed (49 assertions); SDK protocol messages remain intact while escaped exceptions return generic `-32603` with a correlation id and no tokens, paths or traces.
-- D04-04: Registered the temporary read-only `smoke_test` Tool. HTTP and SDK tests verified execution with no database mutation or external side effects.
-- D04-05: Verified the SDK testing API and MCP Inspector 2.13.0. Five MCP tests passed (60 assertions); Inspector recorded initialize metadata, the single discovered Tool and successful execution. Disposable runtime and token were removed.
-- D04 accepted: All five tasks are verified. The single `/mcp/dios-vivo` endpoint remains Sanctum-authenticated, exposes only the temporary `smoke_test` Tool and returns the documented safe errors.
+MCP D04 historical evidence migrated to [../mcp-gateway/HISTORY.md](../mcp-gateway/HISTORY.md); complete original D04 checklist retained in [../mcp-gateway/legacy/D04_MCP_INFRASTRUCTURE.md](../mcp-gateway/legacy/D04_MCP_INFRASTRUCTURE.md). This file intentionally records only Laravel upgrade D00–D03.
