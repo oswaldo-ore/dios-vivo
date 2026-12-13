@@ -23,15 +23,15 @@ Tasks below are authoritative in this file. Do not create duplicate checklists.
 
 ### GW-01 — Persist project integration credentials
 
-- [ ] **GW-01.1** Add ProjectIntegrationCredential Prisma model/table with Project FK, unique token hash, secret reference, created/revoked timestamps and approved single-active-token invariant.
-- [ ] **GW-01.2** Add domain model/repository contract and Prisma adapter; hash incoming tokens using existing cryptographic utilities and compare safely.
-- [ ] **GW-01.3** Add a private secret-store adapter for the generated raw token; enforce directory containment, restrictive permissions, atomic write and safe deletion.
+- [ ] **GW-01.1** Add ProjectIntegrationCredential Prisma model/table with Project FK, unique token hash, created/revoked timestamps and approved single-active-token invariant. Do not add a raw-token field, encrypted raw-token copy or secret-file reference.
+- [ ] **GW-01.2** Add domain model/repository contract and Prisma adapter; hash incoming high-entropy tokens using the approved cryptographic hash and compare safely.
+- [ ] **GW-01.3** Omit a raw-token secret-store adapter: Gateway must not retain a recoverable copy of the project REST token. Keep existing secret stores only for other independent secrets such as MCP credentials/HMAC keys where their own contracts require them.
 - [ ] **GW-01.4** Add revoke/rotate persistence semantics and concurrency tests; ensure inactive/archived projects cannot authenticate.
 
 **Allowed write set:** prisma/schema.prisma, new prisma/migrations/*, src/modules/projects/domain/**, new project-credential domain/application/infrastructure files, focused tests and composition bindings.  
 **Do not modify:** project REST controllers, YAML synchronization, CLI, global service-token handling, MCP client/actor assertion, Dios Vivo.  
 **Dependencies:** CONTRACT-01, CONTRACT-02, CONTRACT-07.  
-**Acceptance:** raw token never reaches PostgreSQL; hash lookup is unique; one active token per project; revoked token rejected; project FK/status lookup bounded; secret-store failures recoverable.  
+**Acceptance:** only the token hash is persisted; raw token is displayed once and not retained in a file or secret store; hash lookup is unique; one active token per project; revoked token rejected; project FK/status lookup bounded.  
 **Verification:** unit tests for hash/parser/secret store; PostgreSQL integration tests for uniqueness, revocation and concurrent rotation.  
 **Complexity / worker:** High; one worker. Not parallel with GW-04 or GW-02 if files overlap.
 
@@ -69,16 +69,16 @@ Tasks below are authoritative in this file. Do not create duplicate checklists.
 ### GW-04 — Administrative CLI provisioner
 
 - [ ] **GW-04.1** Add CLI command to receive project name/key, MCP endpoint, Sanctum PAT and approved HMAC provisioning input.
-- [ ] **GW-04.2** Coordinate Project creation, integration credential creation, secret-store write and McpConnection creation without network I/O inside DB transactions.
+- [ ] **GW-04.2** Coordinate Project creation, integration credential creation and McpConnection creation without network I/O inside DB transactions; do not write the raw project REST token to a secret store.
 - [ ] **GW-04.3** Make duplicate project and partial-failure behavior deterministic; compensate or resume safely.
-- [ ] **GW-04.4** Print generated project REST token exactly once; never print PAT/HMAC secrets or secret-file paths containing sensitive material.
+- [ ] **GW-04.4** Print generated project REST token exactly once, then discard the raw value; never print PAT/HMAC secrets or retain the raw project token in a file, secret store, logs or recoverable output.
 - [ ] **GW-04.5** Emit Dios Vivo setup instructions for GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN plus separately approved HMAC/PAT handoff.
 - [ ] **GW-04.6** Add command tests for success, validation, duplicate project, secret-store failure, DB failure and recovery.
 
 **Allowed write set:** new CLI command/entrypoint, application provision action, CLI composition, package scripts, focused CLI tests and operations docs.  
 **Do not modify:** credential repository internals (GW-01), REST controllers/guard (GW-02), HMAC issuer internals (GW-03), Dios Vivo.  
 **Dependencies:** GW-01, GW-02, GW-03, GW-05; sequential integration task.  
-**Acceptance:** one command provisions a working Project and McpConnection; no partial active project remains after failure; token output occurs once; secrets redacted.  
+**Acceptance:** one command provisions a working Project and McpConnection; no partial active project remains after failure; project token is hash-only in persistence, displayed once and never retained; PAT/HMAC secrets are redacted.  
 **Verification:** command tests and disposable PostgreSQL/filesystem integration tests.  
 **Complexity / worker:** High; one worker, no parallel writer on CLI composition.
 
@@ -103,5 +103,5 @@ GW-01 through GW-05 are planned and unchecked. Execute only after contract appro
 
 ## Blockers
 
-- Finalize exact secret-file retention and compensation policy.
+- Verify CLI one-time token output and safe recovery behavior when output or database provisioning fails; no raw-token file/secret-store retention is allowed.
 - Freeze full route inventory and HMAC key provisioning before implementation.
