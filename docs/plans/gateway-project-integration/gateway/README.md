@@ -73,7 +73,7 @@ Tasks below are authoritative in this file. Do not create duplicate checklists.
 - [ ] **GW-04.3** Make duplicate project and partial-failure behavior deterministic; compensate or resume safely.
 - [ ] **GW-04.4** Print generated project REST token exactly once, then discard the raw value; never print PAT/HMAC secrets or retain the raw project token in a file, secret store, logs or recoverable output.
 - [ ] **GW-04.5** Emit Dios Vivo setup instructions for GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN plus separately approved HMAC/PAT handoff.
-- [ ] **GW-04.6** Add command tests for success, validation, duplicate project, secret-store failure, DB failure and recovery.
+- [ ] **GW-04.6** Add command tests for success, validation, duplicate project, one-time token output, DB failure, output failure and safe recovery without raw-token retention.
 
 **Allowed write set:** new CLI command/entrypoint, application provision action, CLI composition, package scripts, focused CLI tests and operations docs.  
 **Do not modify:** credential repository internals (GW-01), REST controllers/guard (GW-02), HMAC issuer internals (GW-03), Dios Vivo.  
