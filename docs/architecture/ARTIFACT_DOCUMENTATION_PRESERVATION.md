@@ -61,17 +61,28 @@ For each artifact specification listed below, the intended change is insertion o
 | `ARCHITECTURE.md` | Linked this matrix | Existing architecture description and links retained |
 | This matrix | Added preservation record | New documentation; no existing content replaced |
 
-## Shared inventory decision
+## Shared module decision
 
-The baseline `app/Shared` inventory contains exactly three classes:
+Shared is organized by **shared modules/capabilities first**, with the relevant architectural layers inside each module. It is not a flat collection of unrelated shared classes, and it is not required to reproduce every layer in every module.
 
-| Class | Existing path | Capability | Decision |
-|---|---|---|---|
-| `BaseDTO` | `app/Shared/DTOs/BaseDTO.php` | Framework-independent DTO construction/serialization foundation | Keep in Shared DTO foundation |
-| `BaseRepository` | `app/Shared/Infrastructure/Repositories/BaseRepository.php` | Reusable Eloquent persistence mechanics | Keep in Shared persistence infrastructure |
-| `BaseSearchRepository` | `app/Shared/Infrastructure/Repositories/BaseSearchRepository.php` | Reusable registered search/filter/sort/pagination mechanics | Keep in Shared search infrastructure |
+| Existing class | Existing path (unchanged) | Shared module/capability | Layer | Preserved responsibility |
+|---|---|---|---|---|
+| `BaseDTO` | `app/Shared/DTOs/BaseDTO.php` | `DataTransfer` | Application | Framework-independent DTO construction and shallow serialization |
+| `BaseRepository` | `app/Shared/Infrastructure/Repositories/BaseRepository.php` | `Persistence` | Infrastructure | Reusable Eloquent persistence mechanics |
+| `BaseSearchRepository` | `app/Shared/Infrastructure/Repositories/BaseSearchRepository.php` | `Persistence` | Infrastructure | Reusable registered search/filter/sort/pagination mechanics |
 
-These are generic cross-module technical foundations, not module-specific business behavior promoted merely because they have multiple consumers. Shared infrastructure may depend on Laravel/Eloquent but not on modules; Shared DTOs/pure helpers remain framework-independent. No evidence currently justifies Shared Domain or Presentation layers or a further module hierarchy. The optional helper file remains pending legacy audit. No code or directory was moved.
+The module names and layer classifications above are logical ownership guidance, not new physical paths. This task does not move code or create directories. Existing physical paths remain unchanged. Future Shared modules may contain Domain, Application, Infrastructure and/or Presentation only when the capability genuinely needs those layers. Shared modules must not depend on business modules; preserve inward dependency direction and framework boundaries from the architecture standards. Module-specific business rules remain in their owning business module. The optional `Shared/Helpers/helpers.php` remains pending legacy audit and is not assigned a module until its responsibility is verified.
+
+## Preservation evidence
+
+Baseline: `main` commit `8b31a6f3d4f95ce72715c362f6eabe90200496fa`. The PR #6 changed-file comparison reports the following for the 40 artifact specifications:
+
+- **40/40** artifact specification files have an inserted `## Quick Contract`.
+- **0 deletions** across those 40 files.
+- Each artifact patch is insertion-only; the original specification text, examples, exceptions, references and test guidance remain in place after the inserted contract.
+- No artifact specification was rewritten or restructured as part of the Quick Contract insertion.
+
+This is a Git diff-based preservation check: zero deleted lines and insertion-only artifact patches. It establishes that original lines were not removed or replaced; it does not certify that the original architecture itself is error-free. The Quick Contracts are summaries and must not override the detailed specifications or general standards.
 
 ## Limits and pending checks
 
