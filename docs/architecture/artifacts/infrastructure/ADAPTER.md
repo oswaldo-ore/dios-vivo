@@ -16,7 +16,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Adapters/`
 ## Naming Convention
 
 - **File / class:** Name the concrete implementation for its technology and capability (for example, `LaravelTransactionManager.php` / `LaravelTransactionManager`); do not require an `Adapter` suffix when the established role name is clearer.
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Adapters`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Adapters`.
 - **Methods:** Match the implemented port's method names/signatures; methods and properties use camelCase.
 
 ## Rules
