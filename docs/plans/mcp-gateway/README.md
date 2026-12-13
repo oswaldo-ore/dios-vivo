@@ -30,7 +30,7 @@ End-user authentication (link, six-digit code, callback, fixed 24-hour session, 
 - Laravel upgrade D00–D03 and MCP infrastructure D04 are accepted historical work; do not reimplement them.
 - PR #4 at inspected head `de7ed9b`: 11 commits, 43 changed paths, 1,748 additions and 223 deletions.
 - Current MCP route uses Sanctum and correlated error middleware. The server currently registers only temporary `smoke_test`; the five finance Tools are not yet implemented.
-- Original D04–D08 documents remain archived under [legacy/](legacy/) as reference only.
+- Superseded D04–D08 plans and the original standalone MCP plan were removed after their applicable requirements were reconciled into the active phases, CONTRACT and retained audit/history evidence. There is no executable legacy plan directory.
 - Completed discovery and evidence remain in [DV00](phases/DV00_DISCOVERY.md), [account/finance audit](audits/DV00_ACCOUNT_FINANCE.md), [Gateway contract audit](audits/DV00_GATEWAY_CONTRACT.md) and [PR4 audit](audits/PR4_AUDIT.md).
 
 ## Authoritative delivery sections
@@ -55,7 +55,7 @@ Task IDs and acceptance criteria inside these six files are the only active Dios
 - [CONTRACT_SCHEMA_AND_VERIFICATION.md](references/CONTRACT_SCHEMA_AND_VERIFICATION.md): schema proposals and migration-specific approval gates.
 - [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): audited Gateway identity/callback comparison.
 - [HISTORY.md](HISTORY.md): concise verified history.
-- [audits/](audits/) and [legacy/](legacy/): evidence and immutable historical references, not active task checklists.
+- [audits/](audits/) and [HISTORY.md](HISTORY.md): retained evidence and historical execution results; the active phases and CONTRACT are the only implementation sources of truth.
 
 ## Current authorization
 Only documentary consolidation on `feature/mcp` is authorized by the current request. DV00-04 remains open. No runtime code, migration, Gateway modification, external E2E, merge, deployment or release is authorized. After explicit contract/schema approval, Section 1 is the first implementation section.
