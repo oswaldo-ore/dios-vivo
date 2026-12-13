@@ -16,7 +16,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Providers/`
 ## Naming Convention
 
 - **File / class:** `{Module}ServiceProvider.php` / `{Module}ServiceProvider` (for example, `FinanceServiceProvider`).
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Providers`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Providers`.
 - **Methods:** Preserve Laravel lifecycle method names such as `register()` and `boot()` exactly; binding identifiers use the contract class names.
 
 ## Rules
