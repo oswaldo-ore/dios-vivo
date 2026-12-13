@@ -17,7 +17,7 @@ domain. `app/Modules/{Module}/Domain/Specifications/`
 ## Naming Convention
 
 - **File / class:** `{BusinessPredicate}.php` / `{BusinessPredicate}` (for example, `ExpenseWithinLimit.php` / `ExpenseWithinLimit`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Specifications`.
+- **Namespace:** `App\Modules\{Module}\Domain\Specifications`.
 - **Evaluation method:** Use `isSatisfiedBy()` for the predicate check; other methods use camelCase.
 
 ## Rules
