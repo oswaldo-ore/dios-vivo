@@ -1,6 +1,6 @@
 # Cross-repository compatibility checklist
 
-Parent: [Project integration master plan](../README.md)  
+Parent: [Project integration master plan](../README.md)
 Shared decisions: [CONTRACTS-01–09](../CONTRACTS.md)
 
 **Purpose:** Keep Gateway and Dios Vivo documentation and implementation contracts aligned. This is not an independent acceptance phase, new test subsystem or implementation wave. It does not own E2E tests. The repository owner performs cross-repository E2E after local implementation work is complete.
