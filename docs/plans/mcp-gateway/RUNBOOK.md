@@ -12,7 +12,7 @@ Use PHP 8.3 with cURL and GD PNG support on the verified Linux runtime. The Lara
 | --- | --- |
 | `GATEWAY_ORIGIN` | Approved lowercase HTTPS origin, e.g. `https://gateway.example.test` (no path, query or trailing slash). With `APP_ENV=local` only, use `http://127.0.0.1:3001` for Gateway published on that local port. |
 | `GATEWAY_ALLOWED_HOSTS`, `GATEWAY_ALLOWED_IPS` | Exact comma-separated host and IP pins for HTTPS, verified by the operator. Verify new pins before rotating upstream addresses. Leave them empty for the local literal loopback HTTP origin. |
-| `GATEWAY_ORIGIN`, `GATEWAY_PROJECT_TOKEN` | Current project REST client configuration. The single token is injected into Dios Vivo's server-side environment/config and sent as Bearer; Gateway stores only its hash. Do not use the former project key/admin bearer fields. |
+| `GATEWAY_ORIGIN`, `GATEWAY_PROJECT_TOKEN` | Current project REST client configuration. Keep the single token in protected server-side deployment configuration, inject it into the centralized client as Bearer, and never commit, log or expose it to the browser; Gateway stores only its hash. Do not use the former project key/admin bearer fields. |
 | `GATEWAY_LIFECYCLE_PATH` | Private persistent storage shared by all Laravel workers; defaults to `storage/app/gateway-lifecycle`. Requires `flock`, atomic rename, and file and directory `fsync`. Preserve it across deployment and cache clears. |
 | `GATEWAY_MCP_AUDIENCE` | Canonical Dios Vivo HTTPS URL, e.g. `https://dios-vivo.example.test/mcp/dios-vivo`. |
 | `GATEWAY_MCP_CONNECTION_ID` | Agreed external MCP connection ID, distinct from the WhatsApp channel account ID. |
