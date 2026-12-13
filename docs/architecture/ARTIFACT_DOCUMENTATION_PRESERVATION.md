@@ -155,6 +155,6 @@ The latest PR file comparison and branch tree were checked after the naming upda
 | Added patch lines with trailing whitespace | 0 |
 | Newly added relative Markdown links with missing targets | 0 |
 
-The three artifact deletions are the intentional Job example filename, property declaration and property-reference corrections; the filename now matches the declared class and the payload property is consistently camelCase. The full PR still contains only Markdown files. A literal `git diff --check` was attempted through a repository checkout, but GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
+The three artifact deletions are the intentional Job example filename, property declaration and property-reference corrections; the filename now matches the declared class and the payload property is consistently camelCase. The full PR still contains only Markdown files. An attempt to obtain a local repository checkout so `git diff --check` could be run failed before the command could execute because GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
 
 The PR remains open and unmerged. No merge was performed.
