@@ -16,7 +16,7 @@ domain. `app/Modules/{Module}/Domain/Enums/`
 ## Naming Convention
 
 - **File / enum:** `{Concept}.php` / `{Concept}` (for example, `TransactionType.php` / `TransactionType`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Enums`.
+- **Namespace:** `App\Modules\{Module}\Domain\Enums`.
 - **Cases:** PascalCase case names; backed values preserve established persisted/serialized strings exactly.
 
 ## Rules
