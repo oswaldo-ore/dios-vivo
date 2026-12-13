@@ -92,5 +92,6 @@ DV-01 through DV-04 are planned and unchecked. DV-04 is intentionally last.
 
 ## Blockers
 
-- Approve persistent HMAC settings model and secure key handoff.
+- Complete the GatewayIntegration schema/relationship and consumer audit; approve whether HMAC configuration uses principal fields or a related configuration record.
+- Approve secure HMAC key handoff, key versioning and rotation.
 - Verify exact Sanctum token owner behavior and current replay FK before schema retirement.
