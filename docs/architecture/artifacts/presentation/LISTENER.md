@@ -4,7 +4,6 @@
 
 - **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Listeners/`.
 - **Purpose:** Adapt one event delivery to a focused follow-up responsibility.
-- **Input / output:** Event / delegated handling result.
 - **Dependencies:** Event and constructor-injected collaborators where required.
 - **Allowed:** One event-handling responsibility and delegation to approved follow-up use case.
 - **Forbidden:** Business orchestration duplication or unguarded duplicate side effects.
