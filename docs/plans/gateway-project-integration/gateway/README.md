@@ -13,6 +13,10 @@ Implement Gateway's project integration after shared contracts are approved. Thi
 - No production DB or live consumer calls; use disposable PostgreSQL/Redis and synthetic secrets.
 - Preserve global administration and unrelated YAML responsibilities.
 
+## Shared cleanup register
+
+Use the [cross-repository removal and modification inventory](../REMOVAL_INVENTORY.md) as the authoritative file-by-file cleanup register. Before any deletion, complete the row's **Verify other flows** search, list affected tests and prove the replacement. Update the register with evidence; do not infer removability from a class or variable name.
+
 ## Sections / child index
 
 Tasks below are authoritative in this file. Do not create duplicate checklists.
