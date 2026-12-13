@@ -17,7 +17,7 @@ domain. `app/Modules/{Module}/Domain/Services/`
 
 - **File / class:** `{DomainCapability}Service.php` / `{DomainCapability}Service` (for example, `ExpenseLimitService`).
 - **Namespace:** `App\Modules\{Module}\Domain\Services`.
-- **Methods:** camelCase and express the domain operation (for example, `allows()`); prefer entity behavior when it belongs there.
+- **Methods:** Express the domain operation (for example, `allows()`); prefer entity behavior when it belongs there and follow the general naming standard.
 
 ## Rules
 - Pure business collaboration that does not naturally belong to one entity.
