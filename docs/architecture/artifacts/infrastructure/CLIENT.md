@@ -1,7 +1,23 @@
 # CLIENT
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Clients/`.
+- **Purpose:** Encapsulate outbound communication with an external service.
+- **Dependencies:** Injected HTTP/client SDK and trusted configuration.
+- **Allowed:** Validated requests/responses, bounded timeouts and safe technical error handling.
+- **Forbidden:** Untrusted endpoints, credential exposure or blind retries of non-idempotent requests.
+- **Consumers:** Infrastructure adapters/providers or other approved infrastructure collaborators.
+- **Naming:** Follow the Naming Convention section below.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Clients/`
+
+## Naming Convention
+
+- **File / class:** `{ExternalServiceOrCapability}Client.php` / matching class (for example, `ExchangeRateClient`).
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Clients`.
+- **Methods and properties:** Describe remote operations, not business use cases; follow the general naming standard.
 
 ## Rules
 - Use trusted configured endpoints, timeouts and validated responses.
