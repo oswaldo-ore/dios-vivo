@@ -1,71 +1,42 @@
-# Cross-repository acceptance subplan
+# Cross-repository compatibility checklist
 
-Parent: [Project integration master plan](../README.md)
+Parent: [Project integration master plan](../README.md)  
+Shared decisions: [CONTRACTS-01–09](../CONTRACTS.md)
 
-## Objective and scope
+**Purpose:** Keep Gateway and Dios Vivo documentation and implementation contracts aligned. This is not an independent acceptance phase, new test subsystem or implementation wave. It does not own E2E tests. The repository owner performs cross-repository E2E after local implementation work is complete.
 
-Verify the complete Gateway ↔ Dios Vivo contract after both repository subplans pass local acceptance. This subplan owns the cross-repository checklist only.
+## INT-01 — REST contract parity
 
-## Prerequisites and approval gates
+- [ ] Gateway's current endpoint inventory is reviewed by the owner.
+- [ ] Every project-scoped operation is assigned to the single `GATEWAY_PROJECT_TOKEN` contract.
+- [ ] Global project/provider-server administration remains on the global service-token path.
+- [ ] Dios Vivo's centralized HTTP client sends the same Bearer token for all project REST calls.
+- [ ] Exact target methods, paths, request DTOs and response resources are identical in both repositories.
+- [ ] Project identity is derived only from the validated token; client-supplied project identifiers cannot override it.
+- [ ] HTTP outcomes agree: invalid/revoked 401; inactive project 403; cross-project resource 404; project token on global route 403.
 
-- CONTRACT-01–09 closed.
-- GW-01–GW-05 and DV-01–DV-04 accepted with evidence.
-- Disposable Gateway PostgreSQL/Redis and Dios Vivo MySQL; synthetic tokens and users.
-- Owner separately authorizes any real WhatsApp/Gemini E2E.
+**Evidence:** Gateway audit route matrix, Gateway integration contract, Dios Vivo REST client contract. Exact target paths remain pending owner review where not yet frozen.
 
-## Sections / child index
+## INT-02 — MCP and HMAC contract parity
 
-### INT-01 — Project provision and REST authentication
+- [ ] Sanctum PAT owner is the existing non-human GatewayIntegration principal with exactly `mcp:discover` and `mcp:call`.
+- [ ] Gateway stores PAT and MCP endpoint in existing McpConnection encrypted fields.
+- [ ] Gateway issuer and Dios Vivo verifier agree on the existing v1 envelope and all claims, including `externalSubject` and unique UUID `jti`.
+- [ ] Audience equals Gateway's canonical MCP endpoint; connection ID equals Gateway's McpConnection ID.
+- [ ] Both sides use the same protected HMAC key through existing secret-reference/environment configuration.
+- [ ] Dios Vivo verifies the assertion and atomically claims jti; Sanctum remains technical identity only.
+- [ ] No new HMAC table, identity system, key-version subsystem or overlap/retirement protocol is introduced.
 
-- [ ] Create a project through Gateway CLI.
-- [ ] Generate one project token; verify the hash is persisted and raw token is not in PostgreSQL.
-- [ ] Configure Dios Vivo with GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN.
-- [ ] Verify all project REST operations use the same Bearer and keyless route contract.
-- [ ] Verify missing, malformed, unknown and revoked token return agreed errors.
-- [ ] Verify INACTIVE and ARCHIVED projects are rejected on every request.
-- [ ] Verify a resource ID belonging to another project cannot be read or mutated.
-- [ ] Verify project token cannot access global provider-server administration.
-- [ ] Verify global admin token cannot be used as a project integration token.
+## INT-03 — Lifecycle and documentation parity
 
-**Allowed write set:** test fixtures and acceptance evidence only, after both subplans accepted.  
-**Dependencies:** GW-01/GW-02/GW-04 and DV-01.  
-**Verification:** cross-repository contract/integration tests with disposable databases.
+- [ ] Project registration/lifecycle is PostgreSQL/admin-owned; YAML cannot create or change Project status.
+- [ ] CLI is initial provisioning only, stores only the token hash, displays once, and has no recovery/reprint/resume command.
+- [ ] Secure MCP credential storage and HMAC deployment-secret protection remain intact; only project REST token recoverable storage is prohibited.
+- [ ] Cross-repository documentation links, contract identifiers, error matrix and subplan dependencies agree.
+- [ ] No repository claims that cross-repository E2E has been run unless the owner supplies that evidence.
 
-### INT-02 — MCP Sanctum and HMAC identity
+## Ownership and verification
 
-- [ ] Generate a non-human Sanctum PAT in Dios Vivo with only mcp:discover and mcp:call.
-- [ ] Provision the PAT into Gateway McpConnection.encryptedCredential; verify endpoint and SSRF checks.
-- [ ] Discover Dios Vivo tools using the PAT.
-- [ ] Execute a synthetic tools/call with a valid HMAC actor assertion.
-- [ ] Verify HMAC binds externalSubject, project, connection, session, tool, scopes, execution key, arguments hash, iat/exp and jti.
-- [ ] Verify wrong audience, project, connection, scope, subject, expiry, argument hash and replay are rejected.
-- [ ] Verify Dios Vivo resolves the enabled Laravel user and the financial Action receives only that trusted actor.
-- [ ] Revoke PAT and verify MCP requests fail; rotate HMAC key and verify approved overlap/retirement behavior.
+Each repository validates its own implementation with its authorized local unit/feature/integration checks. This checklist is a consistency review only. Do not create a new cross-repository test runner, duplicate acceptance framework or automated E2E phase. Real cross-repository E2E, live WhatsApp and live MCP traffic are performed later by the owner under separate authorization.
 
-**Allowed write set:** cross-repository fixtures and tests only.  
-**Dependencies:** GW-03 and DV-02/DV-03.  
-**Verification:** shared contract fixture plus both repositories' integration tests.
-
-### INT-03 — Lifecycle, YAML and operational recovery
-
-- [ ] Disable Project in Gateway and verify new REST calls fail immediately.
-- [ ] Re-enable only through approved administrative lifecycle; YAML reload must not change status.
-- [ ] Rotate/revoke project token and verify old credential rejection.
-- [ ] Restart Gateway and verify Project, credential hash, secret reference and MCP connection persist.
-- [ ] Verify secret-store failure and partial provisioning recovery.
-- [ ] Verify QR, WhatsApp lifecycle and owner-run E2E only when separately authorized.
-- [ ] Verify all old token-map and admin_bearer consumers are removed before schema cleanup.
-- [ ] Verify final documentation, indexes and operational handoff.
-
-**Allowed write set:** acceptance evidence and test fixtures; production config or data changes excluded.  
-**Dependencies:** INT-01 and INT-02.  
-**Verification:** integration regression, focused E2E and manual owner checklist.
-
-## Active section
-
-INT-01 through INT-03 planned and unchecked.
-
-## Blockers
-
-- Live WhatsApp and Gemini E2E require separate owner authorization.
-- No production access or deployment is included.
+All three INT items remain unchecked until the corresponding implementation and documentation evidence exists.
