@@ -8,9 +8,17 @@
 - **Allowed:** Deterministic, side-effect-free generic transformations with project-prefixed global names.
 - **Forbidden:** Database, Models, authorization, business logic, service locator or side effects.
 - **Special:** Optional and pending legacy audit; do not create/load during D00 or modify Composer without authorization.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Location
 Optional `app/Shared/Helpers/helpers.php`; register in Composer autoload.files only if needed after audit.
+
+## Naming Convention
+
+- **File:** `app/Shared/Helpers/helpers.php` (lowercase filename is the documented PHP global-helper convention; this file remains optional and pending audit).
+- **Functions:** Use unique `dios_vivo_{verb}_{subject}` names in snake_case (for example, `dios_vivo_normalize_whitespace`).
+- **Namespace:** Global functions have no PHP namespace; prefix every function to avoid collisions.
+- **Rule:** No class or class namespace is prescribed for this helper file.
 
 ## Current evidence
 Project composer.json has no autoload.files entry. Default-branch search found framework helpers in composer.lock, not a confirmed custom global PHP helper. Manual loading remains unverified; D01 must inspect includes, providers and callers.
