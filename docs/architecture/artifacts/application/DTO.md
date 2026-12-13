@@ -18,7 +18,7 @@ application. `app/Modules/{Module}/Application/{Context}/DTOs/`
 ## Naming Convention
 
 - **File / class:** `{Feature}DTO.php` / `{Feature}DTO`; search DTOs use `{Resource}SearchDTO`.
-- **Namespace:** `App\\Modules\\{Module}\\Application\\{Context}\\DTOs`.
+- **Namespace:** `App\Modules\{Module}\Application\{Context}\DTOs`.
 - **Properties and matching constructor parameters:** snake_case exactly; public promoted typed properties. DTO conversion methods use the established `from()`, `fromValidated()`, `rules()` and `messages()` names where applicable.
 - **Search pairing:** `{Resource}SearchDTO` pairs with `{Resource}SearchRequest`; search actions use `Search{PluralResource}Action`.
 
