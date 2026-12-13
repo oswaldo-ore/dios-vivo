@@ -8,9 +8,16 @@
 - **Allowed:** Explicit container bindings and supported provider registration.
 - **Forbidden:** Business execution or runtime use-case behavior.
 - **Testing:** Verify required bindings resolve.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Providers/`
+
+## Naming Convention
+
+- **File / class:** `{Module}ServiceProvider.php` / `{Module}ServiceProvider` (for example, `FinanceServiceProvider`).
+- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Providers`.
+- **Methods:** Preserve Laravel lifecycle method names such as `register()` and `boot()` exactly; binding identifiers use the contract class names.
 
 ## Rules
 - Register dependencies explicitly using Laravel container.
