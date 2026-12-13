@@ -39,3 +39,12 @@ Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Up
 - DV00-01 accepted: PR #4 source/test inventory still matches `dc456e9`; the existing registry exposes only `smoke_test`. Recorded the [reuse matrix](phases/DV00_DISCOVERY.md#dv00-01-reuse-evidence) and verified the isolated MCP feature suite (5 tests, 60 assertions).
 - DV00-03 accepted: recorded the [account and finance audit](audits/DV00_ACCOUNT_FINANCE.md) with binding, administrator and ledger constraints for DV00-04. Isolated Auth, Finance and Reports feature suites passed (44 tests, 122 assertions).
 - DV00-02 accepted: inspected Gateway `faaef6b` read-only and linked the [observed vs. proposed comparison](audits/DV00_GATEWAY_CONTRACT.md) with endpoint/DTO evidence and joint decisions. Gateway remained unchanged; F00–F08 evidence is historical, and no Gateway runtime checks were run. DV00-04 remains open.
+
+
+## 2026-12-12 — Consolidated delivery roadmap
+
+- Applied the repository `create-plan` skill and planning checklist. Consolidated the eight active DV01–DV08 phase files into five delivery-section checklists while retaining the original task IDs and acceptance intent.
+- Kept DV00 discovery, CONTRACT, EXECUTION, audits, references, HISTORY and the legacy archive as distinct sources because they serve separate normative/evidence purposes.
+- The five sections are: WhatsApp + technical integration; read Tools + Gemini fixtures; isolated financial writes; end-user authentication LAST + guarded Tool registration; joint acceptance + operations.
+- No new subplan tree or standalone module-layout document was added. The Laravel Gateway module structure and per-artifact responsibilities are included in the WhatsApp/integration section and root constraints.
+- This is documentary consolidation only. CONTRACT v1.0 was not changed; no runtime code, migrations, Gateway files, tests or live external calls were changed/run. DV00-04 remains open.
