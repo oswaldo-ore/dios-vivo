@@ -39,7 +39,7 @@ Global Gateway administration continues to use the existing global service-token
 
 ## 4. Decisions
 
-1. **Project REST token:** exactly one active token per Project, shared by all project REST operations. Store only its cryptographic hash in PostgreSQL. Never store the raw token, encrypted copy, file, secret reference or recoverable value. Dios Vivo configures `GATEWAY_BASE_URL` and `GATEWAY_PROJECT_TOKEN` through its centralized HTTP client.
+1. **Project REST token:** exactly one active token per Project, shared by all project REST operations. Store only its cryptographic hash in PostgreSQL. Never store the raw token, encrypted copy, file, secret reference or recoverable value. Dios Vivo reuses its existing `GATEWAY_ORIGIN` and configures `GATEWAY_PROJECT_TOKEN` through its centralized HTTP client.
 2. **Project isolation:** authenticate by Bearer hash, resolve Project from the credential, reject revoked credentials, require Project ACTIVE on every request, attach a trusted principal and scope all resource access by its Project ID. Client project keys/IDs never select the tenant.
 3. **REST inventory:** audit all current Gateway controllers/endpoints and classify global, project-scoped, internal/public callback and obsolete/disabled routes. The source-backed inventory exists in the Gateway audit. Exact target keyless route paths and DTO changes remain subject to owner review; do not invent them in implementation.
 4. **Global administration:** retain global service-token authentication. Project tokens cannot access global project administration or provider-server routes. No fallback between global and project credentials.
