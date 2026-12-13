@@ -1,7 +1,8 @@
 # DV00-02 — Gateway integration audit (current main)
 
-**Audit date:** 2026-12-13  
-**Baseline:** Dios Vivo main after merged PR #4, commit 8b31a6f3d4f95ce72715c362f6eabe90200496fa; Gateway main after merged PR #1, commit a992533619a8b0a0f5238465d6c97c4af255c6a9.  
+**Audit date:** 2026-12-13
+
+**Baseline:** Dios Vivo main after merged PR #4, commit 8b31a6f3d4f95ce72715c362f6eabe90200496fa; Gateway main after merged PR #1, commit a992533619a8b0a0f5238465d6c97c4af255c6a9.
 **Mode:** Read-only static source/documentation inspection. No runtime tests, migrations, database access or external calls were executed.
 
 > This current-main audit supersedes the earlier branch-based Gateway baseline for project provisioning and REST authentication. Historical findings remain useful only where they do not conflict with the decisions below.
