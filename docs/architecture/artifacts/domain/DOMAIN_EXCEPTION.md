@@ -16,7 +16,7 @@ domain. `app/Modules/{Module}/Domain/Exceptions/`
 ## Naming Convention
 
 - **File / class:** `{InvariantFailure}Exception.php` / `{InvariantFailure}Exception` (for example, `InsufficientBalanceException`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Exceptions`.
+- **Namespace:** `App\Modules\{Module}\Domain\Exceptions`.
 - **Rule:** Name the violated domain condition; do not encode HTTP/MCP status or transport in the name.
 
 ## Rules
