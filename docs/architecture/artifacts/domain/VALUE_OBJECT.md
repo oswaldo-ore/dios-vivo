@@ -18,7 +18,7 @@ domain. `app/Modules/{Module}/Domain/ValueObjects/`
 
 - **File / class:** `{ValueConcept}.php` / `{ValueConcept}` (for example, `Money.php` / `Money`).
 - **Namespace:** `App\Modules\{Module}\Domain\ValueObjects`.
-- **Properties:** camelCase; use value-language names and do not append `Model` or `DTO`.
+- **Properties:** Use value-language names and do not append `Model` or `DTO`; follow the general naming standard.
 
 ## Rules
 - Immutable value with validated invariants; this example is expense-specific.
