@@ -1,60 +1,170 @@
-# DV00-02 audit — Gateway baseline vs. proposed contract
+# DV00-02 — Gateway integration audit (current main)
 
-## Objective and scope
+**Audit date:** 2026-12-13  
+**Baseline:** Dios Vivo main after merged PR #4, commit 8b31a6f3d4f95ce72715c362f6eabe90200496fa; Gateway main after merged PR #1, commit a992533619a8b0a0f5238465d6c97c4af255c6a9.  
+**Mode:** Read-only static source/documentation inspection. No runtime tests, migrations, database access or external calls were executed.
 
-Read-only inspection of `E:\Oswaldo\gateway`, branch `docs/dios-vivo-auth-link-code`, commit `faaef6bdc4188c9acb70b4cd371b1ae742634fa8`. The comparison used the v0.2 proposal to identify reusable code, required adaptation and ownership. Gateway's new implementation plan had not run; the [v1.0 proposal](../CONTRACT.md) uses these findings and remains subject to joint approval.
+> This current-main audit supersedes the earlier branch-based Gateway baseline for project provisioning and REST authentication. Historical findings remain useful only where they do not conflict with the decisions below.
 
-- **Implemented:** traced to current code; all such evidence here is static.
-- **Documented:** specified or reported in a repository document, including historical test results where noted.
-- **Pending:** a requirement of the new plan that is not yet implemented.
-- **Obsolete:** an earlier behavior or decision that conflicts with the selected flow and must not be carried forward. An old behavior may still exist in code.
+## 1. Executive findings
 
-## Historical verification
+1. Gateway already has a persistent Project aggregate in PostgreSQL, with ACTIVE, INACTIVE and ARCHIVED states, and relations to channel accounts and MCP connections.
+2. Gateway does not yet have persistent project integration credentials. Project REST authentication currently relies on an environment-backed verifier keyed by a project key in the route.
+3. Project-scoped REST routes include a project key; the authenticated principal is reconstructed from that route parameter rather than resolved from a credential record.
+4. Global service-token authentication is a separate path and must remain separate for global administration.
+5. ConfigurationService.synchronize() can create projects and update their status from YAML. This conflicts with PostgreSQL/CLI being the authority for project registration and lifecycle.
+6. McpConnection already stores the MCP endpoint and encrypted remote credential. Reuse it for the Dios Vivo MCP URL and Sanctum PAT.
+7. Dios Vivo currently sends admin_bearer and project_key from its singleton GatewayIntegration configuration. Both are used by the old project-scoped REST client and must leave that flow.
+8. GatewayIntegration is also a Sanctum tokenable principal and the parent key for MCP actor replay records. It cannot be dropped merely because admin_bearer is obsolete.
+9. HMAC actor assertion is a third, independent mechanism. Gateway's current issuer does not yet include all claims required by Dios Vivo's verifier: notably externalSubject and jti.
 
-Gateway `docs/IMPLEMENTATION_PLAN.md:5–37,48–76` distinguishes target design from delivered software. It records F00 at 8/9 (live Evolution verification pending), F01–F05 complete, F06 at 5/6 (independent acceptance pending), F07 at 0/12 and F08 at 0/8. This is **documented historical status**, not a new acceptance of those phases. No Gateway services, external requests, runtime tests or E2E were run.
+## 2. Gateway — current implementation evidence
 
-The Dios Vivo-specific target is **documented** in Gateway `docs/integrations/DIOS_VIVO_AUTHENTICATION.md:3–7,17–42,133–150`, `docs/flows/AUTHENTICATION_AND_CONTEXT.md:12–30` and the pending F07 integration work in `docs/IMPLEMENTATION_PLAN.md:258–275`.
+### 2.1 Project and persistence
 
-## Implemented administration and DTOs
+- prisma/schema.prisma: Project has UUID id, unique key, name, ProjectStatus, configuration metadata, and relations channels and mcpConnections.
+- src/modules/projects/domain/models/project.model.ts: Project.isActive() checks status === ACTIVE; the aggregate exposes updateMetadata({name?, status?}).
+- src/modules/projects/domain/repositories/project.repository.ts: project persistence supports create, findById, findByKey, list and save.
+- src/modules/projects/infrastructure/persistence/prisma-project.repository.ts: Prisma implementation exists.
+- No ProjectIntegrationCredential model/table was found in the inspected schema. Credential persistence is a genuine addition.
 
-The HTTP bootstrap adds no global route prefix (`apps/api/src/main.ts:9–18`). Both API groups below require the Gateway service Bearer with project `admin` scope (`src/shared/infrastructure/http/api.common.ts:65–113`). These endpoints are candidates for reuse under CONTRACT §§1, 2A and 4; Dios Vivo owns its own server-side administrator check.
+### 2.2 Existing REST authentication
 
-**Evolution base:** `/api/v1/projects/:key/channels/evolution/instances`. Sibling paths below append to this base; `:accountId` is a channel-account UUID. The controller is `src/modules/messaging/infrastructure/http/controllers/connect-instance.controller.ts:22–89`. Requests and resources are under the same `infrastructure/http` directory.
+- src/shared/infrastructure/http/api.common.ts: ServiceTokenGuard has two paths. With projectParam, it reads the project key from the URL and calls ProjectServiceTokenVerifier.verify(projectKey, token). Without projectParam, it validates the global SERVICE_TOKEN_<SCOPE> environment variable.
+- src/modules/mcp/infrastructure/security/mcp-admin-token-verifier.ts: EnvironmentMcpAdminTokenVerifier reads project token names supplied by configuration and verifies environment values. It is not persistent and is tied to the project-key model.
+- Current project MCP controllers use /api/v1/projects/:key/mcp, ServiceTokenGuard and RequireServiceScope('admin', {projectParam:'key'}).
+- Current channel-account REST documentation uses /api/v1/projects/{key}/channels/accounts; related messaging routes also receive project identifiers in route/body/query data.
+- Global provider-server administration uses global admin authentication and is not project-scoped. It must not be converted to project-token authentication.
 
-| Method and suffix | Request | Response and evidence |
-| --- | --- | --- |
-| `POST` (base) | Strict body: `serverId` (trimmed, 1–100 chars), `phoneE164` (E.164); required UUID `Idempotency-Key` header. | `projectId`, `channelAccountId`, `serverId`, `provider`, `instanceName`, `providerInstanceId`, `phoneE164`, `connectionGeneration`; `requests/connect-instance.request.ts:5–16`, `resources/connected-instance.resource.ts:3–15`, `application/actions/connect-instance.action.ts:21–27,91–105`. |
-| `POST /:accountId/qr`, `POST /:accountId/qr/renew` | No body. | `projectId`, `channelAccountId`, `instanceName`, `state`, `qr`, nullable `expiresAt`; response has `no-store`. See `requests/{request,renew}-connection-qr.request.ts:4–12`, `resources/connection-qr.resource.ts:3–13`, controller lines 46–64. |
-| `GET /:accountId/status` | No body. | `projectId`, `channelAccountId`, `instanceName`, `connectionGeneration`, `connectionState`; `requests/synchronize-instance-status.request.ts:4–12`, `resources/instance-status.resource.ts:3–12`, controller lines 66–73. |
-| `POST /:accountId/disconnect`, `POST /:accountId/reconnect` | No body or explicit intent field. | `projectId`, `channelAccountId`, `instanceName`, `providerInstanceId`, `connectionGeneration`, `connectionState`; `requests/{disconnect,reconnect}-instance.request.ts:4–12`, `resources/instance-lifecycle.resource.ts:3–14`, controller lines 75–89. |
+### 2.3 Existing MCP connection
 
-`connectionState` is `CONNECTED`, `CONNECTING`, `DISCONNECTED` or `UNKNOWN` (`src/modules/messaging/application/ports/instance-provider.port.ts:13`). `prisma/schema.prisma:143–145,287–333` models multiple channel accounts per project; the provider instance ID is stored on the account. Project-scoped request idempotency and global channel identity uniqueness exist, but do not enforce one assistant per project. Gateway owns lifecycle and provider state; the joint contract must decide how to enforce the MVP's single assistant and express/audit administrator intent. Dios Vivo must keep QR transient.
+- prisma/schema.prisma: McpConnection belongs to Project and contains endpoint, authMode, credentialKeyId and encryptedCredential.
+- src/modules/mcp/domain/models/mcp-connection.model.ts validates the relationship between BEARER and the encrypted credential envelope.
+- src/modules/mcp/infrastructure/persistence/prisma-mcp-admin.repository.ts persists connection data and project-scoped revisions.
+- Reuse McpConnection.endpoint for the Dios Vivo MCP endpoint and encryptedCredential for the Sanctum PAT issued by Dios Vivo. Keep AES-GCM, key ID handling and SSRF validation. Do not store the inbound GATEWAY_PROJECT_TOKEN in this field; it is a different credential with the opposite direction.
 
-**MCP administration base:** `/api/v1/projects/:key/mcp`. Sources below are relative to `src/modules/mcp/infrastructure/http/`. The controllers are `controllers/mcp-connection.controller.ts:20–74` and `controllers/mcp-project-configuration.controller.ts:10–29`.
+### 2.4 YAML currently has project lifecycle authority
 
-| Method and suffix | Request | Response |
-| --- | --- | --- |
-| `POST /connections` | Strict body: trimmed `name` (1–100 chars), `endpoint` (URL, up to 2048 chars, no userinfo, query or fragment), `authentication` (`none` or `bearer` with token of 1–8192 chars). `requests/register-mcp-connection.request.ts:6–23`. | Connection resource. |
-| `GET /connections` | Optional UUID `cursor`; integer `limit` 1–100, default 50. `requests/list-mcp-connections.request.ts:6–14`. | `items` (connection resources), `nextCursor`. |
-| `GET /connections/:connectionId` | UUID path parameter; no body. | Connection resource. |
-| `PATCH /connections/:connectionId` | UUID path parameter; strict body requires positive integer `expectedRevision` and at least one of `name`, `endpoint`, `authentication` or `enabled:false`. `requests/update-mcp-connection.request.ts:6–32`. | Connection resource. |
-| `POST /test`, `POST /activate` | Strict body with UUID `connectionId`. `requests/mcp-connection-test.request.ts:6–14`, `requests/activate-mcp-project.request.ts:6–14`. | Connection resource for test; `{activated: true}` for activation. |
-| `POST /deactivate` | Empty strict body schema. `requests/deactivate-mcp-project.request.ts:6–12`. | HTTP 204. |
+- src/modules/projects/infrastructure/adapters/configuration.service.ts: synchronize() looks up projects by YAML key; when absent it creates a Project, and when present it updates metadata including status from config.enabled.
+- Remove this authority from project registration and lifecycle. YAML may continue to load prompts, actions, agent defaults and other declarative runtime material.
+- A YAML reload must not create a project, reactivate an inactive project or override an archived state.
 
-The connection resource (`resources/mcp-connection.resource.ts:3–27`) returns `id`, `projectId`, `name`, `endpoint`, `transport`, `authMode`, `credentialConfigured`, `enabled`, `revision`, `validationStatus`, `lastCheckedAt`, `lastSyncedAt`, `catalogDigest`, `validationError`, `createdAt` and `updatedAt`; it omits the token. Gateway owns its MCP configuration and activation. CONTRACT §4 still requires a choice between UI API and operator configuration; the current endpoints do not settle that decision.
+## 3. Dios Vivo — current implementation evidence
 
-## Authentication, sender and execution: observed vs. proposed
+### 3.1 Existing REST client and integration record
 
-| Area | Status and source | Reuse, adaptation and owner |
-| --- | --- | --- |
-| Signed callback DTO | **Implemented:** `POST /internal/v1/auth/authorize-channel` uses `SignedCallbackGuard` and returns `{status: 'authorized'}` on success (`src/modules/identity-access/infrastructure/http/controllers/internal-auth.controller.ts:19–34`). Current body: `project_key` (1–64 chars), `challenge_code` (20–256), `external_subject` (3–200), optional `display_name` (1–200), `phone_e164` (E.164) and `account_active` (boolean). The current schema neither declares `verification_code` nor is strict (`src/modules/identity-access/application/requests/authorize-channel.request.ts:3–13`). | Reuse the route and signed raw-body transport. **Pending:** Gateway adds required `verification_code` and strict validation; Dios Vivo provides authenticated code entry and signs the callback. |
-| Callback checks and persistence | **Implemented:** issuer, timestamp, nonce, raw-body digest, HMAC and idempotency checks (`src/shared/infrastructure/http/signed-callback.ts:29–124`). The repository checks active account, issuer-namespaced external subject and observed phone, rejects a conflicting active link, and persists challenge consumption, identity, session and receipt transactionally (`src/modules/identity-access/infrastructure/persistence/prisma-channel-authorization.repository.ts:28–43,73–180,215–237,303–309`; `prisma/schema.prisma:230–272`). | Gateway reuses the transaction and identity/receipt storage. **Pending:** atomic validation of both proofs and five incorrect code attempts, with a distinct key per submission and key reuse only for transport retries. Both projects must agree on the stable subject format. |
-| Login challenge | **Implemented:** a hashed 32-byte URL challenge with a configured 10-minute lifetime (`src/modules/identity-access/infrastructure/adapters/signed-callback-login-flow.ts:32–65`; `configuration/projects/accounting/project.yaml:37–45`; `prisma/schema.prisma:394–407`). The callback path sends a link only and has no numeric verifier or attempt counter. | Gateway reuses the URL challenge and adds a separate protected six-digit verifier with the same absolute expiry. **Obsolete for Dios Vivo:** authorizing with the signed callback and URL challenge alone. The generic email-OTP endpoints are a separate mode and do not replace Dios Vivo login or code entry (`src/modules/identity-access/infrastructure/http/controllers/auth.controller.ts:7–52`; `signed-callback-login-flow.ts:68–81`). |
-| Session and revocation | **Implemented:** absolute session expiry with separate activity tracking (`prisma/schema.prisma:356–392`; `src/modules/identity-access/application/services/session-guard.service.ts:19–76`). The accounting baseline uses 240 minutes and does not renew automatically (`configuration/projects/accounting/project.yaml:30–45`); the four-hour message is hardcoded (`src/modules/identity-access/application/actions/authorize-channel.action.ts:9–12,72–80`). The service exposes `GET /api/v1/sessions` (read scope) and `POST /api/v1/sessions/:id/revoke` (admin scope); these manage sessions and do not establish identity-link revocation (`src/modules/identity-access/infrastructure/http/controllers/session.controller.ts:9–29`). | Gateway reuses absolute expiry and internal session revocation. **Obsolete for Dios Vivo:** the four-hour lifetime and confirmation copy. **Pending:** fixed 24-hour session without sliding, a message derived from configuration, and agreement on internal link/session revocation; no per-user administration UI/API in the MVP. Dios Vivo denies delegated calls for disabled users independently of Gateway session expiry. |
-| Evolution sender | **Implemented:** `POST /webhooks/whatsapp/evolution` passes the raw body to the receive action; it resolves the enabled instance/account, verifies origin and deduplicates events (`src/modules/messaging/infrastructure/http/controllers/webhook.controller.ts:7–15`; `src/modules/messaging/application/actions/receive-webhook.action.ts:38–69,106–145`). The adapter checks the instance and configured webhook verification, filters outbound/group events and normalizes sender JIDs; for LID identifiers the observed phone can come from `remoteJidAlt` while the sender ID comes from `remoteJid` (`src/modules/messaging/infrastructure/adapters/evolution/evolution.provider.ts:55–115`). | Gateway reuses verification/normalization; both projects must approve the accepted webhook mode and exact sender/phone canonicalization and binding to project, connection and challenge. Static inspection does not establish deployed provider behavior. |
-| Gemini and write confirmation | **Implemented:** Gateway constrains structured Gemini proposals to the catalog, validates tool and arguments, binds confirmation to the draft and rechecks session/tool before execution (`src/modules/ai-orchestration/application/services/ai-orchestration.service.ts:63–106`; `src/modules/conversations/application/services/conversation-workflow.service.ts:174–250`; `src/modules/conversations/application/services/conversation-draft.service.ts:159–171`). | Gateway reuses the proposal/confirmation flow. **Pending:** verify it with the approved Dios Vivo tool catalog, actor mapping and write rules. Dios Vivo owns financial authorization, atomic persistence and authoritative idempotency. |
-| MCP transport and assertion | **Implemented:** Gateway stores connection configuration and encrypted credentials by project (`prisma/schema.prisma:166–193`); its Streamable HTTP client uses the configured Bearer and puts the actor assertion in `tools/call.params._meta["gateway/actor-assertion"]` when available (`src/modules/mcp/infrastructure/protocol/streamable-http-mcp-client.ts:111–130,175–227`). The 60-second HMAC assertion binds project, connection, session, tool, scope, execution key and argument hash; `sub` is currently the internal Gateway user UUID (`src/modules/mcp/infrastructure/security/hmac-mcp-actor-assertion.ts:13–27`). The accounting configuration does not declare the delegation signing reference; the composition code permits no key when the reference is missing (`configuration/projects/accounting/project.yaml:30–45`; `src/shared/infrastructure/composition/gateway-container.ts:421–425`). | Reuse native MCP transport and assertion binding. **Pending:** Gateway adds a verified `externalSubject` claim and provisions project signing; Dios Vivo verifies SDK metadata transport, checks claims, resolves the enabled local user and isolates the request actor. The current `sub` remains a Gateway identifier; interpreting it as a Dios Vivo user ID is incompatible with the approved direction. |
+- app/Modules/Gateway/Infrastructure/Clients/GatewayRestAssistantClient.php builds /api/v1/projects/{project_key}/channels/accounts and sends GatewayAssistantConfiguration.admin_bearer using withToken().
+- app/Modules/Gateway/Application/WhatsApp/DTOs/GatewayAssistantConfiguration.php currently carries project_key, provider, admin_bearer, gateway_project_id and gateway_account_id.
+- app/Modules/Gateway/Infrastructure/Clients/GatewayEndpoint.php provides origin validation, host/IP allowlisting, TLS, redirect rejection and cURL destination pinning. Preserve this boundary.
+- config/gateway.php declares GATEWAY_PROJECT_KEY and GATEWAY_ADMIN_BEARER under initial_integration, and the three HMAC values under mcp.
+- database/seeders/GatewayIntegrationSeeder.php requires GATEWAY_PROJECT_KEY and GATEWAY_ADMIN_BEARER.
+- GatewayIntegrationRepository manages the singleton row and assistant registration state (provider, Gateway project/account IDs and creation reservation).
 
-## Decisions for DV00-04
+### 3.2 GatewayIntegration cannot be dropped as part of Bearer cleanup
 
-Approve the exact admin routes and single-assistant enforcement, lifecycle audit intent and UI/operator ownership; sender canonicalization, callback and code/attempt semantics; 24-hour session and internal revocation; stable subject, distinct key ownership and rotation, Laravel MCP metadata/protocol interoperability, and the minimal schema budget with rollback. See also the [Dios Vivo account and finance audit](DV00_ACCOUNT_FINANCE.md). These are sign-off items, not implementation authorization.
+- app/Modules/Gateway/Infrastructure/Models/GatewayIntegration.php implements Laravel Authenticatable and uses Sanctum HasApiTokens. It defines MCP_DISCOVER and MCP_CALL.
+- app/Mcp/Presentation/Middleware/RequireGatewayMcpPrincipal.php authenticates the supplied Sanctum PAT and requires the appropriate ability for discovery or tool calls. Its resolved principal is GatewayIntegration.
+- app/Mcp/Presentation/Middleware/BindGatewayFinancialActor.php reads the same integration row for the expected Gateway project ID and uses its primary key when claiming replay protection.
+- database/migrations/2026_12_13_000001_create_mcp_actor_replays_table.php has a restrictive foreign key from mcp_actor_replays.integration_id to gateway_integrations.
+- Retain a non-human GatewayIntegration principal/record unless a separately designed replacement migrates Sanctum token ownership and replay references. The minimal path is to keep the row/model and remove only obsolete REST-auth fields after their consumers have been replaced.
+
+### 3.3 HMAC actor assertion
+
+- BindGatewayFinancialActor reads gateway.mcp.audience, gateway.mcp.connection_id and gateway.mcp.assertion_key; it compares the assertion project claim with GatewayIntegration.gateway_project_id.
+- VerifyGatewayActorAssertion requires externalSubject, a UUID jti, project/connection/audience/tool/scope/time claims and the canonical argument hash; it claims jti through GatewayActorReplayRepositoryInterface.
+- Gateway's HmacMcpActorAssertion currently issues iss, aud, sub, projectId, connectionId, sessionId, tool, scopes, executionKey, iat, exp and argumentsHash, but the inspected implementation does not include externalSubject or jti.
+- The HMAC key is distinct from the MCP PAT and project REST token. It must remain a separate shared secret, be provisioned to both sides, be stored securely and support deliberate rotation.
+- Audience may be derived from the canonical configured MCP endpoint only if exact canonicalization matches the verifier. Connection ID must be supplied/persisted because it is the Gateway McpConnection.id. The signing key cannot be derived and must be securely provisioned.
+
+## 4. Approved target contract
+
+### 4.1 Dios Vivo → Gateway REST
+
+- Gateway generates one high-entropy project integration token per Project.
+- Gateway stores a verifier hash in PostgreSQL and the requested private secret reference/material in its private secret directory; the raw token is displayed once to the operator for transfer to Dios Vivo.
+- Dios Vivo configures only GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN for this REST client.
+- One token authorizes all project-scoped REST API functionality. Do not create per-feature tokens or reuse the global administrative token.
+- Every project REST request resolves Project from the validated token. Do not trust project key/ID from URL, query, headers or body as authentication authority.
+- Require Project ACTIVE and credential not revoked on every request. Scope all repository lookups and writes to the resolved project principal.
+- Remove redundant project identifiers from project-scoped routes and payloads where the token already supplies that context. Resource IDs such as channelAccountId remain selectors but must be looked up under the authenticated project.
+- Keep global administration on its separate global service-token path.
+
+### 4.2 Gateway → Dios Vivo MCP
+
+- Dios Vivo issues a dedicated non-human Sanctum PAT owned by the existing GatewayIntegration principal, with mcp:discover and mcp:call abilities.
+- Gateway stores that PAT in McpConnection.encryptedCredential and its endpoint in McpConnection.endpoint.
+- Sanctum authenticates Gateway as the technical MCP caller; it does not identify the WhatsApp user.
+- HMAC actor assertion remains independent and is attached to each user tools/call. It must carry verified externalSubject and a unique jti, and bind audience, Project, MCP connection, session, tool, scopes, execution key and canonical argument hash.
+- Dios Vivo verifies the assertion, claims jti, resolves the real enabled Laravel user and passes the trusted actor to Application. Gemini and unsigned tool arguments never establish identity.
+
+### 4.3 HMAC configuration
+
+- Keep the HMAC contract. Do not replace it with either Bearer token.
+- Move audience/connection configuration out of ad hoc .env values only after a persistent source is defined and tested. Audience may be derived from the canonical MCP endpoint; connection ID must be provisioned and persisted; the key must be shared securely and stored encrypted/privately on both sides.
+- Do not claim that the three values are removable until the replacement has a complete provisioning, verification and rotation path.
+
+## 5. Dios Vivo file inventory
+
+| File / component | Action | Evidence / reason |
+|---|---|---|
+| GatewayRestAssistantClient.php | Modify | Remove project key path segment; use the single project token from centralized config/client; retain endpoint hardening and error mapping. |
+| GatewayAssistantConfiguration.php | Modify | Remove project_key and admin_bearer; retain provider/account data only where still needed. |
+| GatewayEndpoint.php | Keep | SSRF, TLS, host/IP pinning and redirect protections remain required. |
+| GatewayIntegration.php | Modify / keep | Retain Sanctum tokenable principal and stable integration ID; remove obsolete admin_bearer and only other fields after consumer proof. |
+| GatewayIntegrationRepository.php | Modify | Preserve account reservation/selection and identity metadata; remove old admin-bearer/project-key responsibilities. |
+| GatewayIntegrationSeeder.php | Modify | Stop requiring GATEWAY_PROJECT_KEY and GATEWAY_ADMIN_BEARER; initialize only the non-human MCP principal/configuration required by setup. |
+| config/gateway.php | Modify | Add GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN; relocate HMAC settings only after persistent replacement is verified. |
+| 2026_12_12_000002_create_gateway_integrations_table.php | Keep historical migration | Never edit/delete deployed migration history; later column removal requires a new approved migration. |
+| 2026_12_13_000001_create_mcp_actor_replays_table.php | Keep | Replay rows currently reference the integration principal. |
+| RequireGatewayMcpPrincipal.php | Keep / verify | Sanctum PAT and ability boundary remains MCP technical authentication. |
+| BindGatewayFinancialActor.php | Modify | Read HMAC settings from the new persistent secure source; preserve verification/replay/actor resolution. |
+| VerifyGatewayActorAssertion.php | Keep / contract-test | It already requires externalSubject and jti; issuer must satisfy this contract. |
+| AppServiceProvider.php | Modify only if bindings change | Existing integration/replay/client bindings must remain coherent. |
+| Gateway client, storage, principal, actor and replay tests | Modify / extend | Cover one REST token, route context, PAT ownership, HMAC config, revocation and replay. |
+
+## 6. Gateway file inventory
+
+| File / component | Action | Evidence / reason |
+|---|---|---|
+| prisma/schema.prisma | Modify | Add ProjectIntegrationCredential; retain Project and McpConnection. |
+| Project aggregate/repository/Prisma adapter | Modify | Add credential use cases without making Project aware of secret material. |
+| ServiceTokenGuard and api.common.ts | Modify | Resolve Project from token hash and attach trusted project context. |
+| EnvironmentMcpAdminTokenVerifier and its composition/config | Remove after migration | Replaced by persistent credential lookup; verify no other consumers first. |
+| Project-scoped channel/MCP/messaging controllers and requests | Modify | Remove redundant project key/id as authority; use authenticated principal. |
+| Global provider-server controllers and global service-token path | Keep | Global administration remains separate. |
+| ConfigurationService.synchronize() | Modify | YAML must not create projects or change Project status. |
+| YAML loader/schemas | Modify narrowly | Remove only project registry/auth fields that become obsolete; preserve prompts/actions/infrastructure. |
+| McpConnection and AES-GCM/SSRF | Keep | Already stores outbound MCP endpoint and Sanctum credential securely. |
+| CLI/composition/package scripts | Create / modify | Provision Project, token, secret reference and MCP connection without REST admin registration. |
+| Unit/contract/integration/E2E tests | Modify / extend | Cover project token, route scoping, global admin separation, YAML behavior, MCP PAT and HMAC claims. |
+
+## 7. Removal candidates and safety gates
+
+Remove only after replacement and consumer search:
+- MCP_ADMIN_TOKENS, MCP_PROJECT_ADMIN_TOKEN_*, adminTokenNames and EnvironmentMcpAdminTokenVerifier from project authentication.
+- Dios Vivo GATEWAY_ADMIN_BEARER, GATEWAY_PROJECT_KEY, GatewayIntegration.admin_bearer and GatewayAssistantConfiguration.admin_bearer/project_key.
+- Project key/id route, query and body fields where they are only used to select the project for REST authentication.
+- YAML fields and synchronization code that create/enable/disable Project.
+
+Explicitly retain unless a separate migration proves replacement:
+- Global SERVICE_TOKEN_ADMIN, SERVICE_TOKEN_READ and SERVICE_TOKEN_MESSAGING where they protect global/non-project operations.
+- GatewayIntegration row/model as Sanctum token owner and replay parent.
+- mcp_actor_replays and its foreign key until replay ownership is migrated.
+- McpConnection.endpoint, encryptedCredential, AES-GCM, key IDs and SSRF controls.
+- HMAC actor assertion and its independent key.
+- Historical migrations; use new forward migrations for schema retirement.
+
+## 8. Verification limits and open decisions
+
+Static inspection does not establish deployed schema state, PAT contents, secret-file permissions, live route behavior or test results. Implementation must verify:
+
+1. Exact project REST route inventory, including messaging and read-only endpoints, before removing project identifiers.
+2. Credential table uniqueness and the one-active-token-per-project invariant.
+3. Secret-store failure compensation and filesystem/PostgreSQL consistency.
+4. Whether the private raw integration token must be retained after one-time delivery or can be destroyed after acknowledgement; retaining it increases secret exposure and needs an explicit operational reason.
+5. HMAC key provisioning, storage, key versioning and rotation on both repositories.
+6. Canonical audience derivation and exact connection-ID provisioning.
+7. Sanctum tokenable type stability and replay FK behavior before any table/column migration.
+8. Every consumer of old config, DTO fields, repository fields, seeder values, route parameters and environment variables.
+
+No implementation, test execution, migration or destructive action is authorized by this audit.
