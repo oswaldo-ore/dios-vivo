@@ -73,15 +73,15 @@
 - BindGatewayFinancialActor reads gateway.mcp.audience, gateway.mcp.connection_id and gateway.mcp.assertion_key; it compares the assertion project claim with GatewayIntegration.gateway_project_id.
 - VerifyGatewayActorAssertion requires externalSubject, a UUID jti, project/connection/audience/tool/scope/time claims and the canonical argument hash; it claims jti through GatewayActorReplayRepositoryInterface.
 - Gateway's HmacMcpActorAssertion currently issues iss, aud, sub, projectId, connectionId, sessionId, tool, scopes, executionKey, iat, exp and argumentsHash, but the inspected implementation does not include externalSubject or jti.
-- The HMAC key is distinct from the MCP PAT and project REST token. It must remain a separate shared secret, be provisioned to both sides, be stored securely and support deliberate rotation.
-- Audience may be derived from the canonical configured MCP endpoint only if exact canonicalization matches the verifier. Connection ID must be supplied/persisted because it is the Gateway McpConnection.id. The signing key cannot be derived and must be securely provisioned.
+- The HMAC key is distinct from the MCP PAT and project REST token. Gateway resolves it through the existing per-project `authentication.delegation.assertion_secret_ref` and environment-backed `resolveSecret()`; Dios Vivo reads the same protected key through `GATEWAY_MCP_ASSERTION_KEY` in `config/gateway.php`.
+- Dios Vivo reads audience and connection ID through existing `GATEWAY_MCP_AUDIENCE` and `GATEWAY_MCP_CONNECTION_ID` deployment configuration. Audience must exactly match the canonical Gateway MCP endpoint; connection ID must equal Gateway's `McpConnection.id`. No new HMAC table or key store is required by this evidence.
 
 ## 4. Approved target contract
 
 ### 4.1 Dios Vivo → Gateway REST
 
 - Gateway generates one high-entropy project integration token per Project.
-- Gateway stores a verifier hash in PostgreSQL and the requested private secret reference/material in its private secret directory; the raw token is displayed once to the operator for transfer to Dios Vivo.
+- Gateway stores only the cryptographic hash in PostgreSQL. The raw token is displayed once by the initial CLI and is never written to a file, secret store, secret reference or recoverable form.
 - Dios Vivo configures only GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN for this REST client.
 - One token authorizes all project-scoped REST API functionality. Do not create per-feature tokens or reuse the global administrative token.
 - Every project REST request resolves Project from the validated token. Do not trust project key/ID from URL, query, headers or body as authentication authority.
@@ -100,8 +100,8 @@
 ### 4.3 HMAC configuration
 
 - Keep the HMAC contract. Do not replace it with either Bearer token.
-- Move audience/connection configuration out of ad hoc .env values only after a persistent source is defined and tested. Audience may be derived from the canonical MCP endpoint; connection ID must be provisioned and persisted; the key must be shared securely and stored encrypted/privately on both sides.
-- Do not claim that the three values are removable until the replacement has a complete provisioning, verification and rotation path.
+- Keep the existing configuration mechanisms: Gateway `assertion_secret_ref` resolves a protected environment secret; Dios Vivo `GATEWAY_MCP_ASSERTION_KEY` is a protected deployment secret, while audience and connection ID remain ordinary deployment configuration. No additional HMAC persistence structure is justified.
+- Do not introduce key IDs, multiple-key overlap, retirement windows or an advanced rotation subsystem. If replacement is required, update the same protected key on both sides as one coordinated configuration change.
 
 ## 5. Dios Vivo file inventory
 
@@ -113,11 +113,11 @@
 | GatewayIntegration.php | Modify / keep | Retain Sanctum tokenable principal and stable integration ID; remove obsolete admin_bearer and only other fields after consumer proof. |
 | GatewayIntegrationRepository.php | Modify | Preserve account reservation/selection and identity metadata; remove old admin-bearer/project-key responsibilities. |
 | GatewayIntegrationSeeder.php | Modify | Stop requiring GATEWAY_PROJECT_KEY and GATEWAY_ADMIN_BEARER; initialize only the non-human MCP principal/configuration required by setup. |
-| config/gateway.php | Modify | Add GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN; relocate HMAC settings only after persistent replacement is verified. |
+| config/gateway.php | Modify | Add GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN for REST; retain existing GATEWAY_MCP_AUDIENCE, GATEWAY_MCP_CONNECTION_ID and protected GATEWAY_MCP_ASSERTION_KEY configuration. |
 | 2026_12_12_000002_create_gateway_integrations_table.php | Keep historical migration | Never edit/delete deployed migration history; later column removal requires a new approved migration. |
 | 2026_12_13_000001_create_mcp_actor_replays_table.php | Keep | Replay rows currently reference the integration principal. |
 | RequireGatewayMcpPrincipal.php | Keep / verify | Sanctum PAT and ability boundary remains MCP technical authentication. |
-| BindGatewayFinancialActor.php | Modify | Read HMAC settings from the new persistent secure source; preserve verification/replay/actor resolution. |
+| BindGatewayFinancialActor.php | Keep / adapt only if needed | Continue reading the existing Laravel config values; preserve verification/replay/actor resolution. No new persistence source is required. |
 | VerifyGatewayActorAssertion.php | Keep / contract-test | It already requires externalSubject and jti; issuer must satisfy this contract. |
 | AppServiceProvider.php | Modify only if bindings change | Existing integration/replay/client bindings must remain coherent. |
 | Gateway client, storage, principal, actor and replay tests | Modify / extend | Cover one REST token, route context, PAT ownership, HMAC config, revocation and replay. |
@@ -135,7 +135,7 @@
 | ConfigurationService.synchronize() | Modify | YAML must not create projects or change Project status. |
 | YAML loader/schemas | Modify narrowly | Remove only project registry/auth fields that become obsolete; preserve prompts/actions/infrastructure. |
 | McpConnection and AES-GCM/SSRF | Keep | Already stores outbound MCP endpoint and Sanctum credential securely. |
-| CLI/composition/package scripts | Create / modify | Provision Project, token, secret reference and MCP connection without REST admin registration. |
+| CLI/composition/package scripts | Create / modify | Initial provisioning only: Project, hash-only project token and existing McpConnection endpoint/PAT. No REST token secret reference or recovery command. |
 | Unit/contract/integration/E2E tests | Modify / extend | Cover project token, route scoping, global admin separation, YAML behavior, MCP PAT and HMAC claims. |
 
 ## 7. Removal candidates and safety gates
@@ -156,15 +156,13 @@ Explicitly retain unless a separate migration proves replacement:
 
 ## 8. Verification limits and open decisions
 
-Static inspection does not establish deployed schema state, PAT contents, secret-file permissions, live route behavior or test results. Implementation must verify:
+Static inspection does not establish deployed schema state, live route behavior or runtime test results. Implementation must verify:
 
-1. Exact project REST route inventory, including messaging and read-only endpoints, before removing project identifiers.
-2. Credential table uniqueness and the one-active-token-per-project invariant.
-3. Secret-store failure compensation and filesystem/PostgreSQL consistency.
-4. Whether the private raw integration token must be retained after one-time delivery or can be destroyed after acknowledgement; retaining it increases secret exposure and needs an explicit operational reason.
-5. HMAC key provisioning, storage, key versioning and rotation on both repositories.
-6. Canonical audience derivation and exact connection-ID provisioning.
-7. Sanctum tokenable type stability and replay FK behavior before any table/column migration.
-8. Every consumer of old config, DTO fields, repository fields, seeder values, route parameters and environment variables.
+1. Review the complete controller-derived REST inventory in the [Gateway audit](https://github.com/oswaldo-ore/gateway/blob/docs/gateway-dios-vivo-integration-plan/docs/audits/DIOS_VIVO_PROJECT_PROVISIONING.md#3-complete-current-rest-endpoint-inventory), including messaging and read-only endpoints; final target route paths remain subject to owner approval.
+2. Verify project credential hash uniqueness, one active credential per Project and immediate revocation behavior during GW-01/GW-02 implementation.
+3. Verify CLI initial provisioning fails closed on database or output errors, does not report success early and does not retain the raw token. No recovery/reprint flow is in scope.
+4. Verify the same protected HMAC key, canonical audience and Gateway McpConnection ID are configured on both sides; no new table or advanced rotation subsystem is planned.
+5. Verify Sanctum tokenable type stability and replay FK behavior before any approved column retirement.
+6. Search all consumers of old config, DTO fields, repository fields, seeder values, route parameters and environment variables.
 
 No implementation, test execution, migration or destructive action is authorized by this audit.
