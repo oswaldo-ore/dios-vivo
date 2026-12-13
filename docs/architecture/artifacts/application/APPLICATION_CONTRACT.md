@@ -10,9 +10,17 @@
 - **Forbidden:** Laravel, Eloquent, DB, MCP, HTTP, Gateway, queue SDK or other transport/framework types.
 - **Implementation:** Infrastructure adapters implement the ports; composition roots bind implementations.
 - **Special:** Search ports belong in Application only when specific to an Application use case; transaction ownership and repository mechanics follow the detailed rules.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 application. `app/Modules/{Module}/Application/Contracts/`
+
+## Naming Convention
+
+- **File / interface:** `{Capability}Interface.php` / `{Capability}Interface` (for example, `TransactionManagerInterface`).
+- **Namespace:** `App\\Modules\\{Module}\\Application\\Contracts`.
+- **Methods:** Name operations for the technical capability in camelCase; use typed, framework-free signatures.
+- **Rule:** New interfaces use the `Interface` suffix; preserve established external/legacy names.
 
 ## Rules
 - Define technical ports needed by use cases.
