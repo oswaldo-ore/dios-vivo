@@ -8,9 +8,16 @@
 - **Allowed:** Explicit TTL, key scope and invalidation policy.
 - **Forbidden:** Blindly caching authorization decisions or placing business rules in cache mechanics.
 - **Special:** Implement an Application port when consumed by an Action.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Cache/`
+
+## Naming Convention
+
+- **File / class:** `{Capability}Cache.php` / `{Capability}Cache` (for example, `ExchangeRateCache`).
+- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Cache`.
+- **Methods and properties:** camelCase; name cache operations for the capability, not for a caller or transport.
 
 ## Rules
 - Implement an application port when consumed by an Action.
