@@ -17,7 +17,7 @@ domain. `app/Modules/{Module}/Domain/ValueObjects/`
 ## Naming Convention
 
 - **File / class:** `{ValueConcept}.php` / `{ValueConcept}` (for example, `Money.php` / `Money`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\ValueObjects`.
+- **Namespace:** `App\Modules\{Module}\Domain\ValueObjects`.
 - **Properties:** camelCase; use value-language names and do not append `Model` or `DTO`.
 
 ## Rules
