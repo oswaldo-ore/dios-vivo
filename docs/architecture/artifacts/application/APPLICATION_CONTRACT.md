@@ -18,7 +18,7 @@ application. `app/Modules/{Module}/Application/Contracts/`
 ## Naming Convention
 
 - **File / interface:** `{Capability}Interface.php` / `{Capability}Interface` (for example, `TransactionManagerInterface`).
-- **Namespace:** `App\\Modules\\{Module}\\Application\\Contracts`.
+- **Namespace:** `App\Modules\{Module}\Application\Contracts`.
 - **Methods:** Name operations for the technical capability in camelCase; use typed, framework-free signatures.
 - **Rule:** New interfaces use the `Interface` suffix; preserve established external/legacy names.
 
