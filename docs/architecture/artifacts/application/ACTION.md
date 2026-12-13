@@ -11,9 +11,17 @@
 - **Forbidden:** Model, Eloquent, DB facade, raw SQL, transport types, generic CRUD wrappers, or moving the complete use case into a Service.
 - **Consumers:** Presentation adapters (HTTP, MCP, Jobs) invoke the same Action through channel-neutral DTOs.
 - **Special:** Finance write Actions select their own operation and preserve shared-ledger, trusted-actor, idempotency and same-connection rules; see full specification and dependency standards.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 application. `app/Modules/{Module}/Application/{Context}/Actions/`
+
+## Naming Convention
+
+- **File / class:** `{Feature}Action.php` / `{Feature}Action`.
+- **Public method:** Exactly `execute()`; keep helper methods private.
+- **Namespace:** `App\\Modules\\{Module}\\Application\\{Context}\\Actions`.
+- **Variables and parameters:** camelCase; follow the general naming standard.
 
 ## Rules
 - One Action file per feature; one public execute method.
