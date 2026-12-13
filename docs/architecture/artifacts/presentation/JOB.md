@@ -16,7 +16,7 @@ presentation. `app/Modules/{Module}/Presentation/Jobs/`
 
 ## Naming Convention
 
-- **File / class:** `{Purpose}Job.php` / `{Purpose}Job` (for example, `ImportExpenseJob`).
+- **File / class:** `{Purpose}Job.php` / `{Purpose}Job` (for example, `RegisterIncomeJob`).
 - **Namespace:** `App\Modules\{Module}\Presentation\Jobs`.
 - **Payload properties:** Do not apply the DTO snake_case exception to Job properties; use the general PHP property naming standard (for example, `$serverOwnedContextReference`).
 - **Lifecycle:** Preserve Laravel's `__construct()` and `handle()` method names; inject runtime services into `handle()` as required.
@@ -48,7 +48,7 @@ final class RegisterIncomeJob implements ShouldQueue {
         RegisterIncomeAction $action,
         TrustedExecutionContextResolver $contexts,
     ): void {
-        $dto = $contexts->resolveRegisterIncome($this->server_owned_context_reference);
+        $dto = $contexts->resolveRegisterIncome($this->serverOwnedContextReference);
         $action->execute($dto);
     }
 }
