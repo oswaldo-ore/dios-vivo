@@ -94,7 +94,7 @@ The source of truth remains [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md). No
 
 ### Preservation for this naming update
 
-The new sections and Quick Contract pointers are additive. The only existing example adjustments are the Job property casing and filename corrections noted above; they change no responsibility, application API, runtime code or architecture. Existing Quick Contract content, detailed rules, exceptions, examples, references and test criteria remain in place.
+The new sections and Quick Contract pointers are additive. The only existing example adjustments are the Job filename and payload-property casing/reference corrections noted above; they change no responsibility, application API, runtime code or architecture. Existing Quick Contract content, detailed rules, exceptions, examples, references and test criteria remain in place.
 
 ## Shared module decision
 
@@ -148,12 +148,12 @@ The latest PR file comparison and branch tree were checked after the naming upda
 | Artifact specifications checked | 40 |
 | Artifact specifications with `## Naming Convention` | 40/40 |
 | Quick Contracts pointing to the local Naming Convention | 40/40 |
-| Artifact-specification deleted lines | 2 (the Job example's property spelling and filename, corrected to the general PHP naming rule and its declared class) |
+| Artifact-specification deleted lines | 3 (the Job example filename, payload property declaration and property reference, corrected for class/property consistency and the general PHP naming rule) |
 | Other original artifact rules/examples/references/test criteria removed | 0 |
 | Added non-Markdown files or naming-conventions directory | 0 |
 | Added patch lines with trailing whitespace | 0 |
 | Newly added relative Markdown links with missing targets | 0 |
 
-The two artifact deletions are the intentional Job example property and filename corrections; the filename now matches the declared class. The full PR still contains only Markdown files. A literal `git diff --check` was attempted through a repository checkout, but GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
+The three artifact deletions are the intentional Job example filename, property declaration and property-reference corrections; the filename now matches the declared class and the payload property is consistently camelCase. The full PR still contains only Markdown files. A literal `git diff --check` was attempted through a repository checkout, but GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
 
 The PR remains open and unmerged. No merge was performed.
