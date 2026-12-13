@@ -16,7 +16,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Mappers/`
 ## Naming Convention
 
 - **File / class:** `{Resource}Mapper.php` / `{Resource}Mapper` (for example, `ExpenseMapper`).
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Mappers`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Mappers`.
 - **Mapping methods:** Use explicit directional names such as `toDomain()`; methods and properties use camelCase.
 
 ## Rules
