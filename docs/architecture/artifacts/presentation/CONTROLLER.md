@@ -19,7 +19,7 @@ presentation. `app/Modules/{Module}/Presentation/Http/Controllers/`
 
 - **File / class:** `{Resource}Controller.php` / `{Resource}Controller` (for example, `ExpenseController`).
 - **Namespace:** `App\Modules\{Module}\Presentation\Http\Controllers`.
-- **Endpoint methods:** Use conventional resource/action names in camelCase (for example, `index`, `show`, `store`, `update`, `destroy`); each endpoint method invokes one Action.
+- **Endpoint methods:** Use conventional resource/action names (for example, `index`, `show`, `store`, `update`, `destroy`); each endpoint method invokes one Action. Follow the general naming standard.
 - **Dependencies:** Name injected Action properties in camelCase; Request and Resource classes use their own documented suffix conventions.
 
 ## Rules
