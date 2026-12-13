@@ -1,8 +1,11 @@
 # Gateway ↔ Dios Vivo — project integration and authentication plan
 
-**Status:** Architectural decisions approved; implementation not authorized by this documentation update.  
-**Owner:** Dios Vivo repository coordinates the shared plan.  
-**Companion:** Gateway (NestJS / TypeScript).  
+**Status:** Architectural decisions approved; implementation not authorized by this documentation update.
+
+**Owner:** Dios Vivo repository coordinates the shared plan.
+
+**Companion:** Gateway (NestJS / TypeScript).
+
 **Baseline:** Dios Vivo `main` at `8b31a6f3d4f95ce72715c362f6eabe90200496fa`; Gateway `main` at `a992533619a8b0a0f5238465d6c97c4af255c6a9`.
 
 ## 1. Authority
