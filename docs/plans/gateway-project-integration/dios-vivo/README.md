@@ -59,7 +59,7 @@ Tasks below are authoritative in this file.
 - [ ] **DV-03.6** Define key version, rotation overlap and retirement; reject unknown versions and fail closed.
 - [ ] **DV-03.7** Add fixtures for externalSubject, jti, audience/project/connection mismatch, expiry, argument hash, scopes and replay.
 
-**Allowed write set:** HMAC config/storage model and repository, BindGatewayFinancialActor.php, config/gateway.php only for removing migrated keys, HMAC/replay tests and docs.  
+**Allowed write set:** HMAC config/storage model and repository, BindGatewayFinancialActor.php, HMAC/replay tests and docs. Do not edit config/gateway.php; DV-04 owns the final removal of migrated environment keys after DV-01 and DV-03 are accepted.  
 **Do not modify:** REST client/DTO files, Sanctum principal lifecycle files, Gateway repository.  
 **Dependencies:** CONTRACT-06/07; may parallelize with DV-02 only if storage/model files are disjoint.  
 **Acceptance:** no three manually managed HMAC env values remain unless documented blocker requires temporary retention; key is encrypted/private; issuer/verifier contract passes.  
