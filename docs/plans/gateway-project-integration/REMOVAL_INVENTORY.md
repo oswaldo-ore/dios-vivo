@@ -50,7 +50,7 @@ Never edit/delete historical migrations. Any schema retirement requires a separa
 | `GatewayIntegrationRepository` | Modify narrowly | May combine old REST fields with assistant registration state | Retain all still-used provider/account creation and identity metadata | DV-04 |
 | `GatewayIntegrationSeeder` | Modify narrowly | Currently requires old project key/admin bearer | Keep non-human technical principal setup; remove only obsolete REST configuration | DV-04 |
 | `GATEWAY_PROJECT_KEY`, `GATEWAY_ADMIN_BEARER` | Candidate — remove | Old REST auth configuration is superseded | Search code/config/CI/deployment/tests/docs before removal | DV-01 / DV-04 |
-| `GATEWAY_BASE_URL`, `GATEWAY_PROJECT_TOKEN` | Keep / add | New centralized REST client configuration | Project token must not be duplicated per feature or used as MCP PAT | DV-01 |
+| `GATEWAY_ORIGIN`, `GATEWAY_PROJECT_TOKEN` | Keep / add | New centralized REST client configuration | Project token must not be duplicated per feature or used as MCP PAT | DV-01 |
 | `GATEWAY_MCP_ASSERTION_KEY`, `GATEWAY_MCP_AUDIENCE`, `GATEWAY_MCP_CONNECTION_ID` | Keep | Existing HMAC verifier reads these through `config/gateway.php` | Values must match Gateway's protected key, canonical endpoint and McpConnection ID; no new table | DV-03 |
 | `BindGatewayFinancialActor.php`, `VerifyGatewayActorAssertion.php`, replay repository/table | Keep | Existing HMAC verification, actor resolution and replay protection | Keep Sanctum technical identity separate from the WhatsApp user | DV-03 |
 | `GatewayEndpoint.php` | Keep | Origin/host/IP/TLS/redirect protections | No weakening or bypass | DV-01 |
