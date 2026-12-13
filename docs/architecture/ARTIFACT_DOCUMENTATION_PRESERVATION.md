@@ -89,7 +89,7 @@ The source of truth remains [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md). No
 
 - General casing rules remain centralized in `NAMING_CONVENTIONS.md`; artifact sections state only the artefact-specific names, method/API names, paths, exceptions and cross-references.
 - DTO snake_case is a deliberate exception; it is not generalized to Job properties. The illustrative Job payload property was corrected from `server_owned_context_reference` to `serverOwnedContextReference`, and its example filename was aligned to the declared `RegisterIncomeJob` class (`RegisterIncomeJob.php`). to match the general PHP property convention.
-- `McpServer` and `Laravel\\Mcp\\Server` retain their exact, distinct application/SDK identities. Repository search naming and the MySQL technical repository prefix reuse the existing standard.
+- `McpServer` and `Laravel\Mcp\Server` retain their exact, distinct application/SDK identities. Repository search naming and the MySQL technical repository prefix reuse the existing standard.
 - No conflicting naming rule was found that required changing the general standard. No separate naming-conventions directory or per-artifact naming file was created.
 
 ### Preservation for this naming update
@@ -148,12 +148,12 @@ The latest PR file comparison and branch tree were checked after the naming upda
 | Artifact specifications checked | 40 |
 | Artifact specifications with `## Naming Convention` | 40/40 |
 | Quick Contracts pointing to the local Naming Convention | 40/40 |
-| Artifact-specification deleted lines | 1 (the Job example's property spelling, corrected to the general PHP naming rule) |
+| Artifact-specification deleted lines | 2 (the Job example's property spelling and filename, corrected to the general PHP naming rule and its declared class) |
 | Other original artifact rules/examples/references/test criteria removed | 0 |
 | Added non-Markdown files or naming-conventions directory | 0 |
 | Added patch lines with trailing whitespace | 0 |
 | Newly added relative Markdown links with missing targets | 0 |
 
-The sole artifact deletion is the intentional Job example property correction; the Job example filename was also corrected to match its declared class. The full PR still contains only Markdown files. A literal `git diff --check` was attempted through a repository checkout, but GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
+The two artifact deletions are the intentional Job example property and filename corrections; the filename now matches the declared class. The full PR still contains only Markdown files. A literal `git diff --check` was attempted through a repository checkout, but GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
 
 The PR remains open and unmerged. No merge was performed.
