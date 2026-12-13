@@ -9,9 +9,16 @@
 - **Required coverage:** Actions, permissions, isolation, rollback, idempotency and HTTP/MCP contracts as applicable.
 - **Forbidden:** Production data/credentials, unexpected external requests or weakened assertions hiding regressions.
 - **Evidence:** Record actual commands and results; follow the full Testing Strategy.
+- **Naming:** See the Naming Convention section below; Pest test naming follows the repository's established test organization.
 
 ## Location
 `tests/{Unit,Feature,Integration,Architecture}/`
+
+## Naming Convention
+
+- **No single artifact-specific class/file pattern is prescribed:** this specification covers Pest Unit, Feature, Integration and Architecture tests.
+- Keep test files in the documented `tests/{Unit,Feature,Integration,Architecture}/` locations and follow the repository's established test-file naming.
+- Use descriptive Pest test names for the behavior/scenario; do not invent a mandatory test-class suffix for Pest tests.
 
 ## Rules
 - Follow [testing strategy](../../TESTING_STRATEGY.md); mock external services and block unexpected external requests.
