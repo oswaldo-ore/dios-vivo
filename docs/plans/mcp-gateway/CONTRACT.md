@@ -1,4 +1,4 @@
-> **Supersession notice (2026-12-13):** The project REST authentication/provisioning statements in this historical MVP contract (including project_key path selection, admin_bearer storage and the old GatewayIntegration REST Bearer usage) are superseded for the new cross-repository integration work by the [Gateway ↔ Dios Vivo project integration master plan](../gateway-project-integration/README.md) and its [shared contracts](../gateway-project-integration/CONTRACTS.md). The existing GatewayIntegration model remains under review as the Sanctum PAT owner and replay-record parent; it is not authorized for deletion. The MCP Sanctum and HMAC actor-identity separation remains in force. Do not implement from superseded REST examples in this file.
+> **Supersession notice (2026-12-13):** This accepted historical MVP contract is superseded for project REST authentication, initial provisioning, route inventory and HMAC configuration by the [Gateway ↔ Dios Vivo project integration master plan](../gateway-project-integration/README.md), [shared contracts](../gateway-project-integration/CONTRACTS.md) and [current-main audit](audits/DV00_GATEWAY_CONTRACT.md). Do not use the former project_key/admin_bearer REST flow. The new REST token is hash-only in Gateway PostgreSQL and is never stored recoverably. HMAC continues to use the existing Gateway assertion_secret_ref/environment resolver and Dios Vivo GATEWAY_MCP_* deployment configuration; no new HMAC table or key-version subsystem is planned. GatewayIntegration remains the Sanctum PAT owner and replay-record parent. The MCP technical identity / HMAC actor separation remains in force.
 
 # Dios Vivo ↔ Gateway — CONTRACT v1.0
 
@@ -35,7 +35,7 @@ The Dios Vivo admin panel provides exactly:
 
 One configured Dios Vivo project, one Evolution server and one selected assistant account. Only enabled, server-authorized Dios Vivo administrators may operate the panel; Blade visibility is not authorization. Require CSRF for browser mutations and recent password confirmation for sensitive lifecycle operations. QR is transient and served with `Cache-Control: no-store`; never persist/log QR or expose Gateway credentials to the browser.
 
-Dios Vivo calls Gateway's project-scoped admin REST API using a dedicated project Bearer stored encrypted server-side. The administrator selects a provider; Gateway resolves the server and provider instance internally. The canonical Gateway URL and project key are server configuration. Require HTTPS, strict host/IP allowlisting and TLS verification, except for an explicit `http://127.0.0.1` origin with optional port in `APP_ENV=local`. All environments disable redirects, bound request/response sizes and timeouts, and use correlation IDs, safe error mapping and secret redaction. Reconcile uncertain create/reconnect outcomes by durable creation key and status; never blindly replay a mutation.
+**Historical REST description — superseded:** the encrypted per-project admin Bearer and project-key path are no longer the target integration. The approved target uses one GATEWAY_PROJECT_TOKEN stored only as a hash by Gateway, displayed once by the initial CLI and injected by Dios Vivo's centralized REST client. See the new master plan and shared contracts for target behavior. Retain the HTTPS, host/IP allowlisting, TLS, redirect rejection, bounded sizes/timeouts, correlation IDs, safe errors and secret redaction protections in GatewayEndpoint.
 
 Gateway owns the provider instance, QR generation/renewal, Evolution state and webhook. Dios Vivo does not implement provider logic or modify Gateway.
 
@@ -48,7 +48,7 @@ Two distinct identities are mandatory on a finance MCP call:
 
 Gateway is assumed to have completed WhatsApp sender authentication and to issue a signed assertion for each tool call. Dios Vivo must:
 1. Read the assertion from `tools/call.params._meta["gateway/actor-assertion"]` before SDK dispatch, preserving the original signed bytes.
-2. Verify HMAC signature and key version; issuer `gateway`; exact configured MCP audience; project and connection; session; tool and required scope; arguments hash; `iat`, `exp` and random UUID `jti`.
+2. Verify HMAC signature using the existing configured key; issuer `gateway`; exact configured MCP audience; project and connection; session; tool and required scope; arguments hash; `iat`, `exp` and random UUID `jti`. The v1 envelope does not introduce a separate key-version subsystem.
 3. Apply the bounded clock skew and assertion lifetime in this contract; fail closed on missing, malformed, expired, future, wrong-scope, wrong-project, wrong-connection or invalid signatures.
 4. Accept only canonical `externalSubject = dios-vivo:user:<positive decimal users.id>`. Parse losslessly and resolve directly by the existing Laravel primary key. Reject missing, deleted or disabled users. Do not add a subject mapping table or map by phone.
 5. Atomically claim `(integration_id,jti)` in the database. Duplicate assertions and replay-store/database failures are rejected. A legitimate retry uses a fresh assertion/jti with the same financial idempotency key and identical arguments.
@@ -58,13 +58,13 @@ The user subject is `dios-vivo:user:<id>`, where `<id>` is the canonical positiv
 
 ### Actor assertion envelope
 
-Use the existing versioned envelope `v1.<base64url payload>.<base64url HMAC-SHA256>`. Verify the signature over original signed bytes. Bind issuer, audience, projectId, connectionId, sessionId, sub, externalSubject, tool, scopes, executionKey, argumentsHash, iat, exp and jti to the configured integration and request. Gateway caps assertion expiry at `min(iat + 60 seconds, session.expiresAt)`; Dios Vivo allows at most five seconds of future `iat` drift and never extends `exp`.
+Use the existing envelope `v1.<base64url payload>.<base64url HMAC-SHA256>`. Verify the signature over original signed bytes. Bind issuer, audience, projectId, connectionId, sessionId, sub, externalSubject, tool, scopes, executionKey, argumentsHash, iat, exp and jti to the configured integration and request. Gateway currently sets exp to iat + 60 seconds; Dios Vivo accepts no expiry beyond that bound and allows at most five seconds of future iat drift.
 
 Require `finance:read` for read Tools and `finance:write` for write Tools. Compute the lowercase SHA-256 hash over submitted arguments before DTO normalization using the agreed canonical JSON convention (recursive lexicographic object keys, array order preserved, compact UTF-8 JSON). Reject duplicate/ambiguous keys. For writes, `executionKey` equals `idempotency_key`. Store the verified actor only on the current request and explicitly pass it to the application use case.
 
 ## 4. Gateway REST boundary
 
-Use the [joint channel-account contract](WHATSAPP_PROVIDER_OWNERSHIP.md#joint-contract) for exact WhatsApp paths, DTOs, authentication and lifecycle semantics. Gateway returns authoritative project and account identifiers and provider-derived state. Dios Vivo validates scope and stores the selected provider and necessary project/account identifiers. Browser input cannot set the project key, Gateway URL or channel account binding.
+Use the [joint channel-account contract](WHATSAPP_PROVIDER_OWNERSHIP.md#joint-contract) for existing WhatsApp ownership and lifecycle behavior. The new project REST route inventory and target route decisions are owned by the [Gateway project integration plan](../gateway-project-integration/README.md) and its source-backed Gateway audit. Browser input cannot set Gateway URL or channel account binding.
 
 The MCP endpoint exposed by Dios Vivo is the canonical configured HTTPS origin plus `/mcp/dios-vivo`. Gateway is the external MCP client and stores its issued Bearer encrypted. Dios Vivo's admin panel does not provision a Gemini workflow or duplicate Gateway's MCP client configuration UI.
 
@@ -72,7 +72,7 @@ The MCP endpoint exposed by Dios Vivo is the canonical configured HTTPS origin p
 
 Use the existing official Laravel MCP SDK and the one native MCP server. Support stateless Streamable HTTP at `POST /mcp/dios-vivo`; `GET` and `DELETE` remain 405 unless the installed SDK contract changes and is separately approved. Keep the existing negotiated legacy profile `2025-11-25` until both sides pass a deliberate protocol upgrade fixture. Preserve `_meta["gateway/actor-assertion"]`; do not move actor identity into tool arguments or an additional header.
 
-The technical PAT authenticates the Gateway service. Discovery may use the narrow discovery ability; tool calls require the call ability and a valid actor assertion. Discovery does not imply a user identity. Errors use safe structured SDK errors and a server-generated/validated correlation ID. Never log tokens, assertions, QR, challenge codes, phone numbers, raw request bodies or financial descriptions.
+The technical PAT authenticates the Gateway service. Discovery may use the narrow discovery ability; tool calls require the call ability and a valid actor assertion. Discovery does not imply a user identity. Errors use safe structured SDK errors and a server-generated/validated correlation ID. Never log project tokens, PATs, assertions, HMAC keys, QR, challenge codes, phone numbers, raw request bodies or financial descriptions.
 
 ## 6. Five finance Tools — complete Dios Vivo scope
 
