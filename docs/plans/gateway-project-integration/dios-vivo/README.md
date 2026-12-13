@@ -55,7 +55,7 @@ Tasks below are authoritative in this file.
 
 ### DV-03 — Persisted HMAC actor-verification configuration
 
-- [ ] **DV-03.1** Define persistent HMAC actor-verification configuration associated with the existing GatewayIntegration principal: expected audience, Gateway MCP connection ID, encrypted assertion key and key version. First audit GatewayIntegration fields, relations, Sanctum token ownership, replay FK and all consumers; decide whether the data belongs in principal fields or a related configuration record before creating migrations.
+- [ ] **DV-03.1** Define persistent HMAC actor-verification configuration associated with the existing GatewayIntegration principal: expected audience, Gateway MCP connection ID, encrypted assertion key and key version. First audit GatewayIntegration fields, relations, Sanctum token ownership, replay FK and all consumers; choose the safest physical representation (principal-owned fields or a dependent one-to-one configuration record). The logical ownership is fixed: this configuration belongs to GatewayIntegration and must not become an unrelated integration identity.
 - [ ] **DV-03.2** Provision the same HMAC key independently to Gateway and Dios Vivo; never reuse project REST token or Sanctum PAT.
 - [ ] **DV-03.3** Derive audience from canonical MCP endpoint only if exact canonical equality and deployment URL behavior are tested; otherwise persist it.
 - [ ] **DV-03.4** Persist Gateway McpConnection.id in the GatewayIntegration-associated HMAC configuration because Dios Vivo cannot infer it from its own database.
