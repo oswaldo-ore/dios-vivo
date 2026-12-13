@@ -1,6 +1,6 @@
 # Dios Vivo subplan — centralized Gateway REST client, Sanctum and HMAC
 
-Parent: [Project integration master plan](../README.md)  
+Parent: [Project integration master plan](../README.md)
 Shared decisions: [CONTRACTS-01–09](../CONTRACTS.md)
 
 ## Scope
@@ -20,9 +20,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). Before removing any field o
 - [ ] **DV-01.5** Preserve GatewayEndpoint origin validation, host/IP pinning, TLS, timeout, redirect and response-size protections.
 - [ ] **DV-01.6** Map 401/403/404 and service failures without leaking credentials.
 
-**Allowed write set:** config/gateway.php, .env.example, GatewayRestAssistantClient.php, relevant DTO/client tests and docs.  
-**Do not modify:** GatewayIntegration Sanctum ownership, HMAC verifier/replay storage, Gateway source.  
-**Dependencies:** CONTRACT-01–04 and CONTRACT-08.  
+**Allowed write set:** config/gateway.php, .env.example, GatewayRestAssistantClient.php, relevant DTO/client tests and docs.
+**Do not modify:** GatewayIntegration Sanctum ownership, HMAC verifier/replay storage, Gateway source.
+**Dependencies:** CONTRACT-01–04 and CONTRACT-08.
 **Acceptance:** one Bearer token on every project REST operation; no client-selected project; existing endpoint hardening retained.
 
 ## DV-02 — Sanctum technical principal and MCP PAT
@@ -33,9 +33,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). Before removing any field o
 - [ ] **DV-02.4** Preserve middleware ability enforcement and existing replay FK ownership.
 - [ ] **DV-02.5** Keep PAT revocation independent from REST-token revocation and HMAC assertions.
 
-**Allowed write set:** GatewayIntegration PAT provisioning and middleware only where required, focused tests and documentation.  
-**Do not modify:** REST client files owned by DV-01, HMAC verifier configuration owned by DV-03, Gateway repository.  
-**Dependencies:** CONTRACT-05/07.  
+**Allowed write set:** GatewayIntegration PAT provisioning and middleware only where required, focused tests and documentation.
+**Do not modify:** REST client files owned by DV-01, HMAC verifier configuration owned by DV-03, Gateway repository.
+**Dependencies:** CONTRACT-05/07.
 **Acceptance:** PAT authenticates only Gateway as technical MCP caller; replay ownership remains valid.
 
 ## DV-03 — Existing HMAC actor-verification configuration
@@ -48,9 +48,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). Before removing any field o
 - [ ] **DV-03.6** Do not add key IDs, multiple-key overlap, retirement windows or an advanced rotation subsystem. If the key must be replaced, update the protected deployment secret on both sides as one coordinated configuration change.
 - [ ] **DV-03.7** Keep tests for externalSubject, jti, audience/project/connection mismatch, expiry, argument hash, scopes and replay. These verify the existing contract; they do not introduce a new testing framework.
 
-**Allowed write set:** existing HMAC config wiring only if needed, BindGatewayFinancialActor.php and focused HMAC/replay tests/docs.  
-**Do not modify:** REST client/DTO files, Sanctum PAT lifecycle, Gateway repository.  
-**Dependencies:** CONTRACT-06/07.  
+**Allowed write set:** existing HMAC config wiring only if needed, BindGatewayFinancialActor.php and focused HMAC/replay tests/docs.
+**Do not modify:** REST client/DTO files, Sanctum PAT lifecycle, Gateway repository.
+**Dependencies:** CONTRACT-06/07.
 **Acceptance:** existing verifier consumes the issuer's agreed claims and existing deployment configuration; no new HMAC persistence structure.
 
 ## DV-04 — Remove obsolete REST integration fields
@@ -62,9 +62,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). Before removing any field o
 - [ ] **DV-04.5** If any column is removed, use a new forward migration after separate approval; never edit historical migration files.
 - [ ] **DV-04.6** Remove old environment variables only after all code/config/test/deployment references are gone. Keep the independent HMAC environment configuration.
 
-**Allowed write set:** integration repository/model/seeder only where justified, new forward migration only if approved, affected tests and docs.  
-**Do not modify:** DV-01 HTTP client files unless ownership is reassigned; HMAC verifier internals owned by DV-03; Gateway repository.  
-**Dependencies:** DV-01, DV-02 and DV-03.  
+**Allowed write set:** integration repository/model/seeder only where justified, new forward migration only if approved, affected tests and docs.
+**Do not modify:** DV-01 HTTP client files unless ownership is reassigned; HMAC verifier internals owned by DV-03; Gateway repository.
+**Dependencies:** DV-01, DV-02 and DV-03.
 **Acceptance:** no obsolete REST admin Bearer/project-key consumer remains; Sanctum PAT ownership, replay FK and required account metadata remain.
 
 ## Execution order
