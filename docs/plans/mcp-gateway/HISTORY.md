@@ -33,3 +33,9 @@ Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Up
 - Confirmed the URL challenge and six-digit code share a **10-minute** single-use expiry, with a maximum of five incorrect code attempts. This supersedes the earlier five-minute target recorded above; the observed Gateway baseline already uses a 10-minute challenge expiry.
 - Deferred the per-user binding/session administration panel, listings and individual revoke controls from the MVP. Internal security/operations revocation and per-call account-disable checks remain in scope.
 - No new phase or runtime work was added; this is a bounded correction to the existing contract and task acceptance.
+
+## 2026-12-12 — DV00 discovery started
+
+- DV00-01 accepted: PR #4 source/test inventory still matches `dc456e9`; the existing registry exposes only `smoke_test`. Recorded the [reuse matrix](phases/DV00_DISCOVERY.md#dv00-01-reuse-evidence) and verified the isolated MCP feature suite (5 tests, 60 assertions).
+- DV00-03 accepted: recorded the [account and finance audit](audits/DV00_ACCOUNT_FINANCE.md) with binding, administrator and ledger constraints for DV00-04. Isolated Auth, Finance and Reports feature suites passed (44 tests, 122 assertions).
+- DV00-02 accepted: inspected Gateway `faaef6b` read-only and linked the [observed vs. proposed comparison](audits/DV00_GATEWAY_CONTRACT.md) with endpoint/DTO evidence and joint decisions. Gateway remained unchanged; F00–F08 evidence is historical, and no Gateway runtime checks were run. DV00-04 remains open.

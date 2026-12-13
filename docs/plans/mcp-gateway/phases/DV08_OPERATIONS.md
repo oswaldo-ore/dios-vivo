@@ -1,5 +1,5 @@
 # DV08 — Operational readiness and controlled release
-Parent: [README](../README.md). Status: pending. Depends DV07 accepted; explicit deploy approval gate. Complexity medium/high.
+Parent: [README](../README.md). Status: pending. Stage 8. Runbook and sandbox preparation may follow DV07-05; release requires DV07 acceptance including owner E2E evidence and separate deployment approval. Complexity medium/high.
 
 ## Tasks
 - [ ] **DV08-01 — Operator runbook.** Depends DV07-05. Document configuration: Dios Vivo service URL/MCP endpoint, Gateway URL, two-direction integration credentials, TLS/network, QR reconnect, link + six-digit-code challenges with a 10-minute expiry, fixed 24h Gateway sessions, internal security/operations channel-link/session revocation (no per-user admin panel), project identity, retries, queues, Redis and redaction. Keep placeholders only. Acceptance: operator can reproduce setup from a clean environment without inspecting sensitive DB rows. Verification: walkthrough with fake credentials.

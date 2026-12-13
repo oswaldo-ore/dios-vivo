@@ -1,6 +1,6 @@
 # Gateway authentication reference — Dios Vivo integration
 
-This is a cross-repository reference for the selected link + code login and the Gateway actor-assertion contract. Runtime implementation remains pending; observed behavior is explicitly distinguished from target behavior.
+This records the link + code decision and earlier Gateway observations. For the current endpoint and wire specification, see the [v1.0 approval draft](../CONTRACT.md). Runtime implementation remains pending.
 
 ## Ownership
 

@@ -1,6 +1,6 @@
 # Dios Vivo — WhatsApp / Gateway / MCP integration
 
-Status: **PLANNING ONLY**. No implementation authorized by this documentation commit.
+Status: **CONTRACT v1.0 and reordered roadmap proposed for review**. Implementation is not authorized.
 Owner: Dios Vivo repository. Companion implementation: Gateway (independent NestJS application).
 Baseline: PR #4, branch feature/mcp, commit bc1e9c40c94b0dc691783c9477542b269e27ef50 (12 December 2026).
 Planning method: .opencode/skills/create-plan/SKILL.md and references/PLANNING_CHECKLIST.md.
@@ -28,29 +28,34 @@ From the Dios Vivo administration UI, manage a WhatsApp assistant through Gatewa
 - The original Laravel upgrade history was kept for D00–D03; the D04 execution evidence now lives in [HISTORY.md](HISTORY.md).
 - Existing architecture documentation may describe independent MCP without Gateway. Resolve its conflicts in DV00/DV04, never silently interpret it as current implementation authorization.
 
-## Plan index (do not duplicate checklist state here)
-| Phase | Purpose | Dependency | File |
-| --- | --- | --- | --- |
-| DV00 | Migration, evidence, contract discovery | PR #4 | [DV00](phases/DV00_DISCOVERY.md) |
-| DV01 | Technical integration identity and credential lifecycle | DV00 and approved contract | [DV01](phases/DV01_INTEGRATION_SECURITY.md) |
-| DV02 | Gateway/Evolution assistant admin panel | DV01; Gateway endpoint review | [DV02](phases/DV02_WHATSAPP_ADMIN.md) |
-| DV03 | WhatsApp account binding and 24-hour login | DV01 | [DV03](phases/DV03_USER_AUTH.md) |
-| DV04 | Per-call signed actor assertion and request-scoped actor security in MCP | DV01, DV03 | [DV04](phases/DV04_DELEGATED_MCP.md) |
-| DV05 | Finance read Tools | DV04 | [DV05](phases/DV05_READ_TOOLS.md) |
-| DV06 | Finance write Tools and idempotency | DV04, DV05; schema approval | [DV06](phases/DV06_WRITE_TOOLS.md) |
-| DV07 | Integration acceptance and regressions | DV02, DV03, DV04, DV05, DV06 | [DV07](phases/DV07_ACCEPTANCE.md) |
-| DV08 | Operational handoff and controlled release | DV07; explicit deploy approval | [DV08](phases/DV08_OPERATIONS.md) |
+## Proposed execution order and scope
+
+Stage numbers give scheduling priority; the existing DV and GW task IDs and owning checklists remain authoritative. Scope estimates are relative to this plan and exclude Gateway implementation. All stages require approval of both the contract and this roadmap. Dios Vivo implements against synthetic fixtures first; Gateway's stages run later under separate authorization.
+
+| Stage | Existing task mapping and prerequisites | Scope and exit |
+| --- | --- | --- |
+| 0 — Discovery and approval | [DV00](phases/DV00_DISCOVERY.md). Explicit CONTRACT v1.0/schema and roadmap sign-off before any DV01 task. | **Medium**, evidence and approval only. Preserve completed discovery. |
+| 1 — WhatsApp administration | [DV01-01, 03, 04](phases/DV01_INTEGRATION_SECURITY.md) → [DV02-01/02](phases/DV02_WHATSAPP_ADMIN.md). Gateway GW01 is external verification, not a local coding dependency. | **Medium**, integration module, manager guard, outbound service credentials, panel, fake connection/QR/status/renew/disconnect/reconnect and safe failure states. |
+| 2 — Technical MCP configuration | [DV01-02](phases/DV01_INTEGRATION_SECURITY.md) + Stage 1 prerequisites → [DV02-03](phases/DV02_WHATSAPP_ADMIN.md). | **Medium**, scoped PAT, canonical endpoint, candidate discovery/test, activation/deactivation and revocation tests. Technical discovery is allowed; financial `tools/call` fails closed without the verified actor. |
+| 3 — Finance queries | [DV05-01–03](phases/DV05_READ_TOOLS.md) after Stage 2. | **Medium**, three read-only Tools/DTOs/Actions/repos and isolated Unit/Feature tests. No registration of finance Tools in the normal route yet. |
+| 4 — Gemini and MCP consumption contract | [DV02-05](phases/DV02_WHATSAPP_ADMIN.md) after the discovery boundary and read Tool schemas. Gateway [GW02 and GW04](GATEWAY_PLAN.md) later consume the same fixtures under separate approval. | **Small in Dios Vivo**, validate native catalog and fake proposal/read/error flow without Gemini/WhatsApp traffic. No duplicate orchestrator or finance logic. Stage 4 local fixture, not Gateway runtime, precedes Stage 5. |
+| 5 — Finance writes, isolated | [DV06-01–04](phases/DV06_WRITE_TOOLS.md) after Stage 4 and specific migration approval. Gateway [GW05](GATEWAY_PLAN.md) owns confirmation. | **High**, exact money migration rehearsal, transaction, idempotency, two write Tools and test-only drafts/synthetic actors; no normal-route registration or real writes. |
+| 6 — User binding and sessions | [DV03](phases/DV03_USER_AUTH.md) after isolated write preparation. Gateway GW03 later verifies challenge/session behavior against shared fixtures. | **High**, existing login and signed binding, ten-minute link+code/five attempts, 24-hour session contract, internal revocation; no link/session admin UI. |
+| 7 — Signed actor and finance enablement checks | [DV04](phases/DV04_DELEGATED_MCP.md) after DV03; then [DV05-04](phases/DV05_READ_TOOLS.md) and [DV06-05](phases/DV06_WRITE_TOOLS.md) for secured registration and local isolated protocol/concurrency evidence. | **High**, actor proof, replay protection, local account checks and parallel identity isolation. Register tools only behind approved guards and disabled live setup; no real user operations until joint acceptance and release approval. |
+| 8 — Joint acceptance and operations | [DV07](phases/DV07_ACCEPTANCE.md) after DV02–DV06 and Gateway GW01–GW05 joint evidence; [DV08](phases/DV08_OPERATIONS.md) after DV07 and owner release approval. | **High**, shared Unit/Feature/contract fixtures, true MySQL concurrency, regressions, monitoring/rollback rehearsal. User runs real E2E later. No deployment or live money by default. |
+
+The proposed [Gateway module layout](references/GATEWAY_MODULE_LAYOUT.md) applies to stages 1, 2 and 6. Finance Tools remain in the existing MCP server and delegate to Finance. The priority inversion does not change any CONTRACT v1.0 requirement: before stages 6–7, early Tool verification runs via fixtures, Actions or the SDK testing helper, outside the normal financial execution route.
 
 ## Shared documents
-- [CONTRACT.md](CONTRACT.md): proposed versioned transport/security contract, updated to link + code authentication and Gateway's signed actor assertion.
+- [CONTRACT.md](CONTRACT.md): v1.0 proposal for approval, including the endpoint catalog and linked schema/test budget.
 - [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): observed Gateway callback, exact headers/payload, selected login flow, 24-hour target, gaps and acceptance matrix.
 - [GATEWAY_PLAN.md](GATEWAY_PLAN.md): exportable companion plan for the other application; not an authorization to modify that repository.
 - [EXECUTION.md](EXECUTION.md): mandatory discovery, local-directory authorization, approvals, test isolation and change limits.
 - [PR4_AUDIT.md](audits/PR4_AUDIT.md): observed implementation, defects/risks and reused evidence.
-- [HISTORY.md](HISTORY.md): D04 verified historical evidence; no new phases reported complete.
+- [HISTORY.md](HISTORY.md): verified historical and current plan evidence.
 
 ## Execution authorization
-This change **authorizes documentation publication only**. DV00–DV08 tasks are all unchecked; executing code, creating migrations, rotating secrets, changing external systems and production deployment require separate approval. DV00 is the first eligible task. Use the repository's execute-plan/resume-plan skills and acceptance evidence; stop at explicit gates.
+Current scope: DV00-04 contract/schema proposal and documentary roadmap reordering. Explicit approval of CONTRACT v1.0, its schema budget and the roadmap is required before DV01. Runtime changes, migrations, Gateway edits, external E2E and release actions are outside current authorization.
 
 ## Hard architecture constraints
 - Preserve Laravel 13/PHP 8.3 and D02 Pest regression baseline. No broad refactoring, no upgrade or production migration.
