@@ -18,7 +18,7 @@ presentation. `app/Mcp/Presentation/Tools/{Context}/`
 ## Naming Convention
 
 - **File / class:** `{Capability}Tool.php` / `{Capability}Tool` (for example, `CreateExpenseTool`).
-- **Namespace:** `App\\Mcp\\Presentation\\Tools\\{Context}`.
+- **Namespace:** `App\Mcp\Presentation\Tools\{Context}`.
 - **SDK methods:** Preserve the installed SDK's exact lifecycle method names/signatures (for example, `schema()` and `handle()`); verify against the Composer-locked version.
 - **Tool arguments/schema keys:** snake_case; never include caller-controlled actor identity or operation enum fields.
 
