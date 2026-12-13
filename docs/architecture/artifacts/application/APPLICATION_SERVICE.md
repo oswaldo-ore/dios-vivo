@@ -9,9 +9,16 @@
 - **Forbidden:** Eloquent, DB, transport, direct persistence, or owning/forwarding an entire use-case flow.
 - **Ownership:** Action retains use-case sequence, decisions, transaction boundary and result.
 - **Special:** Prefer focused private Action methods; reusability or line-count reduction alone does not justify extraction.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 application. Use `app/Modules/{Module}/Application/{Context}/Services/` for a service scoped to an existing application context, or `app/Modules/{Module}/Application/Services/` for a module-level service shared across contexts.
+
+## Naming Convention
+
+- **File / class:** `{Capability}Service.php` / `{Capability}Service` (for example, `ExpenseSummaryService`).
+- **Namespace:** `App\\Modules\\{Module}\\Application\\{Context}\\Services` or module-level `...\\Application\\Services` when shared across contexts.
+- **Methods:** camelCase and capability-oriented; use `execute()` only if that is the service's established operation, not as a second Action entry point.
 
 ## Rules
 - Use only for a narrow, justified application capability shared by or composed within use cases. Reusability or reducing a method's line count alone does not justify extraction.
