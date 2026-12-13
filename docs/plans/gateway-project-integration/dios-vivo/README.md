@@ -13,7 +13,7 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). Before removing any field o
 
 ## DV-01 — Centralized project-token REST client
 
-- [ ] **DV-01.1** Add `GATEWAY_BASE_URL` and `GATEWAY_PROJECT_TOKEN` configuration using the existing Laravel config/env mechanism.
+- [ ] **DV-01.1** Reuse the existing `GATEWAY_ORIGIN` and `GatewayEndpoint` origin/host/IP pinning configuration; add `GATEWAY_PROJECT_TOKEN` through the existing Laravel config/env mechanism.
 - [ ] **DV-01.2** Centralize Bearer injection in the existing Gateway REST client; every project REST call uses the same token.
 - [ ] **DV-01.3** Remove project-key path selection from target client calls only after the owner approves the complete Gateway route inventory and exact target route paths.
 - [ ] **DV-01.4** Remove redundant project key/ID from DTOs and payloads only where it was solely used as tenant selection; preserve genuine resource identifiers.
