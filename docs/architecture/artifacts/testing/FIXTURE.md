@@ -7,6 +7,7 @@
 - **Forbidden:** Production data, credentials or shared mutable fixture state.
 - **Reference:** Follow `docs/architecture/TESTING_STRATEGY.md`.
 - **Naming:** See the Naming Convention section below; this pattern has no prescribed production class name.
+
 ## Naming Convention
 
 - **No artifact-specific class/file name is prescribed:** this specification defines test data, not a production PHP class.
