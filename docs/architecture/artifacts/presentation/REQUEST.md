@@ -9,9 +9,17 @@
 - **Allowed:** Authentication checks, strict-field/transport policy, rules/messages delegation and explicit normalization.
 - **Forbidden:** Business authorization, Action execution, arbitrary actor identity from body/query or unvalidated DTO construction.
 - **Special:** Data-bearing FormRequests delegate rules/messages to DTO; empty-input Requests need no synthetic DTO.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Http/Requests/`
+
+## Naming Convention
+
+- **File / class:** `{ResourceOrFeature}{Operation}Request.php` / matching class (for example, `IncomeSearchRequest`, `CreateExpenseRequest`).
+- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Http\\Requests`.
+- **Framework methods:** Preserve `authorize()`, `rules()` and `messages()` signatures; delegate shared input rules/messages to the paired `{Resource}SearchDTO` where specified.
+- **Input keys:** snake_case; keep request-only transport policy in this class.
 
 ## Rules
 - Input keys use snake_case; normalize validated values explicitly before DTO mapping.
