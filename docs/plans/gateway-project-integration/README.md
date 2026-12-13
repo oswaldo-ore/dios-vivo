@@ -54,7 +54,11 @@ These credentials are not interchangeable. No OAuth or refresh-token subsystem i
 
 Do not start implementation waves until the contract checklist is reviewed and closed.
 
-## 6. Subplans and task ownership
+## 6. Removal inventory and cleanup control
+
+The shared [cross-repository removal and modification inventory](REMOVAL_INVENTORY.md) is the authoritative file-by-file register for candidates in both repositories. It records the proposed action, the mandatory **Verify other flows** check, evidence required before deletion, and owning task. Every cleanup task must update this inventory with consumer-search results and test impact. A candidate is not approved for deletion merely by appearing in the table.
+
+## 7. Subplans and task ownership
 
 Each task has exactly one authoritative checklist in its owning subplan. The master index summarizes dependency order only.
 
@@ -64,7 +68,7 @@ Each task has exactly one authoritative checklist in its owning subplan. The mas
 
 Task-level write sets must remain disjoint. If inspection reveals shared-file overlap, merge affected work into one owner task before dispatch; never let two agents edit the same file concurrently.
 
-## 7. Execution waves
+## 8. Execution waves
 
 | Wave | Tasks | Parallelism | Gate |
 |---|---|---|---|
@@ -77,7 +81,7 @@ Task-level write sets must remain disjoint. If inspection reveals shared-file ov
 
 The orchestrator may run two independent subagents. It owns contract decisions, scope, integration, acceptance and checklist updates. Workers execute only bounded assignments and report tests/evidence. A worker that cannot find a safe solution after three bounded attempts must stop and ask the orchestrator; it must not invent a contract or widen scope.
 
-## 8. Creation, adaptation and deletion order
+## 9. Creation, adaptation and deletion order
 
 1. Create new project credential persistence and secure secret-store support.
 2. Adapt Gateway authentication and project-scoped controllers to the resolved principal.
@@ -89,7 +93,7 @@ The orchestrator may run two independent subagents. It owns contract decisions, 
 8. Retire schema columns through new forward migrations; never edit deployed migration history.
 9. Update final operational documentation and indexes.
 
-## 9. Verification policy
+## 10. Verification policy
 
 - Unit tests: hashing, token parser, secret-store adapter, guard principal, HMAC claims and key rotation.
 - Contract tests: same REST routes, token semantics, error mapping and MCP metadata/claims in both repositories.
@@ -98,6 +102,6 @@ The orchestrator may run two independent subagents. It owns contract decisions, 
 - Security: timing-safe comparisons, token redaction, no redirects, SSRF pinning, fail-closed key lookup, bounded assertion lifetime, jti replay and per-request project state checks.
 - Documentation-only branch verification is not implementation verification. No runtime tests were run for this plan.
 
-## 10. Authorization boundary
+## 11. Authorization boundary
 
 This PR authorizes documentation and planning only. It does not authorize source-code changes, migrations, database operations, live API calls, production access, E2E traffic, deployment or merge of implementation work. Implementation requires separate explicit approval of contracts and task scope.
