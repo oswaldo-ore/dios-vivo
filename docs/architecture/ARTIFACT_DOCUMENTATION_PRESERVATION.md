@@ -84,6 +84,23 @@ Baseline: `main` commit `8b31a6f3d4f95ce72715c362f6eabe90200496fa`. The PR #6 ch
 
 This is a Git diff-based preservation check: zero deleted lines and insertion-only artifact patches. It establishes that original lines were not removed or replaced; it does not certify that the original architecture itself is error-free. The Quick Contracts are summaries and must not override the detailed specifications or general standards.
 
-## Limits and pending checks
+## Validation evidence for PR #6
 
-The preservation record is based on retaining each original artifact body after inserting its Quick Contract. Link-target validation, Markdown/whitespace checks and a final diff review must pass on the resulting branch before acceptance. Do not claim complete preservation if any source body differs beyond the documented insertion.
+The GitHub pull-request file comparison against baseline `main` (`8b31a6f3d4f95ce72715c362f6eabe90200496fa`) was inspected after the Quick Contract insertions:
+
+| Check | Observed result |
+|---|---|
+| Artifact specifications changed | 40 |
+| Artifact specifications with `## Quick Contract` insertion | 40/40 |
+| Deletions across artifact specifications | 0 |
+| Diff hunks per artifact specification | 1 per file |
+| Non-Markdown files changed in PR | 0 |
+| Added lines with trailing whitespace in PR patches | 0 |
+| Newly added relative Markdown links with missing targets | 0 |
+| Functional code, migrations or test files changed | 0 |
+
+The 40 artifact patches each contain one insertion-only hunk immediately after the document title, with no removed lines. This is the verifiable diff evidence that original specification lines were retained. The added Quick Contracts remain summaries; they do not replace the detailed rules.
+
+The relative-link check resolved newly added relative Markdown links against the PR branch tree. The whitespace scan found no trailing whitespace on added patch lines. **The literal command `git diff --check` could not be executed** because this environment could not clone/fetch the repository (`github.com` DNS resolution failed). The patch whitespace scan is reported as a separate check and is not misrepresented as execution of that command.
+
+The PR remains open and in draft state. No merge was performed.
