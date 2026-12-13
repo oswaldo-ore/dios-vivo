@@ -56,6 +56,7 @@ For each artifact specification listed below, the intended change is insertion o
 | File | Change | Existing content |
 |---|---|---|
 | `AGENTS.md` | Existing artifact lookup now reads Quick Contract and Naming Convention; new artifacts consult general naming standards and closest artifact patterns | Existing startup, navigation, authority, safety, orchestration and economy instructions retained |
+| `artifacts/README.md` | Updated reading policy to include the local Naming Convention section | Existing artifact index links, general-standard references and authority caveats retained |
 | `artifacts/README.md` | Added artifact reading policy | Existing artifact navigation links and authority caveats retained |
 | `DIRECTORY_STRUCTURE.md` | Added evidence-based Shared capability inventory and placement rules | Existing directory layout and prior guidance retained; no runtime paths moved |
 | `ARCHITECTURE.md` | Linked this matrix | Existing architecture description and links retained |
