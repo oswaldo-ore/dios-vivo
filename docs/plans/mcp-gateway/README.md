@@ -30,12 +30,12 @@ Deliver in Dios Vivo, in this order:
 | --- | --- | --- | --- |
 | 0 | [Discovery and contract closure](phases/DV00_DISCOVERY.md) | Reuse completed audits; align contract and scope. No new audit. | DV00-01–04 |
 | 1 | [WhatsApp administration](phases/DV01_WHATSAPP_INTEGRATION.md) | Only the six Dios Vivo admin functions through Gateway REST. | DV01-01–04, DV02-01–02 |
-| 2 | [Gateway identity adapter](phases/DV02_READ_TOOLS_GEMINI.md) | Technical MCP principal, signed actor verification, externalSubject resolution, replay protection and request-scoped user. No WhatsApp login flow. | DV01-02, DV04-01–05 |
+| 2 | [Gateway identity adapter](phases/DV02_GATEWAY_IDENTITY.md) | Technical MCP principal, signed actor verification, externalSubject resolution, replay protection and request-scoped user. No WhatsApp login flow. | DV01-02, DV04-01–05 |
 | 3 | [Five finance Tools](phases/DV03_FINANCIAL_WRITES.md) | All three reads and both writes fully implemented and registered; writes persist to the real existing ledger. | DV05-01–04, DV06-01–05 |
-| 4 | [MCP client compatibility](phases/DV04_USER_AUTH_LAST.md) | Dios Vivo endpoint/protocol/tool compatibility fixtures for the external Gateway/Gemini client. No Gemini implementation or Gateway changes. | DV02-05, relevant DV07-01/04 |
+| 4 | [MCP client compatibility](phases/DV04_MCP_COMPATIBILITY.md) | Dios Vivo endpoint/protocol/tool compatibility fixtures for the external Gateway/Gemini client. No Gemini implementation or Gateway changes. | DV02-05, relevant DV07-01/04 |
 | 5 | [Acceptance and operations](phases/DV05_ACCEPTANCE_OPERATIONS.md) | Laravel regression, security, external contract parity evidence, user-run E2E and release readiness. | DV07-02–06, DV08-01–04 |
 
-The original DV IDs are retained for traceability, but the table above defines the new execution order. Each task has one authoritative checklist in its phase file. Do not recreate removed legacy plans or duplicate checklists.
+Applicable original DV task IDs are retained for traceability. Original DV03 link/code/session implementation tasks are intentionally excluded from Dios Vivo because Gateway owns them; the table above defines the new execution order. Each task has one authoritative checklist in its phase file. Do not recreate removed legacy plans or duplicate checklists.
 
 ## Normative documents
 
