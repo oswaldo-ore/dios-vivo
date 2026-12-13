@@ -17,7 +17,7 @@ presentation. `app/Modules/{Module}/Presentation/Http/Rules/`
 ## Naming Convention
 
 - **File / class:** `{RuleName}Rule.php` / `{RuleName}Rule` (for example, `CurrencyCodeRule`).
-- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Http\\Rules`.
+- **Namespace:** `App\Modules\{Module}\Presentation\Http\Rules`.
 - **Framework method:** Preserve `validate()` and the installed Laravel `ValidationRule` signature; parameter names use camelCase.
 
 ## Rules
