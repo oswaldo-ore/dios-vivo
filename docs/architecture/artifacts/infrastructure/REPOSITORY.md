@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Repositories/`
 ## Naming Convention
 
 - **File / class:** `{Resource}Repository.php` / `{Resource}Repository`; search implementations use `{Resource}SearchRepository`.
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Repositories`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Repositories`.
 - **Special:** Technical-table SQL implementations use `MySql{Resource}Repository`; shared bases retain `BaseRepository` and `BaseSearchRepository`.
 - **Methods:** Implement contract names in camelCase. Registry methods use `filters()`, `sorts()`, `defaultSort()`, `stableSort()` and `newSearchQuery()` as defined in the detailed rules.
 - **Rule:** Name implementations after the resource, never the ORM.
