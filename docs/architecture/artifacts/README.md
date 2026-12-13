@@ -1,5 +1,10 @@
 # Artifact index
 
+## Reading policy
+
+Start with the relevant artifact's **Quick Contract** and **Naming Convention** sections to identify its purpose, boundaries, dependencies and artifact-specific naming. Read the rest of that same file when implementation details, exceptions, integration behavior or tests matter. Do not load every artifact by default. Quick Contracts summarize the specifications; they are not a separate source of normative authority. Architecture standards remain authoritative, and each artifact specification specializes them. If the Quick Contract, detailed specification or general standard conflict, stop and report the conflict.
+
+
 Read only relevant artifact rules. Cross-cutting standards are authoritative in [naming](../NAMING_CONVENTIONS.md), [dependency injection](../DEPENDENCY_INJECTION.md) and [dependency rules](../DEPENDENCY_RULES.md). Artifact examples illustrate these rules; if inconsistent, stop and report the conflict. All examples are illustrative and require adaptation to audited schema and SDK. Supporting ports such as ExpenseAuthorizerInterface and IdGeneratorInterface belong in Application/Contracts/ and must be defined before implementation.
 
 - [domain/ENTITY](domain/ENTITY.md)

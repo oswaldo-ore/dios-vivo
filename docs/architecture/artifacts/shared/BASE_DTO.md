@@ -1,7 +1,25 @@
 # BASE DTO
 
+## Quick Contract
+
+- **Layer / location:** Shared DTO foundation / `app/Shared/DTOs/BaseDTO.php`.
+- **Purpose:** Provide the common construction and shallow serialization contract for Application DTOs.
+- **Consumers:** New concrete Application DTOs extend this abstract readonly base.
+- **Required API:** `from(array): static` and `toArray(): array`.
+- **Allowed:** Exact constructor-name mapping, defaults, explicit nullable values and shallow public-property extraction.
+- **Forbidden:** Unknown/missing fields, incompatible types, implicit coercion, recursive hydration, business validation, framework/service resolution or raw-request mass assignment.
+- **Special:** Keep this intended contract aligned with the actual implementation; nested DTOs are constructed explicitly.
+- **Naming:** Follow the Naming Convention section below.
+
 ## Location
 `app/Shared/DTOs/BaseDTO.php`
+
+## Naming Convention
+
+- **File / class:** `BaseDTO.php` / abstract `BaseDTO`.
+- **Namespace:** `App\Shared\DTOs`.
+- **Public API:** Preserve the exact static `from(array $data): static` and instance `toArray(): array` method names.
+- **Concrete DTOs:** Follow [DTO](../application/DTO.md): `{Feature}DTO.php`, matching class, snake_case promoted properties and matching constructor parameters.
 
 ## Rules
 - All new application DTOs extend this abstract readonly base. One concrete DTO per use case.

@@ -43,4 +43,12 @@ The orchestrator owns acceptance and shared progress. Delegate bounded tasks to 
 ## Context economy
 Read AGENTS.md once per session if not already loaded. Follow the active plan index to the relevant section only. Read history entries, evidence, architecture, source ranges and templates on demand; reuse valid checks and retained context. Never scan or reload the whole repository by default. Checklists are the progress source of truth; history records concise verified decisions. No checkpoint or per-attempt logs. Use resume-plan after interruption or model change.
 
+### Artifact documentation lookup
+- **Existing artifact:** Locate it in [the artifact index](docs/architecture/artifacts/README.md) and read its `## Quick Contract` and `## Naming Convention` sections. Read the complete specification when implementation details, technical decisions, exceptions, dependencies, integration behavior or testing nuances are relevant.
+- **New artifact:** Do not look for a Quick Contract or Naming Convention section that does not exist. First consult the applicable architecture standards (including general naming conventions) and the closest existing artifact specifications/patterns. Use those rules to design the new artifact; add its own specification/Quick Contract/Naming Convention only through the normal documentation process when required.
+- Do not read every artifact document by default. Use the index and task scope to select only relevant documents.
+- A Quick Contract is a compact presentation of its detailed specification, not an independent normative source. Architecture standards remain authoritative; artifact specifications specialize them.
+- If a Quick Contract conflicts with its detailed specification or an architecture standard, stop and report the exact conflict for approval. Do not choose one silently.
+- Plans define authorized scope and acceptance; they do not override architecture standards.
+
 Scale investigation, delegation and verification to task risk. Reuse audit findings, worker evidence and successful checks unless invalidated. Do not require a separate review or recorder for trivial tasks. Keep output concise; never skip acceptance criteria.

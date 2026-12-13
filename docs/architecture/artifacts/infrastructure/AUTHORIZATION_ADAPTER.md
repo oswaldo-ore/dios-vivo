@@ -1,7 +1,23 @@
 # AUTHORIZATION ADAPTER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Authorization/`.
+- **Purpose:** Adapt trusted actor context to the existing business authorization mechanism.
+- **Dependencies:** Injected authorization framework/API and Application authorization port.
+- **Allowed:** Verify existing permissions and ownership for a trusted actor.
+- **Forbidden:** Parse Gateway assertions, validate HMACs, trust raw external subjects, or bypass existing business policy.
+- **Special:** Gateway authentication/context resolution occurs in MCP Presentation middleware; keep technical principal distinct from resolved human actor.
+- **Naming:** Follow the Naming Convention section below.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Authorization/`
+
+## Naming Convention
+
+- **File / class:** `{Technology}{Resource}Authorizer.php` / matching class (for example, `LaravelExpenseAuthorizer`).
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Authorization`.
+- **Methods:** Use the authorization operation names defined by the Application port (for example, `authorizeCreation()`); parameters and properties follow the general naming standard.
 
 ## Rules
 - Reuse existing business permissions; policy must verify trusted actor and ownership.

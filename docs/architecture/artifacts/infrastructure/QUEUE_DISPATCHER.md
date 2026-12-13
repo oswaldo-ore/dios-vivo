@@ -1,7 +1,23 @@
 # QUEUE DISPATCHER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Queue/`.
+- **Purpose:** Implement an Application dispatch port using the framework queue.
+- **Dependencies:** Application dispatcher contract, serializable payloads and Presentation Jobs.
+- **Allowed:** Technical dispatch and after-commit behavior where required.
+- **Forbidden:** Business orchestration or use-case decisions.
+- **Testing:** Verify dispatch and rollback behavior.
+- **Naming:** Follow the Naming Convention section below.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Queue/`
+
+## Naming Convention
+
+- **File / class:** `{FrameworkOrTechnology}{Capability}Dispatcher.php` / matching class (for example, `LaravelExpenseDispatcher`).
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Queue`.
+- **Method:** Implement the Application dispatch port's `dispatch()` method; parameters and properties follow the general naming standard.
 
 ## Rules
 - Implement a dispatcher port when called by Application.
