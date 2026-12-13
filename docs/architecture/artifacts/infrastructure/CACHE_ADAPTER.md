@@ -16,7 +16,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Cache/`
 ## Naming Convention
 
 - **File / class:** `{Capability}Cache.php` / `{Capability}Cache` (for example, `ExchangeRateCache`).
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Cache`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Cache`.
 - **Methods and properties:** camelCase; name cache operations for the capability, not for a caller or transport.
 
 ## Rules
