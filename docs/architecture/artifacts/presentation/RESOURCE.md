@@ -16,7 +16,7 @@ presentation. `app/Modules/{Module}/Presentation/Http/Resources/`
 ## Naming Convention
 
 - **File / class:** `{Resource}Resource.php` / `{Resource}Resource` (for example, `ExpenseResource`).
-- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Http\\Resources`.
+- **Namespace:** `App\Modules\{Module}\Presentation\Http\Resources`.
 - **Framework method:** Preserve `toArray()`; serialized response keys use snake_case.
 - **Rule:** Preserve established public response field names unless an approved migration changes the contract.
 
