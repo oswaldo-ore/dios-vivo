@@ -7,6 +7,7 @@
 - **Forbidden:** Mocking the subject under test or asserting incidental implementation details.
 - **Reference:** Follow `docs/architecture/TESTING_STRATEGY.md`.
 - **Naming:** See the Naming Convention section below; this pattern has no prescribed production class name.
+
 ## Naming Convention
 
 - **No artifact-specific class/file name is prescribed:** this specification defines a unit-testing technique, not a production PHP class.
