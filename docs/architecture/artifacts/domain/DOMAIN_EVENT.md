@@ -9,9 +9,16 @@
 - **Allowed:** Carry the minimum data describing the past fact.
 - **Forbidden:** Transport, persistence or infrastructure behavior.
 - **Dispatch:** Publish externally only after successful commit when applicable.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Events/`
+
+## Naming Convention
+
+- **File / class:** `{PastTenseDomainFact}.php` / `{PastTenseDomainFact}` (for example, `ExpenseCreated.php` / `ExpenseCreated`).
+- **Namespace:** `App\\Modules\\{Module}\\Domain\\Events`.
+- **Properties:** Name event data in camelCase; use immutable typed data.
 
 ## Rules
 - Represent a past domain fact.
