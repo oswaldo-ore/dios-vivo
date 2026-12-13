@@ -19,7 +19,7 @@ domain. `app/Modules/{Module}/Domain/Contracts/`
 
 - **File / interface:** `{Resource}RepositoryInterface.php` / `{Resource}RepositoryInterface`; search contracts use `{Resource}SearchRepositoryInterface`.
 - **Namespace:** `App\Modules\{Module}\Domain\Contracts`; a use-case-specific search port may use `...\Application\Contracts`.
-- **Methods:** camelCase and persistence-intent oriented; use framework-free domain/criteria types.
+- **Methods:** Use persistence-intent names and framework-free domain/criteria types; follow the general naming standard.
 - **Rule:** New interfaces carry the `Interface` suffix; preserve established legacy/external names.
 
 ## Rules
