@@ -72,7 +72,7 @@ Task-level write sets must remain disjoint. If inspection reveals shared-file ov
 
 | Wave | Tasks | Parallelism | Gate |
 |---|---|---|---|
-| 0 — Contract | CONTRACT-01 | Sequential | Both repository owners agree on endpoint/credential/HMAC contracts |
+| 0 — Contract | CONTRACT-01–09 | Sequential | Both repository owners agree on the complete route, credential, lifecycle, global-boundary, Sanctum, HMAC, error and YAML contracts |
 | 1 — Independent foundations | GW-01, DV-02, DV-03 | At most two workers at once; DV-02 and DV-03 may parallelize only if write sets remain disjoint | Credential persistence and Sanctum/HMAC foundations reviewed |
 | 2 — REST + MCP adapters | GW-02, GW-03, DV-01 | Parallel only after Wave 0; route/client and Gateway guard changes are in separate repositories | Contract tests agree across repos |
 | 3 — YAML and legacy cleanup preparation | GW-05, DV-04 | Parallel after Wave 2; do not remove until replacements pass | All old consumers inventoried and new flows pass |
