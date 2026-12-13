@@ -17,7 +17,7 @@ presentation. `app/Modules/{Module}/Presentation/Jobs/`
 ## Naming Convention
 
 - **File / class:** `{Purpose}Job.php` / `{Purpose}Job` (for example, `ImportExpenseJob`).
-- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Jobs`.
+- **Namespace:** `App\Modules\{Module}\Presentation\Jobs`.
 - **Payload properties:** camelCase (for example, `$serverOwnedContextReference`); do not apply DTO snake_case rules to Job properties.
 - **Lifecycle:** Preserve Laravel's `__construct()` and `handle()` method names; inject runtime services into `handle()` as required.
 
