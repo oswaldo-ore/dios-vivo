@@ -8,9 +8,16 @@
 - **Allowed:** Backed enums for stable domain values.
 - **Forbidden:** Transport or persistence behavior in the enum.
 - **Special:** Preserve existing persisted values and serialization compatibility.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Enums/`
+
+## Naming Convention
+
+- **File / enum:** `{Concept}.php` / `{Concept}` (for example, `TransactionType.php` / `TransactionType`).
+- **Namespace:** `App\\Modules\\{Module}\\Domain\\Enums`.
+- **Cases:** PascalCase case names; backed values preserve established persisted/serialized strings exactly.
 
 ## Rules
 - Use backed enums for stable finite domain values.
