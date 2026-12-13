@@ -9,9 +9,16 @@
 - **Allowed:** Deterministic business predicate evaluation.
 - **Forbidden:** Database queries, persistence, framework or transport dependencies.
 - **Special:** Do not introduce a Specification for a one-off predicate without a reuse need.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Specifications/`
+
+## Naming Convention
+
+- **File / class:** `{BusinessPredicate}.php` / `{BusinessPredicate}` (for example, `ExpenseWithinLimit.php` / `ExpenseWithinLimit`).
+- **Namespace:** `App\\Modules\\{Module}\\Domain\\Specifications`.
+- **Evaluation method:** Use `isSatisfiedBy()` for the predicate check; other methods use camelCase.
 
 ## Rules
 - Encapsulate reusable business predicate only when needed.
