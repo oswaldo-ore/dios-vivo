@@ -15,25 +15,50 @@ app/
       Http/{Controllers,Requests,Resources,Middleware,Rules}/
       {Jobs,Listeners}/
       Console/Commands/
-  Shared/{DTOs,Helpers,Infrastructure/Repositories}/
+  Shared/
+    {SharedModule}/
+      Domain/{Entities,ValueObjects,Contracts,Services,Events,Exceptions,Enums}/
+      Application/{Actions,DTOs,Contracts,Services,Workflows,Exceptions}/
+      Infrastructure/{Models,Repositories,Mappers,Adapters,Clients,Providers,Cache,Queue,Authorization}/
+      Presentation/{Http/{Controllers,Requests,Resources,Middleware,Rules},Jobs,Listeners,Console/Commands}/
 tests/{Unit,Feature,Integration,Architecture}/
 ```
 Example: app/Modules/Finance/Application/Expenses/Actions/CreateExpenseAction.php. Context is a functional grouping, not necessarily a separate bounded context. One Action, Request and DTO per feature; resource Controller may expose multiple methods, each invoking one Action. Shared contracts may be extended only when semantically substitutable. Create only used directories. Keep existing routes, migrations, seeders and factories in conventional Laravel locations.
 
-## Shared capability inventory and placement
+## Shared module organization
 
-Shared is not a general-purpose dumping ground. A class belongs here only when its responsibility is genuinely cross-module and its contract is stable and semantically reusable; multiple consumers alone do not justify promotion. Organize shared capabilities by responsibility and keep technical layers explicit. Add only layers/capability directories that have real responsibilities; never create empty or speculative directories.
+Shared is organized into **independent shared modules**, grouped by cohesive capability or responsibility. It is not a flat global namespace and must not become a dumping ground. Each shared module owns only the layers it actually needs:
 
-| Existing class | Current path | Responsibility / capability | Classification |
-|---|---|---|---|
-| `BaseDTO` | `app/Shared/DTOs/BaseDTO.php` | Common, framework-independent DTO construction and shallow serialization | Shared DTO foundation |
-| `BaseRepository` | `app/Shared/Infrastructure/Repositories/BaseRepository.php` | Reusable Eloquent persistence mechanics | Shared persistence infrastructure |
-| `BaseSearchRepository` | `app/Shared/Infrastructure/Repositories/BaseSearchRepository.php` | Reusable registered search/filter/sort/pagination mechanics | Shared search infrastructure |
+- **Domain:** shared domain concepts, invariants, contracts and domain services when the capability has genuine domain meaning.
+- **Application:** shared use cases, DTOs, orchestration and technical ports when the capability requires them.
+- **Infrastructure:** implementations, persistence mechanics and external-system adapters.
+- **Presentation:** an adapter only when the shared capability genuinely exposes a transport-facing interface.
 
-These are the complete classes currently inventoried under `app/Shared`. Their placement is justified by generic framework/persistence or DTO mechanics, not simply by their consumer count. Keep module-specific DTOs, repositories, business rules, models and workflows inside their owning module. Shared infrastructure may use Laravel/Eloquent for reusable mechanics but must not depend on a module. Shared DTOs and pure helpers remain framework-independent. No Domain or Presentation Shared layer is currently evidenced; do not create one until a real cross-module capability requires it. The optional `Shared/Helpers/helpers.php` remains pending legacy audit and is not an existing confirmed runtime helper.
+The module boundary comes first; layers are organized inside that module. Do not create every layer mechanically. Do not create empty directories, speculative modules or artificial abstractions. A class belongs in Shared only when its responsibility is genuinely reusable across modules and its semantics are stable; having multiple consumers by itself is insufficient. Shared modules must not depend on business modules. Preserve the inward dependency direction: Domain has no outer-layer dependencies; Application depends on Domain and its own ports; Infrastructure implements inner contracts; Presentation invokes Application. Follow [dependency rules](DEPENDENCY_RULES.md).
 
-No code is moved or directory layout changed by this documentation rule. If a future inventory identifies a cohesive capability that needs further separation, document its responsibility and layer before proposing a path; do not impose a module/layer hierarchy without evidence.
+Illustrative organization for future/shared capabilities (not an instruction to create these directories now):
 
-`Shared/DTOs/BaseDTO.php` is the common DTO base. `Shared/Infrastructure/Repositories/` contains `BaseRepository` and `BaseSearchRepository`; it may depend on Laravel/Eloquent but not modules. Specialized repositories such as `CategorySearchRepository` live in their module's `Infrastructure/Repositories/`; their DTOs and Actions use the existing Application grouping. `Shared/Helpers/helpers.php` is optional, pending legacy audit. See [naming](NAMING_CONVENTIONS.md).
+```text
+app/Shared/
+  {SharedModule}/
+    Domain/          # only if the capability has domain concepts
+    Application/     # only if it has shared use cases/ports/DTOs
+    Infrastructure/  # only if it needs technical implementations
+    Presentation/    # only if it exposes a transport adapter
+```
+
+## Existing Shared inventory
+
+The currently documented Shared classes are mapped to capability modules and their appropriate architectural layers below. These are **logical classifications**, not file moves or claims that the target directories already exist.
+
+| Existing class | Current path (unchanged) | Shared module / capability | Layer | Responsibility |
+|---|---|---|---|---|
+| `BaseDTO` | `app/Shared/DTOs/BaseDTO.php` | `DataTransfer` | Application | Common, framework-independent DTO construction and shallow serialization |
+| `BaseRepository` | `app/Shared/Infrastructure/Repositories/BaseRepository.php` | `Persistence` | Infrastructure | Reusable Eloquent persistence mechanics |
+| `BaseSearchRepository` | `app/Shared/Infrastructure/Repositories/BaseSearchRepository.php` | `Persistence` | Infrastructure | Reusable registered search/filter/sort/pagination mechanics |
+
+The existing physical paths remain unchanged in this documentation-only task. The table records the module/layer ownership that should guide future work; it does not authorize moving or creating files. If a later approved implementation task reorganizes these existing classes, it must do so explicitly and update namespaces, bindings, references and tests in that separate scope.
+
+Keep module-specific DTOs, repositories, business rules, models and workflows inside their owning business module; do not promote them to Shared merely because multiple modules consume them. Shared infrastructure may use Laravel/Eloquent for reusable mechanics but must not depend on a business module. Shared DTOs and pure helpers remain framework-independent. The optional `Shared/Helpers/helpers.php` remains pending legacy audit; do not assume it is an existing confirmed runtime helper or assign it to a shared module before that audit.
 
 MCP is a centralized presentation adapter, not a business module. Group tools by functional context; consume public module Actions and DTOs. No financial Models or Repositories under Mcp. HTTP, MCP and Job adapters all call the same Application Action; transport-specific adapters and validation stay in Presentation.
