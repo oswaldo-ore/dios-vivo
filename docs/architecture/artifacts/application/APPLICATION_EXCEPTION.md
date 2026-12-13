@@ -17,7 +17,7 @@ application. `app/Modules/{Module}/Application/Exceptions/`
 ## Naming Convention
 
 - **File / class:** `{Failure}Exception.php` / `{Failure}Exception` (for example, `ExpenseNotFoundException`).
-- **Namespace:** `App\\Modules\\{Module}\\Application\\Exceptions`.
+- **Namespace:** `App\Modules\{Module}\Application\Exceptions`.
 - **Rule:** Name the use-case/application failure, not an HTTP status or transport response.
 
 ## Rules
