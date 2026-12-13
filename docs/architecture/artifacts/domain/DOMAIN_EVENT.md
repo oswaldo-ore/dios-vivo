@@ -17,7 +17,7 @@ domain. `app/Modules/{Module}/Domain/Events/`
 ## Naming Convention
 
 - **File / class:** `{PastTenseDomainFact}.php` / `{PastTenseDomainFact}` (for example, `ExpenseCreated.php` / `ExpenseCreated`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Events`.
+- **Namespace:** `App\Modules\{Module}\Domain\Events`.
 - **Properties:** Name event data in camelCase; use immutable typed data.
 
 ## Rules
