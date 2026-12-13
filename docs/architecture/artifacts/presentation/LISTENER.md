@@ -8,9 +8,16 @@
 - **Allowed:** One event-handling responsibility and delegation to approved follow-up use case.
 - **Forbidden:** Business orchestration duplication or unguarded duplicate side effects.
 - **Special:** Handle after-commit delivery where needed.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Listeners/`
+
+## Naming Convention
+
+- **File / class:** `{EventOrResponsibility}Listener.php` / matching class (for example, `ExpenseCreatedListener`).
+- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Listeners`.
+- **Handler:** Preserve Laravel's `handle()` method name; event parameters and collaborators use camelCase.
 
 ## Rules
 - One event-handling responsibility; delegate business work.
