@@ -16,7 +16,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Queue/`
 ## Naming Convention
 
 - **File / class:** `{FrameworkOrTechnology}{Capability}Dispatcher.php` / matching class (for example, `LaravelExpenseDispatcher`).
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Queue`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Queue`.
 - **Method:** Implement the Application dispatch port's `dispatch()` method; parameters and properties use camelCase.
 
 ## Rules
