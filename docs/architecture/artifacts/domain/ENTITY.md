@@ -9,9 +9,16 @@
 - **Allowed:** Enforce invariants and identity-related behavior.
 - **Forbidden:** Eloquent, persistence, Laravel, Application, Infrastructure or transport dependencies.
 - **Testing:** Verify identity and invariants.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Entities/`
+
+## Naming Convention
+
+- **File / class:** `{Entity}.php` / `{Entity}` (for example, `Expense.php` / `Expense`).
+- **Namespace:** `App\\Modules\\{Module}\\Domain\\Entities`.
+- **Identity and properties:** Use domain-language names and camelCase properties; do not append `Model` to a Domain entity.
 
 ## Rules
 - Represent identity and domain invariants.
