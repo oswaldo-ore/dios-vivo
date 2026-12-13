@@ -66,3 +66,6 @@ The accepted D04 results above are the retained historical evidence summary; the
 - Kept `books.user_id` non-nullable. MCP writes must explicitly use the enabled existing Laravel user's ID resolved from canonical `externalSubject`; no null/fake/default/technical-token-owner attribution.
 - Replaced the previous ordering that postponed actor verification and write Tools until after user-auth implementation. No user linking, challenge, code or 24-hour session implementation is in the Dios Vivo plan.
 - No runtime code or migration was changed/run. No Gateway repository was modified. Existing test evidence remains historical and was not rerun.
+
+
+- Renamed the consolidated identity and MCP compatibility phase files so their filenames match their actual Dios Vivo scope; updated the roadmap links. Original WhatsApp login/code/session tasks are explicitly external Gateway responsibilities, not Dios Vivo implementation tasks.
