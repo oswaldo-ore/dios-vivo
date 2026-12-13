@@ -1,5 +1,15 @@
 # AGGREGATE
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Aggregates/`.
+- **Purpose:** Define a consistency boundary whose root protects aggregate invariants.
+- **Input / output:** Domain operations / valid aggregate state.
+- **Dependencies:** Domain entities and value objects only.
+- **Allowed:** Enforce invariants at the aggregate root.
+- **Forbidden:** Persistence, infrastructure, Laravel or transport concerns.
+- **Special:** Existing example is illustrative and single-currency; actual business rules require audit.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Aggregates/`
 

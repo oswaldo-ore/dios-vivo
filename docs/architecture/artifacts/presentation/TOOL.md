@@ -1,5 +1,16 @@
 # TOOL
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Mcp/Presentation/Tools/{Context}/`.
+- **Purpose:** Adapt one MCP capability to one Application use case.
+- **Input / output:** MCP schema/arguments and authenticated context / MCP response.
+- **Dependencies:** Constructor-injected single Action, DTO and SDK protocol APIs.
+- **Allowed:** Schema, transport validation, trusted actor mapping and response adaptation.
+- **Forbidden:** Queries, business rules, direct persistence, caller-supplied actor identity or operation enum.
+- **Consumers:** MCP client; same Action/DTO may be used by other transport adapters.
+- **Special:** Respect SDK lifecycle/parent-constructor exceptions; Gateway actor assertion is verified by middleware before Tool dispatch.
+
 ## Layer and location
 presentation. `app/Mcp/Presentation/Tools/{Context}/`
 

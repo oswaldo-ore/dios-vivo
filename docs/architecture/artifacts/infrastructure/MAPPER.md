@@ -1,5 +1,14 @@
 # MAPPER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Mappers/`.
+- **Purpose:** Translate persistence representations to/from domain representations.
+- **Input / output:** Existing persistence/domain object / mapped counterpart.
+- **Dependencies:** Infrastructure Models and Domain types.
+- **Allowed:** Explicit field/value mapping and validation failures for invalid persisted data.
+- **Forbidden:** Database queries, silent data loss, business orchestration or transport logic.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Mappers/`
 

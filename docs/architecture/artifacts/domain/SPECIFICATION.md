@@ -1,5 +1,15 @@
 # SPECIFICATION
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Specifications/`.
+- **Purpose:** Encapsulate a reusable business predicate when reuse justifies it.
+- **Input / output:** Domain value/entity / satisfaction result.
+- **Dependencies:** Domain concepts only.
+- **Allowed:** Deterministic business predicate evaluation.
+- **Forbidden:** Database queries, persistence, framework or transport dependencies.
+- **Special:** Do not introduce a Specification for a one-off predicate without a reuse need.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Specifications/`
 

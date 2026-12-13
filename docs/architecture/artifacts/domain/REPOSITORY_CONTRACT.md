@@ -1,5 +1,16 @@
 # REPOSITORY CONTRACT
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Contracts/`.
+- **Purpose:** Define persistence needs as framework-independent ports.
+- **Input / output:** Domain entities and typed criteria/results.
+- **Dependencies:** Domain types and framework-free PHP only.
+- **Allowed:** Cohesive aggregate/resource persistence contracts and specialized search ports where appropriate.
+- **Forbidden:** Eloquent, Application DTOs, Laravel, SQL/query-builder APIs or transport pagination types.
+- **Implementation:** Infrastructure implements and composition roots bind the contracts.
+- **Special:** A search port specific to an Application use case may instead live in `Application/Contracts/`.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Contracts/`
 

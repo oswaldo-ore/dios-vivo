@@ -1,5 +1,14 @@
 # CONSOLE COMMAND
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Console/Commands/`.
+- **Purpose:** Adapt CLI input to one Application use case or Workflow.
+- **Input / output:** Parsed CLI arguments/options / exit code and console output.
+- **Dependencies:** Constructor-injected Action or Workflow; preserve required parent constructor.
+- **Allowed:** Parse input, resolve/validate trusted actor and delegate.
+- **Forbidden:** Business orchestration or direct persistence.
+
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Console/Commands/`
 

@@ -1,5 +1,15 @@
 # REQUEST
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Http/Requests/`.
+- **Purpose:** Validate and normalize transport input before DTO construction.
+- **Input / output:** HTTP request data / validated, normalized data.
+- **Dependencies:** Laravel FormRequest and Application DTO validation contract.
+- **Allowed:** Authentication checks, strict-field/transport policy, rules/messages delegation and explicit normalization.
+- **Forbidden:** Business authorization, Action execution, arbitrary actor identity from body/query or unvalidated DTO construction.
+- **Special:** Data-bearing FormRequests delegate rules/messages to DTO; empty-input Requests need no synthetic DTO.
+
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Http/Requests/`
 

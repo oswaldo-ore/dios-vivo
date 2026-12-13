@@ -1,5 +1,14 @@
 # PROVIDER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Providers/`.
+- **Purpose:** Register module dependencies and interface bindings in Laravel's container.
+- **Dependencies:** Laravel ServiceProvider and concrete/contract types.
+- **Allowed:** Explicit container bindings and supported provider registration.
+- **Forbidden:** Business execution or runtime use-case behavior.
+- **Testing:** Verify required bindings resolve.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Providers/`
 

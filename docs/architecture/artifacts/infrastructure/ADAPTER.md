@@ -1,5 +1,14 @@
 # ADAPTER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Adapters/`.
+- **Purpose:** Implement Application technical ports using framework or external systems.
+- **Dependencies:** Application port contracts and relevant infrastructure/framework APIs.
+- **Injection:** Constructor injection; bind implementation in composition root.
+- **Allowed:** Translate technical operations and errors at the infrastructure boundary.
+- **Forbidden:** Business use-case orchestration, transport response shaping or leaking credentials/secrets.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Adapters/`
 

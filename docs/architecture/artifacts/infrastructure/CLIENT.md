@@ -1,5 +1,14 @@
 # CLIENT
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Clients/`.
+- **Purpose:** Encapsulate outbound communication with an external service.
+- **Dependencies:** Injected HTTP/client SDK and trusted configuration.
+- **Allowed:** Validated requests/responses, bounded timeouts and safe technical error handling.
+- **Forbidden:** Untrusted endpoints, credential exposure or blind retries of non-idempotent requests.
+- **Consumers:** Infrastructure adapters/providers or other approved infrastructure collaborators.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Clients/`
 

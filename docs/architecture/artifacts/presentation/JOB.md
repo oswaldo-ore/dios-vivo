@@ -1,5 +1,15 @@
 # JOB
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Jobs/`.
+- **Purpose:** Adapt queued delivery to an Application Action or Workflow.
+- **Input:** Serializable payload only.
+- **Dependencies:** Laravel resolves services in `handle()`; constructor must not serialize services/repositories.
+- **Allowed:** One responsibility, delegate to Action, retry/delivery mechanics and trusted execution-context resolution.
+- **Forbidden:** Business use-case implementation, serialized service objects or arbitrary actor ID as authority.
+- **Special:** Reauthorize trusted actor at execution; define retry and persistent idempotency before writes.
+
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Jobs/`
 

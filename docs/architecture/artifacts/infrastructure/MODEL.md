@@ -1,5 +1,15 @@
 # MODEL
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Models/`.
+- **Purpose:** Map the audited persistence schema through Eloquent.
+- **Responsibilities:** Table, attributes, casts, relationships and reusable persistence scopes.
+- **Dependencies:** Laravel/Eloquent and persistence schema.
+- **Consumers:** Infrastructure Repositories query Models.
+- **Forbidden:** Controller/Action direct access, complex business workflows or Application orchestration.
+- **Special:** Reuse existing models/scopes; historical column names remain infrastructure details.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Models/`
 

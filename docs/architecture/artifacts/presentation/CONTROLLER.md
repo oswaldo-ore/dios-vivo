@@ -1,5 +1,16 @@
 # CONTROLLER
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Http/Controllers/`.
+- **Purpose:** Adapt an HTTP endpoint to an Application use case.
+- **Input:** Route/method data and a separate FormRequest.
+- **Output:** HTTP response, normally through a Resource.
+- **Dependencies:** Constructor-injected Actions; Request/route parameters are method data.
+- **Required:** Exactly one Action per endpoint method; separate Request and Resource; map validated data to DTO.
+- **Forbidden:** Queries, persistence, transactions, business rules or multiple Actions in one endpoint method.
+- **Special:** A resource Controller may expose multiple related endpoint methods.
+
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Http/Controllers/`
 

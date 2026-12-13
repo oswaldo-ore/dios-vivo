@@ -1,5 +1,14 @@
 # DOMAIN SERVICE
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Services/`.
+- **Purpose:** Express a pure business capability that does not naturally belong to one entity.
+- **Dependencies:** Domain concepts only.
+- **Allowed:** Narrow domain calculations/rules spanning multiple concepts.
+- **Forbidden:** Application, Infrastructure, Laravel, persistence, transport, repository calls, authorization orchestration or transaction handling.
+- **Decision:** Prefer an Entity when the behavior naturally belongs there; do not move use-case sequencing into Domain.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Services/`
 

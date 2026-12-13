@@ -1,5 +1,15 @@
 # APPLICATION SERVICE
 
+## Quick Contract
+
+- **Layer / location:** Application / `app/Modules/{Module}/Application/{Context}/Services/` or module-level `Application/Services/` when shared across contexts.
+- **Purpose:** Implement one narrow, justified application capability distinct from a use case.
+- **Dependencies:** Domain concepts and framework-free Application ports.
+- **Allowed:** Reusable capability composed by use cases; focused calculation or coordination helper.
+- **Forbidden:** Eloquent, DB, transport, direct persistence, or owning/forwarding an entire use-case flow.
+- **Ownership:** Action retains use-case sequence, decisions, transaction boundary and result.
+- **Special:** Prefer focused private Action methods; reusability or line-count reduction alone does not justify extraction.
+
 ## Layer and location
 application. Use `app/Modules/{Module}/Application/{Context}/Services/` for a service scoped to an existing application context, or `app/Modules/{Module}/Application/Services/` for a module-level service shared across contexts.
 

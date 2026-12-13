@@ -1,5 +1,14 @@
 # CACHE ADAPTER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Cache/`.
+- **Purpose:** Implement caching mechanics for a capability or Application port.
+- **Dependencies:** Injected cache API and framework-free port where applicable.
+- **Allowed:** Explicit TTL, key scope and invalidation policy.
+- **Forbidden:** Blindly caching authorization decisions or placing business rules in cache mechanics.
+- **Special:** Implement an Application port when consumed by an Action.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Cache/`
 

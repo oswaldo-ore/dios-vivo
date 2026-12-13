@@ -1,5 +1,15 @@
 # ENTITY
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Entities/`.
+- **Purpose:** Represent an object with domain identity and invariants.
+- **Input / output:** Domain values / valid entity state and behavior.
+- **Dependencies:** Domain entities and value objects only.
+- **Allowed:** Enforce invariants and identity-related behavior.
+- **Forbidden:** Eloquent, persistence, Laravel, Application, Infrastructure or transport dependencies.
+- **Testing:** Verify identity and invariants.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Entities/`
 

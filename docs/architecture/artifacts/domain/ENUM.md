@@ -1,5 +1,14 @@
 # ENUM
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Enums/`.
+- **Purpose:** Represent a stable finite set of domain values.
+- **Input / output:** Backed scalar value / typed enum case.
+- **Allowed:** Backed enums for stable domain values.
+- **Forbidden:** Transport or persistence behavior in the enum.
+- **Special:** Preserve existing persisted values and serialization compatibility.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Enums/`
 

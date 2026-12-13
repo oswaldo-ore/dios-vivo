@@ -1,5 +1,14 @@
 # GLOBAL HELPER
 
+## Quick Contract
+
+- **Layer / location:** Optional Shared helper / `app/Shared/Helpers/helpers.php`.
+- **Purpose:** Host pure, generic functions only when existing PHP/Laravel utilities are insufficient.
+- **Dependencies:** Framework-free PHP.
+- **Allowed:** Deterministic, side-effect-free generic transformations with project-prefixed global names.
+- **Forbidden:** Database, Models, authorization, business logic, service locator or side effects.
+- **Special:** Optional and pending legacy audit; do not create/load during D00 or modify Composer without authorization.
+
 ## Location
 Optional `app/Shared/Helpers/helpers.php`; register in Composer autoload.files only if needed after audit.
 

@@ -1,5 +1,14 @@
 # DOMAIN EXCEPTION
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/Exceptions/`.
+- **Purpose:** Represent a violated domain invariant.
+- **Input / output:** Invalid domain condition / domain exception.
+- **Dependencies:** Framework-free PHP and Domain types.
+- **Forbidden:** HTTP status, MCP response, transport or infrastructure details.
+- **Consumers:** Application and Presentation boundaries handle/map the exception without changing its domain meaning.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Exceptions/`
 

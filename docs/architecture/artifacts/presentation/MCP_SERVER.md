@@ -1,5 +1,14 @@
 # MCP SERVER
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Mcp/Presentation/Servers/McpServer.php`.
+- **Purpose:** Expose the single Dios Vivo MCP server and register approved Tools.
+- **Dependencies:** Laravel MCP SDK base class and explicitly registered Presentation Tools.
+- **Allowed:** Server metadata, instructions and Tool registration through supported Laravel MCP routing.
+- **Forbidden:** Business rules, persistence, authorization decisions or custom protocol implementation.
+- **Special:** Keep the agreed custom namespace/path; do not create duplicate Server classes or treat the generator default as a second server.
+
 ## Layer and location
 Presentation. `app/Mcp/Presentation/Servers/McpServer.php`.
 

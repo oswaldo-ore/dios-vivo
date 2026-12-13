@@ -1,5 +1,14 @@
 # QUEUE DISPATCHER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Queue/`.
+- **Purpose:** Implement an Application dispatch port using the framework queue.
+- **Dependencies:** Application dispatcher contract, serializable payloads and Presentation Jobs.
+- **Allowed:** Technical dispatch and after-commit behavior where required.
+- **Forbidden:** Business orchestration or use-case decisions.
+- **Testing:** Verify dispatch and rollback behavior.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Queue/`
 

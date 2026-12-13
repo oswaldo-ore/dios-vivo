@@ -1,5 +1,15 @@
 # REPOSITORY
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Repositories/`.
+- **Purpose:** Implement persistence contracts and own query/write mechanics.
+- **Dependencies:** Eloquent Models, Laravel persistence APIs, Domain repository contracts and framework-free Application ports.
+- **Allowed:** SQL/query composition, writes, technical locks, connection/transaction mechanics and registered search filters/sorts.
+- **Forbidden:** Use-case ordering, business authorization decisions, transport concerns, unsafe dynamic SQL/columns/method dispatch.
+- **Consumers:** Application Actions call repository contracts; specialized search repositories extend Shared `BaseSearchRepository`.
+- **Special:** Preserve same-connection transaction, Finance ledger/idempotency, stable sorting, pagination and result-cap rules in the full specification.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Repositories/`
 

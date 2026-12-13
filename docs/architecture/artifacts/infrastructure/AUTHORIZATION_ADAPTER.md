@@ -1,5 +1,14 @@
 # AUTHORIZATION ADAPTER
 
+## Quick Contract
+
+- **Layer / location:** Infrastructure / `app/Modules/{Module}/Infrastructure/Authorization/`.
+- **Purpose:** Adapt trusted actor context to the existing business authorization mechanism.
+- **Dependencies:** Injected authorization framework/API and Application authorization port.
+- **Allowed:** Verify existing permissions and ownership for a trusted actor.
+- **Forbidden:** Parse Gateway assertions, validate HMACs, trust raw external subjects, or bypass existing business policy.
+- **Special:** Gateway authentication/context resolution occurs in MCP Presentation middleware; keep technical principal distinct from resolved human actor.
+
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Authorization/`
 

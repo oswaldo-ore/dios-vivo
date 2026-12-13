@@ -1,5 +1,14 @@
 # MIDDLEWARE
 
+## Quick Contract
+
+- **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Http/Middleware/`.
+- **Purpose:** Apply cross-cutting HTTP transport concerns around request handling.
+- **Input / output:** HTTP request / pass-through response or transport rejection.
+- **Dependencies:** Framework middleware contract and constructor-injected services where needed.
+- **Allowed:** Authentication/transport checks not adequately covered by built-in middleware.
+- **Forbidden:** Business use-case orchestration, persistence workflows or domain rules.
+
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Http/Middleware/`
 

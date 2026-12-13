@@ -1,5 +1,16 @@
 # DTO
 
+## Quick Contract
+
+- **Layer / location:** Application / `app/Modules/{Module}/Application/{Context}/DTOs/`.
+- **Purpose:** Carry typed, transport-independent data into or out of a use case.
+- **Input / output:** Explicitly validated and normalized values / immutable typed data.
+- **Dependencies:** Framework-free Domain/Application values and `Shared/DTOs/BaseDTO.php`.
+- **Required shape:** One DTO per feature/use case; readonly typed fields; snake_case properties.
+- **Allowed:** Explicit mapping and narrowly defined data normalization.
+- **Forbidden:** Request, Model, Eloquent, transport dependencies, business authorization, raw-request mass assignment or implicit coercion.
+- **Special:** Trusted Finance actor and search DTO rules are defined in the full specification; do not accept caller-controlled actor identity.
+
 ## Layer and location
 application. `app/Modules/{Module}/Application/{Context}/DTOs/`
 

@@ -1,5 +1,17 @@
 # ACTION
 
+## Quick Contract
+
+- **Layer / location:** Application / `app/Modules/{Module}/Application/{Context}/Actions/`.
+- **Purpose:** Execute one complete application use case.
+- **Input / output:** Feature DTO / use-case result.
+- **Dependencies:** Constructor-injected Domain repository contracts and framework-free Application ports.
+- **Required method:** One public `execute()`.
+- **Allowed:** Use-case decisions, ordering, authorization invocation, transaction boundary, focused private methods, persistence through ports.
+- **Forbidden:** Model, Eloquent, DB facade, raw SQL, transport types, generic CRUD wrappers, or moving the complete use case into a Service.
+- **Consumers:** Presentation adapters (HTTP, MCP, Jobs) invoke the same Action through channel-neutral DTOs.
+- **Special:** Finance write Actions select their own operation and preserve shared-ledger, trusted-actor, idempotency and same-connection rules; see full specification and dependency standards.
+
 ## Layer and location
 application. `app/Modules/{Module}/Application/{Context}/Actions/`
 

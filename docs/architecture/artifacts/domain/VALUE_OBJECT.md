@@ -1,5 +1,15 @@
 # VALUE OBJECT
 
+## Quick Contract
+
+- **Layer / location:** Domain / `app/Modules/{Module}/Domain/ValueObjects/`.
+- **Purpose:** Represent an immutable value with validated domain invariants.
+- **Input / output:** Typed value data / immutable valid value.
+- **Dependencies:** Domain concepts and framework-free PHP.
+- **Allowed:** Constructor validation and value semantics.
+- **Forbidden:** Identity-based mutable state, Eloquent, persistence, Laravel or transport dependencies.
+- **Special:** Never use floating point for monetary persistence; the existing example is expense-specific.
+
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/ValueObjects/`
 
