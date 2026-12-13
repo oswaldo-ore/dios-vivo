@@ -17,7 +17,7 @@ domain. `app/Modules/{Module}/Domain/Aggregates/`
 ## Naming Convention
 
 - **File / class:** `{AggregateRoot}.php` / `{AggregateRoot}` (for example, `Account.php` / `Account`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Aggregates`.
+- **Namespace:** `App\Modules\{Module}\Domain\Aggregates`.
 - **Methods:** Name domain operations in camelCase; name the class for the aggregate root, not its table.
 
 ## Rules
