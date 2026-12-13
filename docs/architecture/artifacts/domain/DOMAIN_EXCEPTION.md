@@ -8,9 +8,16 @@
 - **Dependencies:** Framework-free PHP and Domain types.
 - **Forbidden:** HTTP status, MCP response, transport or infrastructure details.
 - **Consumers:** Application and Presentation boundaries handle/map the exception without changing its domain meaning.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Exceptions/`
+
+## Naming Convention
+
+- **File / class:** `{InvariantFailure}Exception.php` / `{InvariantFailure}Exception` (for example, `InsufficientBalanceException`).
+- **Namespace:** `App\\Modules\\{Module}\\Domain\\Exceptions`.
+- **Rule:** Name the violated domain condition; do not encode HTTP/MCP status or transport in the name.
 
 ## Rules
 - Represent violated domain invariant.
