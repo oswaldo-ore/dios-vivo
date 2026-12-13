@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Authorization/`
 
 - **File / class:** `{Technology}{Resource}Authorizer.php` / matching class (for example, `LaravelExpenseAuthorizer`).
 - **Namespace:** `App\Modules\{Module}\Infrastructure\Authorization`.
-- **Methods:** Use the authorization operation names defined by the Application port (for example, `authorizeCreation()`); parameters and properties use camelCase.
+- **Methods:** Use the authorization operation names defined by the Application port (for example, `authorizeCreation()`); parameters and properties follow the general naming standard.
 
 ## Rules
 - Reuse existing business permissions; policy must verify trusted actor and ownership.
