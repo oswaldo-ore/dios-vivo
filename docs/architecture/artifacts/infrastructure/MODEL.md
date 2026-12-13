@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Models/`
 ## Naming Convention
 
 - **File / class:** `{Resource}Model.php` / `{Resource}Model` (for example, `ExpenseModel`).
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Models`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Models`.
 - **Persistence attributes:** Match audited database column names (normally snake_case); framework property names such as `$table`, `$fillable` and `$casts` remain exact Laravel names.
 - **Rule:** Keep `Model` suffix confined to persistence models; Domain entities do not use it.
 
