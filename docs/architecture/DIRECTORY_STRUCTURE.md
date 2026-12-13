@@ -17,10 +17,10 @@ app/
       Console/Commands/
   Shared/
     {SharedModule}/
-      Domain/{Entities,ValueObjects,Contracts,Services,Events,Exceptions,Enums}/
-      Application/{Actions,DTOs,Contracts,Services,Workflows,Exceptions}/
-      Infrastructure/{Models,Repositories,Mappers,Adapters,Clients,Providers,Cache,Queue,Authorization}/
-      Presentation/{Http/{Controllers,Requests,Resources,Middleware,Rules},Jobs,Listeners,Console/Commands}/
+      Domain/{...}/          # optional; only when domain concepts exist
+      Application/{...}/     # optional; only when shared use cases/ports/DTOs exist
+      Infrastructure/{...}/ # optional; only when technical implementations exist
+      Presentation/{...}/   # optional; only when a transport adapter is required
 tests/{Unit,Feature,Integration,Architecture}/
 ```
 Example: app/Modules/Finance/Application/Expenses/Actions/CreateExpenseAction.php. Context is a functional grouping, not necessarily a separate bounded context. One Action, Request and DTO per feature; resource Controller may expose multiple methods, each invoking one Action. Shared contracts may be extended only when semantically substitutable. Create only used directories. Keep existing routes, migrations, seeders and factories in conventional Laravel locations.
