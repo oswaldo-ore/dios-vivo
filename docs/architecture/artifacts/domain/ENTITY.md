@@ -17,7 +17,7 @@ domain. `app/Modules/{Module}/Domain/Entities/`
 ## Naming Convention
 
 - **File / class:** `{Entity}.php` / `{Entity}` (for example, `Expense.php` / `Expense`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Entities`.
+- **Namespace:** `App\Modules\{Module}\Domain\Entities`.
 - **Identity and properties:** Use domain-language names and camelCase properties; do not append `Model` to a Domain entity.
 
 ## Rules
