@@ -8,9 +8,16 @@
 - **Allowed:** Validated requests/responses, bounded timeouts and safe technical error handling.
 - **Forbidden:** Untrusted endpoints, credential exposure or blind retries of non-idempotent requests.
 - **Consumers:** Infrastructure adapters/providers or other approved infrastructure collaborators.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 infrastructure. `app/Modules/{Module}/Infrastructure/Clients/`
+
+## Naming Convention
+
+- **File / class:** `{ExternalServiceOrCapability}Client.php` / matching class (for example, `ExchangeRateClient`).
+- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Clients`.
+- **Methods and properties:** camelCase; methods describe remote operations, not business use cases.
 
 ## Rules
 - Use trusted configured endpoints, timeouts and validated responses.
