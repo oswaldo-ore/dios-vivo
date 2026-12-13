@@ -18,7 +18,7 @@ application. Use `app/Modules/{Module}/Application/{Context}/Services/` for a se
 
 - **File / class:** `{Capability}Service.php` / `{Capability}Service` (for example, `ExpenseSummaryService`).
 - **Namespace:** `App\Modules\{Module}\Application\{Context}\Services` or module-level `...\Application\Services` when shared across contexts.
-- **Methods:** camelCase and capability-oriented; use `execute()` only if that is the service's established operation, not as a second Action entry point.
+- **Methods:** Name methods for the capability; use `execute()` only if that is the service's established operation, not as a second Action entry point. Follow the general naming standard.
 
 ## Rules
 - Use only for a narrow, justified application capability shared by or composed within use cases. Reusability or reducing a method's line count alone does not justify extraction.
