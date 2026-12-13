@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Cache/`
 
 - **File / class:** `{Capability}Cache.php` / `{Capability}Cache` (for example, `ExchangeRateCache`).
 - **Namespace:** `App\Modules\{Module}\Infrastructure\Cache`.
-- **Methods and properties:** camelCase; name cache operations for the capability, not for a caller or transport.
+- **Methods and properties:** Name cache operations for the capability, not for a caller or transport; follow the general naming standard.
 
 ## Rules
 - Implement an application port when consumed by an Action.
