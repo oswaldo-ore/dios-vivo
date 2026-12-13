@@ -18,11 +18,11 @@ Close the cross-repository contracts before implementation. This document define
 **Direction:** Dios Vivo → Gateway.  
 **Issuer:** Gateway CLI.  
 **Format:** High-entropy opaque Bearer token.  
-**Persistence:** Store a cryptographic hash in PostgreSQL and a secret reference/private secret material according to the approved secret-store policy. Never store the raw token in PostgreSQL. Display the token once for transfer to Dios Vivo.
+**Persistence — decision closed:** Store only a cryptographic hash in PostgreSQL. Do not store a raw token, encrypted token copy, secret file or secret reference in Gateway. Display the raw token exactly once for transfer to Dios Vivo; discard it after successful one-time output. Gateway verifies later requests by hashing the presented token and resolving the credential record.
 
-One project has one active integration token shared by all project REST APIs. No per-feature tokens, scopes or separate token maps. Rotation revokes the previous credential; credential records retain revocation history.
+One project has one active integration token shared by all project REST APIs. No per-feature tokens, scopes or separate token maps. Rotation revokes the previous credential; credential records retain revocation history. If the token is lost, issue a replacement and configure it in Dios Vivo; the old token is revoked according to the approved rotation procedure.
 
-**Open operational detail:** Decide whether Gateway truly needs to retain the raw token file after one-time delivery. Hash verification does not require retaining it; if retained, document recovery purpose, permissions, encryption and deletion/rotation policy.
+**Operational behavior to verify:** CLI output failure, database failure and partial provisioning must fail safely without persisting the raw token or leaving an ACTIVE Project with incomplete credential/MCP state.
 
 ## CONTRACT-02 — Project principal and isolation
 
@@ -61,7 +61,7 @@ Gateway attaches a short-lived signed assertion to each user tools/call. It must
 
 Dios Vivo verifies original signed bytes, canonical audience, expected project/connection, tool/scope, expiry, arguments hash and UUID jti; it atomically claims jti and resolves externalSubject to an enabled Laravel user. A retry uses a new assertion/jti and the same business idempotency key/payload.
 
-The HMAC key is independent of the project REST token and Sanctum PAT. Audience may be derived from the canonical MCP endpoint only after equality tests; connectionId must be provisioned because it is Gateway's McpConnection ID; key material must be shared securely and stored encrypted/privately on both sides.
+The HMAC key is independent of the project REST token and Sanctum PAT. Persist the HMAC actor-verification configuration in association with the existing GatewayIntegration principal. Keep the HMAC key encrypted and logically/cryptographically separate from the Sanctum PAT; do not reuse Sanctum token storage or project REST credential storage for the HMAC key. Audience may be derived from the canonical MCP endpoint only after equality tests; connectionId must be provisioned because it is Gateway's McpConnection ID; key material must be shared securely and stored encrypted/privately on both sides. The exact persistence representation (fields on the principal versus a related configuration record), provisioning protocol and key-version rotation workflow remain pending schema/consumer audit and approval.
 
 ## CONTRACT-07 — Revocation and rotation
 
@@ -75,7 +75,7 @@ The HMAC key is independent of the project REST token and Sanctum PAT. Audience 
 ## CONTRACT-08 — Errors and security
 
 - Missing/invalid/revoked project token: 401.
-- Valid token but inactive project: 403 or agreed non-disclosing 404; use one consistent policy.
+- Valid token but inactive project: 403. The credential has been authenticated, but its Project is not permitted to operate while inactive.
 - Cross-project resource ID: non-disclosing 404.
 - Global-only route called with project token: 403.
 - Do not log Authorization headers, raw tokens, HMAC assertions, HMAC key, PAT, QR or raw request bodies.
@@ -103,7 +103,8 @@ Contract closure only. Do not begin implementation while any item remains unchec
 
 ## Blockers
 
-- Confirm whether project token raw secret is retained after one-time delivery.
-- Confirm the complete project REST route inventory and whether /api/v1/messages/send moves to a project-token path family.
-- Confirm persistent Dios Vivo storage for HMAC audience, connection ID and encrypted assertion key.
+- Verify CLI output, database-failure and partial-provisioning behavior under the hash-only/no-secret-file decision.
+- Complete the source-backed inventory of all Gateway controllers/endpoints, classify project-scoped versus global routes, and decide whether /api/v1/messages/send remains at its current path with project-token auth or moves to a keyless route family.
+- Confirm the exact GatewayIntegration-associated HMAC configuration persistence shape, secure key handoff and key-version rotation.
+
 - Confirm HMAC key provisioning and rotation.
