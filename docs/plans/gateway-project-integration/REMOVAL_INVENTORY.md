@@ -1,74 +1,76 @@
 # Cross-repository removal and modification inventory
 
 **Parent:** [Project integration master plan](README.md)  
-**Purpose:** Single working register of files/components that may become obsolete, need adaptation, or must be retained. This inventory is shared by Gateway and Dios Vivo; the owning subplan remains responsible for implementing each approved change.
+**Purpose:** Shared register for adapting or retiring only responsibilities made obsolete by the approved project REST token contract. This is not blanket authorization to delete files or shared infrastructure.
 
-## How to use this inventory
+## Required checks before removal
 
-This is a **candidate inventory, not authorization to delete**. A name or apparent relationship to the old authentication flow is not sufficient evidence for removal.
+For each candidate:
+1. Search repository-wide for direct and indirect consumers, including DI, module registration, jobs, events, CLI, config, tests, deployment files and documentation.
+2. Trace whether the component is shared by another active feature.
+3. List affected tests and prove the replacement behavior.
+4. Preserve shared security controls and unrelated functionality.
+5. Record the search/evidence in the owning subplan before removal.
 
-For every row marked **Verify other flows**, the implementer must:
-1. Search the complete repository for direct and indirect consumers (code, dependency injection, module registration, CLI, jobs, events, tests, config and documentation).
-2. Trace the dependencies of the candidate and determine whether they are shared with another feature or integration.
-3. Identify all affected tests and whether they assert behavior that remains required.
-4. Confirm the replacement is implemented and verified before removal.
-5. Record the evidence (consumer search, affected tests, replacement and verification result) in the owning task/PR.
-6. If another flow still uses the component, retain it and narrow the change to the obsolete responsibility only.
-
-**Do not** remove shared infrastructure, global administration, historical migrations, or unrelated YAML configuration. Schema retirement must use forward migrations; never rewrite deployed migration history.
+Never edit/delete historical migrations. Any schema retirement requires a separately approved forward migration.
 
 ## Status vocabulary
 
-- **Candidate — verify:** plausible obsolete responsibility; consumer/dependency review not yet complete.
-- **Modify — verify:** retain the component but adapt only the project-authentication responsibility.
-- **Keep:** required by a separate active flow; no removal in this plan.
-- **Create:** new component required by the target architecture.
-- **Blocked:** do not change until the stated prerequisite is satisfied.
+- **Candidate:** removal is plausible but blocked until consumer checks pass.
+- **Modify:** retain the component and adapt only the obsolete responsibility.
+- **Keep:** another active flow still requires it.
+- **Blocked:** do not change until the stated prerequisite is met.
 
 ## Gateway (NestJS / PostgreSQL)
 
-| File / component (path or current identifier) | Proposed action | Why it may change | Verify other flows before action | Required evidence / gate | Owning task |
-|---|---|---|---|---|---|
-| `EnvironmentMcpAdminTokenVerifier` and `src/modules/mcp/infrastructure/security/mcp-admin-token-verifier.ts` | Candidate — verify, then remove from project REST auth | Environment token map is replaced by persistent project credentials | **YES** — search all DI bindings, MCP admin flows, tests and any non-REST consumer | No remaining consumer; replacement project-token verifier passes tests | GW-02 / GW-05 |
-| `MCP_ADMIN_TOKENS`, `MCP_PROJECT_ADMIN_TOKEN_*`, `adminTokenNames` | Candidate — verify, then remove | Per-project environment credentials are obsolete | **YES** — search config parsing, deployment docs/scripts and test fixtures | All project REST callers use DB-backed token; global service tokens remain separate | GW-02 / GW-05 |
-| `ServiceTokenGuard`, `src/shared/infrastructure/http/api.common.ts` | Modify — verify | Must resolve project from Bearer token while retaining global service-token path | **YES** — enumerate every guarded controller and every scope; distinguish project and global endpoints | Project routes use authenticated principal; global routes still work only with global credentials | GW-02 |
-| Project-scoped controllers, route decorators, Requests/DTOs and route definitions | Modify — verify | Remove project key/id as tenant selector where token supplies Project | **YES** — inventory every channel, MCP, messaging, conversation and read/write endpoint | Full route matrix, scoped repository lookups, updated contract tests | GW-02 |
-| `ConfigurationService.synchronize()`, `src/modules/projects/infrastructure/adapters/configuration.service.ts` | Modify — verify | YAML must no longer create Project or change Project status | **YES** — trace all synchronized configuration and consumers of project YAML | YAML still loads prompts/actions/agents/infrastructure; reload cannot alter Project lifecycle | GW-05 |
-| Project YAML schemas, loader and project registry/auth fields | Candidate — verify, remove only obsolete fields | Project registration/status moves to PostgreSQL and CLI | **YES** — check prompts, agents, actions, provider config, examples, tests and deployment | Field-by-field consumer matrix; preserve all still-used YAML | GW-05 |
-| Project aggregate, repository contract and Prisma adapter | Modify / extend | Add persistent project credential association and lookup | **YES** — check all Project creation/update/list/status use cases | Credential lifecycle tests; existing Project consumers unaffected | GW-01 |
-| `prisma/schema.prisma` and new credential migration | Create / modify | Persist only credential hash, Project relation and revocation metadata; no raw-token secret reference | **YES** — check relation names, uniqueness, existing migrations and seed/test factories | Schema validation, forward migration and concurrency tests on disposable DB; prove no raw-token field/reference is introduced | GW-01 |
-| CLI entrypoint, provisioning Action and composition | Create | Replace YAML/manual env registration with explicit administrative provisioning | **YES** — check existing CLI conventions, startup/module composition and scripts | Idempotency, duplicate handling, secret/DB compensation and one-time token display tests | GW-04 |
-| Global `SERVICE_TOKEN_*` configuration and global admin guards | Keep | Global administration is separate from project integration authentication | **YES** — verify each global route remains on this path | Project token cannot access global endpoints; global credential cannot impersonate Project | GW-02 |
-| `McpConnection`, `endpoint`, `encryptedCredential`, AES-GCM, key IDs and SSRF controls | Keep / reuse | Stores Dios Vivo MCP endpoint and Sanctum PAT securely | **YES** — verify MCP client, secret decryption, SSRF pinning and key rotation consumers | MCP discovery/call tests continue passing | GW-03 / GW-04 |
-| `HmacMcpActorAssertion` and assertion key handling | Modify — verify | Add required `externalSubject` and `jti`; retain independent user-identity proof | **YES** — inspect all issuer call sites, claim types, tests, key loading and replay behavior | Signed payload accepted by Dios Vivo verifier; replay and key-version tests pass | GW-03 |
-| Project/authentication-specific YAML documentation and examples | Modify / candidate removal | Replace old registration and project-token instructions | **YES** — search all links, onboarding and operational docs | Index and links updated; unrelated YAML docs preserved | GW-05 |
+| Component | Action | Evidence / reason | Required check / gate | Owner |
+|---|---|---|---|---|
+| `EnvironmentMcpAdminTokenVerifier` and `mcp-admin-token-verifier.ts` | Candidate — remove only from project REST auth | Current route-key/environment verifier is replaced by PostgreSQL hash lookup | Search all bindings, MCP admin use and tests; keep only if another independent consumer exists | GW-02 |
+| `MCP_ADMIN_TOKENS`, `MCP_PROJECT_ADMIN_TOKEN_*`, `adminTokenNames` | Candidate | Per-project environment token map is obsolete | Search config/deployment/docs/tests; preserve global `SERVICE_TOKEN_*` | GW-02 / GW-05 |
+| `ServiceTokenGuard`, `api.common.ts` | Modify | Must resolve project principal from token while retaining global branch | Enumerate every guarded route and verify no project operation remains global-only | GW-02 |
+| Project/channel/MCP/messaging/conversation/operation/session controllers and Requests | Modify | Current routes and request payloads contain project keys/IDs or global auth | Use source-backed route inventory; verify every resource lookup scoped by principal | GW-02 |
+| `ProjectIntegrationCredential` persistence | Create | Current Prisma schema has no project REST credential persistence | Store hash, Project FK and revocation metadata only; no raw token/reference columns | GW-01 |
+| CLI initial provisioner | Create | No current initial integration CLI | Create Project, hash-only credential and minimum MCP connection data; one-time output; no recovery commands | GW-04 |
+| `ConfigurationService.synchronize()` | Modify | Current synchronizer creates Projects and changes status from YAML | Preserve prompt/action/agent/runtime behavior; YAML cannot alter Project lifecycle | GW-05 |
+| Project YAML schema/loader | Modify narrowly | Project lifecycle/auth fields become obsolete | Field-by-field consumer search; preserve still-used declarative configuration | GW-05 |
+| Global `SERVICE_TOKEN_*` and global admin routes | Keep | Global administration remains separate | Verify project token is rejected with 403; no fallback | GW-02 |
+| `McpConnection.endpoint`, `encryptedCredential`, AES-GCM, key IDs, SSRF | Keep / reuse | Existing outbound MCP connection and PAT storage | Preserve encrypted PAT, endpoint validation and destination pinning | GW-03 / GW-04 |
+| `HmacMcpActorAssertion` | Modify | Existing issuer lacks `externalSubject` and `jti` required by Dios Vivo | Reuse existing identity repository, membership check and ID generator; keep v1/60s contract | GW-03 |
+| `assertion_secret_ref` and environment secret resolution | Keep / reuse | Existing per-project reference resolves protected environment secret | No new HMAC key store/table; confirm same key is configured on Dios Vivo | GW-03 |
+| Gateway docs/examples describing REST token file/reference storage | Candidate — remove contradictory statements | REST token is hash-only | Search all current docs; keep unrelated MCP/HMAC secret handling | GW-05 / docs |
 
 ## Dios Vivo (Laravel)
 
-| File / component (path or current identifier) | Proposed action | Why it may change | Verify other flows before action | Required evidence / gate | Owning task |
-|---|---|---|---|---|---|
-| `GatewayRestAssistantClient.php` | Modify — verify | Use one project Bearer token and keyless Gateway REST routes | **YES** — search every caller, method and test; ensure it is the only relevant HTTP client | All project REST operations use same token; endpoint hardening and error mapping retained | DV-01 |
-| `GatewayAssistantConfiguration.php` | Modify — verify | Remove redundant project key/admin bearer fields | **YES** — check all construction, serialization, validation and seeding consumers | No remaining required consumer of removed fields | DV-01 / DV-04 |
-| `GatewayIntegration.php` | Modify / keep | Remove only obsolete REST credential fields; retain Sanctum tokenable principal | **YES — mandatory** — inspect polymorphic Sanctum tokens, replay FK, relationships and all model consumers | PAT issuance/validation and replay ownership tests pass before column retirement | DV-02 / DV-04 |
-| `GatewayIntegrationRepository.php` | Modify — verify | Remove old REST auth duties while preserving still-needed integration metadata | **YES** — search all repository methods and callers, including account/channel setup | No orphaned consumers; MCP technical identity and required channel metadata remain | DV-04 |
-| `GatewayIntegrationSeeder.php` | Modify — verify | Stop requiring project key/admin bearer; seed only remaining required technical principal/config | **YES** — inspect all environments, tests, setup commands and idempotency | Fresh setup and existing installation behavior verified | DV-04 |
-| `config/gateway.php`, `.env.example`, environment variables | Modify / candidate removal | Add `GATEWAY_BASE_URL` and `GATEWAY_PROJECT_TOKEN`; migrate HMAC settings only after persistence exists | **YES — mandatory** — search config reads, deployment templates, CI, scripts and tests | No stale variable references; HMAC values removed only after DV-03 secure replacement works | DV-01 / DV-03 / DV-04 |
-| `GATEWAY_PROJECT_KEY`, `GATEWAY_ADMIN_BEARER`, `admin_bearer`, `project_key` | Candidate — verify, then remove obsolete REST usage | Project is derived by Gateway from validated token | **YES** — inspect all API paths, DTOs, seeders, models, tests and any non-REST meaning | No remaining consumer; no caller-selected project authority | DV-01 / DV-04 |
-| `GATEWAY_MCP_AUDIENCE`, `GATEWAY_MCP_CONNECTION_ID`, `GATEWAY_MCP_ASSERTION_KEY` | Blocked — retain until replacement verified | HMAC identity still needs audience, connection binding and signing key | **YES — mandatory** — inspect verifier, middleware, key lifecycle and all deployments | Persistent secure config and rotation tested; only then remove env source | DV-03 / DV-04 |
-| `BindGatewayFinancialActor.php`, `VerifyGatewayActorAssertion.php`, replay model/table | Keep / modify only for HMAC configuration contract | Validates WhatsApp actor and prevents replay; distinct from REST project auth | **YES** — inspect every MCP entry point and replay consumer | Sanctum PAT remains technical identity; HMAC actor resolution/replay tests pass | DV-03 |
-| `GatewayIntegration`-associated HMAC actor configuration (exact current fields/relations to be established by audit) | Create / modify — pending schema audit | Persist audience, Gateway connection ID, encrypted HMAC key and key version in association with the existing technical principal, without mixing it with Sanctum PAT storage | **YES — mandatory** — inspect model fields, relationships, Sanctum polymorphic ownership, replay FK and all consumers before choosing principal fields versus related record | Approved persistence shape, encrypted key lifecycle, secure handoff and rotation tests; no HMAC secret in REST token config or PAT field | DV-03 |
-| `GatewayEndpoint.php` and outbound endpoint hardening | Keep | SSRF, TLS, host/IP pinning, redirects and response limits remain security controls | **YES** — inspect all Gateway outbound calls | No weakening or bypass introduced | DV-01 |
-| Historical migrations | Keep | Migration history must remain immutable | **YES** — inspect deployed schema assumptions before adding forward migration | New forward migration only, approved and tested on disposable DB | DV-04 |
+| Component | Action | Evidence / reason | Required check / gate | Owner |
+|---|---|---|---|---|
+| `GatewayRestAssistantClient.php` | Modify | Currently uses project-key route and `admin_bearer` | All project REST methods use one centralized `GATEWAY_PROJECT_TOKEN`; preserve GatewayEndpoint hardening | DV-01 |
+| `GatewayAssistantConfiguration.php` | Modify narrowly | Carries project_key/admin_bearer plus account registration data | Remove only REST-auth fields after all consumers are traced; retain account/provider state if still used | DV-01 / DV-04 |
+| `GatewayIntegration.admin_bearer` and REST `project_key` responsibilities | Candidate — remove | Obsolete old REST auth | Search model, repository, seeder, panel, tests and serializers | DV-04 |
+| `GatewayIntegration` model/table | Keep | Sanctum HasApiTokens principal and replay parent | Preserve PAT tokenable type, ID and replay FK | DV-02 / DV-04 |
+| `GatewayIntegrationRepository` | Modify narrowly | May combine old REST fields with assistant registration state | Retain all still-used provider/account creation and identity metadata | DV-04 |
+| `GatewayIntegrationSeeder` | Modify narrowly | Currently requires old project key/admin bearer | Keep non-human technical principal setup; remove only obsolete REST configuration | DV-04 |
+| `GATEWAY_PROJECT_KEY`, `GATEWAY_ADMIN_BEARER` | Candidate — remove | Old REST auth configuration is superseded | Search code/config/CI/deployment/tests/docs before removal | DV-01 / DV-04 |
+| `GATEWAY_BASE_URL`, `GATEWAY_PROJECT_TOKEN` | Keep / add | New centralized REST client configuration | Project token must not be duplicated per feature or used as MCP PAT | DV-01 |
+| `GATEWAY_MCP_ASSERTION_KEY`, `GATEWAY_MCP_AUDIENCE`, `GATEWAY_MCP_CONNECTION_ID` | Keep | Existing HMAC verifier reads these through `config/gateway.php` | Values must match Gateway's protected key, canonical endpoint and McpConnection ID; no new table | DV-03 |
+| `BindGatewayFinancialActor.php`, `VerifyGatewayActorAssertion.php`, replay repository/table | Keep | Existing HMAC verification, actor resolution and replay protection | Keep Sanctum technical identity separate from the WhatsApp user | DV-03 |
+| `GatewayEndpoint.php` | Keep | Origin/host/IP/TLS/redirect protections | No weakening or bypass | DV-01 |
+| Historical migrations | Keep | Migration history is immutable | New forward migration only if separately approved | DV-04 |
+
+## Explicitly prohibited additions in this plan
+
+- No raw or encrypted `GATEWAY_PROJECT_TOKEN` storage, secret file, secret reference, token-recovery adapter or token reprint flow.
+- No new HMAC persistence table/model/repository; existing Gateway secret-reference/environment and Dios Vivo config/environment mechanisms are reused.
+- No independent identity system, Sanctum redesign, HMAC protocol redesign, key versioning, multiple-key overlap or retirement subsystem.
+- No CLI recovery/resume/reprint commands.
+- No new cross-repository E2E framework or acceptance phase.
 
 ## Completion checklist
 
-- [ ] Every candidate row has a repository-wide consumer/dependency search.
-- [ ] Shared-flow consumers are documented; shared components are retained or narrowly adapted.
-- [ ] Tests to modify/add/remove are listed per row.
-- [ ] Replacement behavior is implemented and verified before deletion.
-- [ ] No global Gateway administration or unrelated YAML behavior is removed.
-- [ ] No historical migration is edited or deleted.
-- [ ] Owning subplan task and PR reference are updated with evidence.
-- [ ] Final PR contains no dead compatibility classes, abandoned bindings or stale config references.
-
-**Important:** the “Verify other flows” column is mandatory, not optional. A candidate remains blocked from deletion until the verification evidence is recorded.
+- [ ] All candidate consumers and other flows have been searched.
+- [ ] Project token is hash-only; no token recovery/file/reference path remains in current target docs or implementation.
+- [ ] HMAC uses existing secure configuration; no new table or key subsystem is proposed.
+- [ ] CLI is initial-only and has no recovery commands.
+- [ ] Global service-token routes and secure MCP credential storage are retained.
+- [ ] Full REST endpoint inventory is source-backed and cross-linked.
+- [ ] Historical migrations remain unchanged.
+- [ ] Owning subplan records implementation evidence before any deletion.
