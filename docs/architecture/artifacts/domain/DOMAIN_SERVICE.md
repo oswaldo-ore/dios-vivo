@@ -16,7 +16,7 @@ domain. `app/Modules/{Module}/Domain/Services/`
 ## Naming Convention
 
 - **File / class:** `{DomainCapability}Service.php` / `{DomainCapability}Service` (for example, `ExpenseLimitService`).
-- **Namespace:** `App\\Modules\\{Module}\\Domain\\Services`.
+- **Namespace:** `App\Modules\{Module}\Domain\Services`.
 - **Methods:** camelCase and express the domain operation (for example, `allows()`); prefer entity behavior when it belongs there.
 
 ## Rules
