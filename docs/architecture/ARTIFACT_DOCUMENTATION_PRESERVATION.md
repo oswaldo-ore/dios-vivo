@@ -55,11 +55,46 @@ For each artifact specification listed below, the intended change is insertion o
 
 | File | Change | Existing content |
 |---|---|---|
-| `AGENTS.md` | Added selective Quick Contract/specification lookup and conflict escalation under Context economy | Existing startup, navigation, authority, safety, orchestration and economy instructions retained |
+| `AGENTS.md` | Existing artifact lookup now reads Quick Contract and Naming Convention; new artifacts consult general naming standards and closest artifact patterns | Existing startup, navigation, authority, safety, orchestration and economy instructions retained |
 | `artifacts/README.md` | Added artifact reading policy | Existing artifact navigation links and authority caveats retained |
 | `DIRECTORY_STRUCTURE.md` | Added evidence-based Shared capability inventory and placement rules | Existing directory layout and prior guidance retained; no runtime paths moved |
 | `ARCHITECTURE.md` | Linked this matrix | Existing architecture description and links retained |
 | This matrix | Added preservation record | New documentation; no existing content replaced |
+
+
+## Naming convention incorporation
+
+The 40 artifact specifications now contain a `## Naming Convention` section in the same document, immediately after the location section where one exists. The four testing-pattern specifications have no production artifact location; their naming section explicitly records that no production class/file/namespace pattern is prescribed by the pattern and avoids inventing a mandatory suffix. Every Quick Contract points to its local Naming Convention section without duplicating its detailed rules.
+
+### Existing conventions reused
+
+The source of truth remains [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md). No general naming standard was copied into a new document or changed by this task. Artifact sections refer to it for common casing and preserve its existing rules for:
+- PascalCase PHP class/file names, camelCase PHP methods/variables/properties and UPPER_SNAKE_CASE constants.
+- snake_case DTO properties and matching constructor parameters, transport keys and database columns.
+- The `Interface` suffix for new interfaces and compatibility for established external/legacy names.
+- Resource-based repository names, `MySql{Resource}Repository` for technical-table SQL repositories, and the established search DTO/repository/request/Action patterns.
+
+### Artifact-specific conventions incorporated
+
+| Artifact group | Local conventions |
+|---|---|
+| Application | Action, technical-port interface, application exception, capability Service, feature/search DTO and Workflow names; Action `execute()`; DTO-specific snake_case fields and search naming |
+| Domain | Aggregate root, past-tense event, invariant exception, domain Service, Entity, backed Enum, repository/search contract, Specification and Value Object names; Specification `isSatisfiedBy()` |
+| Infrastructure | Technology/capability adapter and authorizer, cache, external Client, Mapper, Eloquent Model, ServiceProvider, queue Dispatcher and resource/search Repository names; repository registry method names |
+| Presentation | Console Command, resource Controller, Job, event Listener, exact `McpServer` namespace/class, behavior-named middleware, FormRequest, Resource, MCP Tool and Validation Rule names; framework/SDK lifecycle methods and transport key conventions |
+| Shared | Exact `BaseDTO` identity/API and optional `helpers.php` / `dios_vivo_{verb}_{subject}` global helper naming |
+| Testing | Explicitly documents that Mock/Fake/Fixture/TEST are test techniques or patterns, not production PHP artefacts; no unsupported class suffix or namespace is invented |
+
+### Consistency findings
+
+- General casing rules remain centralized in `NAMING_CONVENTIONS.md`; artifact sections state only the artefact-specific names, method/API names, paths, exceptions and cross-references.
+- DTO snake_case is a deliberate exception; it is not generalized to Job properties. The illustrative Job payload property was corrected from `server_owned_context_reference` to `serverOwnedContextReference` to match the general PHP property convention.
+- `McpServer` and `Laravel\\Mcp\\Server` retain their exact, distinct application/SDK identities. Repository search naming and the MySQL technical repository prefix reuse the existing standard.
+- No conflicting naming rule was found that required changing the general standard. No separate naming-conventions directory or per-artifact naming file was created.
+
+### Preservation for this naming update
+
+The new sections and Quick Contract pointers are additive. The only existing example adjustment is the Job property casing correction noted above; it changes no responsibility, API, runtime code or architecture. Existing Quick Contract content, detailed rules, exceptions, examples, references and test criteria remain in place.
 
 ## Shared module decision
 
@@ -103,4 +138,4 @@ The 40 artifact patches each contain one insertion-only hunk immediately after t
 
 The relative-link check resolved newly added relative Markdown links against the PR branch tree. The whitespace scan found no trailing whitespace on added patch lines. **The literal command `git diff --check` could not be executed** because this environment could not clone/fetch the repository (`github.com` DNS resolution failed). The patch whitespace scan is reported as a separate check and is not misrepresented as execution of that command.
 
-The PR remains open and in draft state. No merge was performed.
+The PR remains open and unmerged. No merge was performed.
