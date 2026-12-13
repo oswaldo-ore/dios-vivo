@@ -24,7 +24,7 @@ interface TransactionManagerInterface {
 }
 ```
 
-The `BusinessLedgerTransactionInterface` contract preserves legacy selection by default: it runs with the first active business row, or null when none exists. With `requireSingleton: true`, it requires exactly one eligible row and reports the defined error otherwise. The MySQL adapter implements this contract using a database transaction and row lock; those are adapter mechanics, not port semantics.
+Dios Vivo keeps a single shared `Business` row for the whole application. Repositories read or lock the first active business by ascending id; writes still require that row to exist. `BaseRepository::run()` provides a generic transaction boundary on the repository connection, so an Action can run its steps across several repositories atomically. A dedicated transaction adapter per use case is unnecessary; do not introduce one without a real requirement.
 
 ## Testing
 Verify adapter behavior.

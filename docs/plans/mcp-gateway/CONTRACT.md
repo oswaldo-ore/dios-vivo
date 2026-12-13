@@ -79,7 +79,7 @@ All five Tools are implemented and registered in Dios Vivo after the identity ad
 | Tool | Input and result | Rules |
 | --- | --- | --- |
 | `list_categories` | Optional `include_disabled=false` → `{items:[{id,name,enabled,children}]}` | Roots and one level of children in deterministic ID order; exclude soft-deleted; omit disabled roots/children unless requested; max 500 total, explicit `result_limit`. |
-| `get_balance` | `{}` → `{balance,currency}` | Pure read; decimal string; explicit `business_uninitialized` if missing and fail on ambiguous active businesses. Never call a helper that creates a business during a read. |
+| `get_balance` | `{}` → `{balance,currency}` | Pure read; decimal string; explicit `business_uninitialized` if missing. The first active business by id is the single shared ledger; there is no ambiguity branch. Never call a helper that creates a business during a read. |
 | `list_movements` | Optional `date_start`, `date_end`, `category_id=0`, `type=ingreso\|egreso`, `page=1`, `per_page=25` | Inclusive dates; default last 30 calendar days in business timezone; max 366 days; page 1–1000; per_page 1–100; category 0 = all, root = immediate children, leaf = itself; exclude soft-deleted; order date DESC, id DESC. MCP-only defaults; legacy HTTP defaults unchanged. |
 | `register_income` | `idempotency_key`, `date`, decimal-string `amount`, `description`, `category_id` | Fully persist an income movement and update the existing business balance atomically. |
 | `register_expense` | Same fields | Fully persist an expense movement and update the existing business balance atomically; preserve the existing negative-balance behavior. |

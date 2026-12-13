@@ -72,7 +72,7 @@ Naming rules are satisfied without changing layer boundaries. No repository is r
 
 ## Persistence and transactions
 
-Renames do not alter persistence behavior. `BookRepository`, `BusinessRepository`, `CategoryRepository`, `MySqlIdempotencyRepository` and `MySqlBusinessLedgerTransaction` keep their existing connection usage and transaction participation. Naming only affects discovery.
+Renames did not alter persistence behavior. `BookRepository`, `BusinessRepository`, `CategoryRepository` and `MySqlIdempotencyRepository` keep their connection usage; the follow-up transaction refactor moved generic transaction handling to `BaseRepository::run()`.
 
 ## Tests and verification
 
@@ -103,16 +103,16 @@ Static inspection is the primary evidence; the suite confirms wiring and class r
 ### AUD-002 — Non-repository class stored in `Infrastructure/Repositories/`
 
 - Severity: low
-- Status: risk
-- File and line: `app/Modules/Finance/Infrastructure/Repositories/MySqlBusinessLedgerTransaction.php:13`
+- Status: resolved
+- File and line: (removed) `app/Modules/Finance/Infrastructure/Repositories/MySqlBusinessLedgerTransaction.php`
 - Affected flows: Finance write transaction lifecycle.
-- Observed: `MySqlBusinessLedgerTransaction` is a transaction collaborator, not a repository, and lives in the repositories directory.
+- Observed: `MySqlBusinessLedgerTransaction` was a transaction collaborator, not a repository, and lived in the repositories directory.
 - Expected: repository directories hold repositories; transaction collaborators should be named for their role and, if the structure allows, stored separately.
 - Root cause: the transaction port was introduced alongside repository work.
-- Impact: no naming violation (`*Repository` is not claimed) and no runtime impact, but the directory is no longer homogeneous.
-- Evidence: declaration implements `BusinessLedgerTransactionInterface`, not a repository port.
-- Recommended correction: keep the class and its `MySql` technical prefix; relocate only if a persistence-adjacent directory is introduced. Do not rename it with a `Repository` suffix.
-- Required regression tests: none beyond existing transaction tests.
+- Impact: no naming violation (`*Repository` is not claimed), but the directory was not homogeneous.
+- Evidence: the class and `BusinessLedgerTransactionInterface` were removed; `BaseRepository::run()` now provides the transaction boundary.
+- Recommended correction: none; already removed in the transaction simplification follow-up.
+- Required regression tests: `RepositoryArchitectureTest` and the Finance action tests.
 
 ### AUD-003 — Contracts outside repository scope omit the `Interface` suffix
 
