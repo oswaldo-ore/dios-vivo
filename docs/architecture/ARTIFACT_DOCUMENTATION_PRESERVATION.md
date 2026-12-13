@@ -88,13 +88,13 @@ The source of truth remains [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md). No
 ### Consistency findings
 
 - General casing rules remain centralized in `NAMING_CONVENTIONS.md`; artifact sections state only the artefact-specific names, method/API names, paths, exceptions and cross-references.
-- DTO snake_case is a deliberate exception; it is not generalized to Job properties. The illustrative Job payload property was corrected from `server_owned_context_reference` to `serverOwnedContextReference` to match the general PHP property convention.
+- DTO snake_case is a deliberate exception; it is not generalized to Job properties. The illustrative Job payload property was corrected from `server_owned_context_reference` to `serverOwnedContextReference`, and its example filename was aligned to the declared `RegisterIncomeJob` class (`RegisterIncomeJob.php`). to match the general PHP property convention.
 - `McpServer` and `Laravel\\Mcp\\Server` retain their exact, distinct application/SDK identities. Repository search naming and the MySQL technical repository prefix reuse the existing standard.
 - No conflicting naming rule was found that required changing the general standard. No separate naming-conventions directory or per-artifact naming file was created.
 
 ### Preservation for this naming update
 
-The new sections and Quick Contract pointers are additive. The only existing example adjustment is the Job property casing correction noted above; it changes no responsibility, API, runtime code or architecture. Existing Quick Contract content, detailed rules, exceptions, examples, references and test criteria remain in place.
+The new sections and Quick Contract pointers are additive. The only existing example adjustments are the Job property casing and filename corrections noted above; they change no responsibility, application API, runtime code or architecture. Existing Quick Contract content, detailed rules, exceptions, examples, references and test criteria remain in place.
 
 ## Shared module decision
 
@@ -137,5 +137,23 @@ The GitHub pull-request file comparison against baseline `main` (`8b31a6f3d4f95c
 The 40 artifact patches each contain one insertion-only hunk immediately after the document title, with no removed lines. This is the verifiable diff evidence that original specification lines were retained. All 40 Quick Contracts were reviewed against their detailed artifact rules and the applicable dependency standards; no unresolved contradiction was identified. The Listener contract was narrowed to avoid implying a return value that its detailed specification does not define. The added Quick Contracts remain summaries; they do not replace the detailed rules.
 
 The relative-link check resolved newly added relative Markdown links against the PR branch tree. The whitespace scan found no trailing whitespace on added patch lines. **The literal command `git diff --check` could not be executed** because this environment could not clone/fetch the repository (`github.com` DNS resolution failed). The patch whitespace scan is reported as a separate check and is not misrepresented as execution of that command.
+
+
+### Naming update validation evidence
+
+The latest PR file comparison and branch tree were checked after the naming updates:
+
+| Check | Observed result |
+|---|---|
+| Artifact specifications checked | 40 |
+| Artifact specifications with `## Naming Convention` | 40/40 |
+| Quick Contracts pointing to the local Naming Convention | 40/40 |
+| Artifact-specification deleted lines | 1 (the Job example's property spelling, corrected to the general PHP naming rule) |
+| Other original artifact rules/examples/references/test criteria removed | 0 |
+| Added non-Markdown files or naming-conventions directory | 0 |
+| Added patch lines with trailing whitespace | 0 |
+| Newly added relative Markdown links with missing targets | 0 |
+
+The sole artifact deletion is the intentional Job example property correction; the Job example filename was also corrected to match its declared class. The full PR still contains only Markdown files. A literal `git diff --check` was attempted through a repository checkout, but GitHub DNS resolution failed (`Could not resolve host: github.com`). The added-line whitespace scan found no trailing whitespace; this is not represented as a successful `git diff --check` run.
 
 The PR remains open and unmerged. No merge was performed.
