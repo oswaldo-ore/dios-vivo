@@ -1,6 +1,6 @@
 # Gateway authentication reference — Dios Vivo integration
 
-This records the link + code decision and earlier Gateway observations. For the current endpoint and wire specification, see the [v1.0 approval draft](../CONTRACT.md). Runtime implementation remains pending.
+This records the link + code decision and earlier Gateway observations. For current project REST authentication, HMAC actor claims and configuration, use the [Gateway ↔ Dios Vivo project integration master plan](../../gateway-project-integration/README.md) and [shared contracts](../../gateway-project-integration/CONTRACTS.md). This file remains the reference for the separate WhatsApp link + code challenge and signed channel-authorization callback. Runtime implementation of those Gateway-owned flows remains subject to its existing plan.
 
 ## Ownership
 
