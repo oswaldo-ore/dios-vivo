@@ -1,6 +1,6 @@
 # Cross-repository removal and modification inventory
 
-**Parent:** [Project integration master plan](README.md)  
+**Parent:** [Project integration master plan](README.md)
 **Purpose:** Shared register for adapting or retiring only responsibilities made obsolete by the approved project REST token contract. This is not blanket authorization to delete files or shared infrastructure.
 
 ## Required checks before removal
