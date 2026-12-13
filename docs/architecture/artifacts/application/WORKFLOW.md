@@ -18,7 +18,7 @@ application. `app/Modules/{Module}/Application/Workflows/`
 
 - **File / class:** `{Purpose}Workflow.php` / `{Purpose}Workflow` (for example, `ImportExpensesWorkflow`).
 - **Namespace:** `App\Modules\{Module}\Application\Workflows`.
-- **Public entry point:** `execute()`; other methods and variables use camelCase.
+- **Public entry point:** `execute()`; other methods and variables follow the general naming standard.
 - **Collaborators:** Refer to Actions by their declared class names; do not invent alternate use-case suffixes.
 
 ## Rules
