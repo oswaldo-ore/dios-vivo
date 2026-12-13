@@ -16,7 +16,7 @@ presentation. `app/Modules/{Module}/Presentation/Listeners/`
 ## Naming Convention
 
 - **File / class:** `{EventOrResponsibility}Listener.php` / matching class (for example, `ExpenseCreatedListener`).
-- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Listeners`.
+- **Namespace:** `App\Modules\{Module}\Presentation\Listeners`.
 - **Handler:** Preserve Laravel's `handle()` method name; event parameters and collaborators use camelCase.
 
 ## Rules
