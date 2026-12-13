@@ -29,7 +29,7 @@ presentation. `app/Modules/{Module}/Presentation/Jobs/`
 - A possible Finance Job consumer stores only a server-owned durable execution-context reference, resolves it server-side during handling, and invokes the same `RegisterIncomeAction`/`RegisterIncomeDTO` as MCP. This is illustrative, not a current production Job. Never serialize an arbitrary actor ID as authority or accept an operation enum from payload.
 
 ## Example
-`ImportExpenseJob.php` (illustrative target PHP; not existing schema).
+`RegisterIncomeJob.php` (illustrative target PHP; not existing schema).
 
 ```php
 <?php
