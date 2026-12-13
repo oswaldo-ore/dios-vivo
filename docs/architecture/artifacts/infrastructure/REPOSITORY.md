@@ -5,8 +5,38 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Repositories/`
 
 ## Rules
 - Own Eloquent queries and writes; implement contracts.
+- Repositories own persistence mechanics (SQL/query composition, writes, and technical locking). They do not decide use-case ordering, authorization, or transaction scope; the Action owns the use case and invokes the transaction port around its steps.
+- Fixed-purpose model-backed repositories may extend `BaseRepository` to anchor their model query. Specialized repositories still own their distinct behavior; direct connection/query-builder access is appropriate for transaction/locking or technical-table operations where model semantics do not apply.
 - Scope user-facing queries by authorized ownership; unscoped example is internal only.
 - No business authorization decisions; avoid N+1 and unbounded lists.
+- Keep Finance write persistence, search persistence, and receipt persistence behind separate ports/implementations. The business repository owns balance and ledger-row locking as database mechanics; category locking remains separate. IdempotencyRepository is the sole translation boundary from neutral `FinanceOperation` values to historical `mcp_idempotency_records.tool`; preserve historical keys/schema, and keep that column name out of core contracts. Every write port used by one Action transaction must use the same connection.
+- `BaseRepository` anchors scoped Eloquent queries with `modelClass()` and `newQuery()`. Add common persistence operations only when they have actual callers with the same semantics. Keep specialized queries, including complex ones, with their persistence responsibility.
+- Every `{Resource}SearchRepository` extends `BaseSearchRepository` in `app/Shared/Infrastructure/Repositories/`. `search()` takes filter and ordered sort maps, `paginate`, `page` and `perPage`, and returns an Eloquent `Collection` or a `LengthAwarePaginator` internally. Adapt results to framework-free port types before returning to Application.
+- Customize `newSearchQuery(array $filters): Builder` for columns, eager loads, joins, grouping or aggregates. The hook receives only supplied registered filters. Use the optional `scope` closure for required use-case constraints separate from user filters, such as the resolved movement period. Keep ordering in the sort registry.
+- `filters()` and `sorts()` map external keys to separate protected instance methods. Use `Illuminate\Database\Eloquent\Builder` for Eloquent, and `Illuminate\Database\Query\Builder` only for direct Query Builder operations. The base checks that registered methods exist and are callable; never dispatch user-supplied method names, column names, or SQL.
+- The base ignores unregistered keys and invokes only supplied registered filters, including explicit null and empty values. Predicates are grouped and combined with AND; group OR alternatives explicitly in the filter method. Filters may interpret lists and compound values. Scope and visibility constraints still apply when no filters are supplied.
+- Validate directions (`asc` or `desc`) and numeric pagination inputs before calling the repository. The base applies registered sorts in requested order; if none are recognized, it uses `defaultSort()`. It appends missing registered `stableSort()` keys in order. Together the stable keys must uniquely identify result rows or groups.
+- Non-paginated `search()` fetches at most `maxUnpaginatedResults() + 1` rows (default limit: 500) and raises `LengthException` if the cap is exceeded. Translate it at the specialized boundary when the contract defines a result-limit error. `searchInChunks()` returns a `LazyCollection` with the same filter and sort semantics for large reads. It uses offset batches, so use it on stable data or against a consistent snapshot when concurrent changes could affect traversal.
+
+Registry excerpt (`Builder` is Eloquent):
+```php
+protected function sorts(): array
+{
+    return ['date' => 'sortByDate', 'id' => 'sortById'];
+}
+
+protected function sortByDate(Builder $query, string $direction): void
+{
+    $query->orderBy('books.date', $direction);
+}
+
+protected function sortById(Builder $query, string $direction): void
+{
+    $query->orderBy('books.id', $direction);
+}
+```
+
+Complete examples: [CategorySearchRepository](../../../../app/Modules/Finance/Infrastructure/Repositories/CategorySearchRepository.php) uses a bounded collection to assemble a tree. [MovementSearchRepository](../../../../app/Modules/Finance/Infrastructure/Repositories/MovementSearchRepository.php) pages by date and descending ID, preserving SQL projections and the effective period.
 
 ## Example
 `ExpenseRepository.php` (illustrative target PHP; not existing schema).
@@ -38,3 +68,4 @@ final class ExpenseRepository implements ExpenseRepositoryInterface {
 
 ## Testing
 Test isolated persistence, ownership filters and concurrency as needed.
+See [search test coverage](../../TESTING_STRATEGY.md).

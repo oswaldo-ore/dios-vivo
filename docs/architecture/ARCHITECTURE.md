@@ -1,6 +1,6 @@
 # Architecture
 
-Modular Laravel monolith, incremental DDD and pragmatic hexagonal architecture. Domain owns invariants; Application owns use cases; Infrastructure implements technical ports; Presentation adapts incoming requests. Finance, Currency and Identity are candidate modules pending audit. Apply only to new or explicitly extracted features.
+Modular Laravel monolith, incremental DDD and pragmatic hexagonal architecture. Domain owns invariants; Application owns use cases; Infrastructure implements technical ports; Presentation adapts incoming requests. The Finance ledger write design is channel-independent: the existing MCP adapter invokes public Application Actions with neutral DTOs and a trusted `FinancialActor`; HTTP and queued adapters are possible consumers of those same contracts, not claims about current production callers. The type identifies the actor; it does not itself authorize a business operation. Preserve the existing shared ledger and business policy.
 
 Read [directory structure](DIRECTORY_STRUCTURE.md), [dependencies](DEPENDENCY_RULES.md), [patterns](DESIGN_PATTERNS.md), [legacy migration](LEGACY_MIGRATION.md), [MCP](MCP.md) and [artifact index](artifacts/README.md).
 

@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Brick\Math\BigDecimal;
+use Brick\Math\Exception\NumberFormatException;
+use Brick\Math\Exception\RoundingNecessaryException;
+use Brick\Math\NumberSyntax;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 
 class Book extends Model
 {
@@ -17,6 +22,10 @@ class Book extends Model
     protected $fillable = [
         "date", "debe", "haber", "description", "type", "category_id", 'saldo', "user_id"
     ];
+
+    // Legacy reports serialize these fields as JSON numbers. Ledger math uses exact inputs/raw values.
+    protected $casts = ['debe' => 'double', 'haber' => 'double', 'saldo' => 'double'];
+
     const INGRESO = "ingreso";
     const EGRESO = "egreso";
 
@@ -30,22 +39,21 @@ class Book extends Model
         return $this->hasMany(MoreDescriptionBook::class);
     }
 
-    public static function addDebeHaberBooks($request)
+    public static function addDebeHaberBooks($request): BigDecimal
     {
-        $datas = json_decode($request->books);
-        $books = [];
-        $total_debe = 0;
-        $total_haber = 0;
+        $datas = json_decode($request->books, flags: JSON_BIGINT_AS_STRING | JSON_THROW_ON_ERROR);
+        $net = BigDecimal::zero();
 
-        foreach ($datas as $key => $data) {
+        foreach ($datas as $data) {
             //activo y gasto => debe --> pasivo e ingresos --> haber
-            $debe = $data->type == "egreso" ? $data->amount : 0;
-            $haber = $data->type  == "ingreso" ? $data->amount : 0;
+            $amount = self::ledgerAmount($data->amount);
+            $debe = $data->type == "egreso" ? $amount : BigDecimal::zero();
+            $haber = $data->type == "ingreso" ? $amount : BigDecimal::zero();
             $book = new Book([
                 "date" => $data->date,
-                "debe" => $debe,
-                "haber" => $haber,
-                'saldo' => $debe > 0 ? $debe : $haber,
+                "debe" => (string) $debe,
+                "haber" => (string) $haber,
+                'saldo' => (string) ($debe->isPositive() ? $debe : $haber),
                 "description" => $data->description,
                 "type" => $data->type,
                 "category_id" => $data->category_id,
@@ -65,37 +73,54 @@ class Book extends Model
             }
             MoreDescriptionBook::insert($moreDescription);
 
-            /*$books[] = [
-                "date" => $data->date,
-                "debe" => $debe ,
-                "haber" => $haber,
-                'saldo' => $debe > 0 ? $debe : $haber,
-                "description" => $data->description,
-                "type" => $data->type,
-                "category_id" => $data->category_id,
-                "user_id" => Auth::user()->id,
-                "created_at" => Carbon::now(),
-                "updated_at" => Carbon::now(),
-            ];*/
-            $total_debe += $debe;
-            $total_haber += $haber;
+            $net = $net->plus($haber)->minus($debe);
         }
-        //Book::insert($books);
-        return $total_haber - $total_debe;
+
+        return $net;
     }
 
-    public static function transfer($category_id,$amount){
-        $business = Business::getBusiness();
-        if($business->saldo_total < $amount ){
-            throw new Exception("No se pudo completar la transferencia porque la cantidad es mayor al saldo total, Saldo total: ".$business->saldo_total, 1);
+    private static function ledgerAmount(mixed $value): BigDecimal
+    {
+        if (is_float($value)) {
+            // At this magnitude a decoded numeric token may already have lost cents.
+            if (!is_finite($value) || abs($value) >= 70_368_744_177_664) {
+                throw new InvalidArgumentException('Envíe el monto como texto decimal para conservar los centavos.');
+            }
+            $value = json_encode($value, JSON_THROW_ON_ERROR);
+        }
+
+        if (!is_int($value) && !is_string($value)) {
+            throw new InvalidArgumentException('Monto inválido.');
+        }
+
+        try {
+            $amount = BigDecimal::parse(trim((string) $value), NumberSyntax::SCIENTIFIC, 100)->toScale(2);
+        } catch (NumberFormatException|RoundingNecessaryException) {
+            throw new InvalidArgumentException('Monto inválido: use un valor exacto en centavos.');
+        }
+
+        if ($amount->abs()->isGreaterThan('9999999999999999.99')) {
+            throw new InvalidArgumentException('El monto excede el rango permitido.');
+        }
+
+        return $amount;
+    }
+
+    public static function transfer($category_id, $amount, ?string $businessId)
+    {
+        $business = Business::ledgerBusiness($businessId);
+        $exactAmount = self::ledgerAmount($amount);
+        $balance = (string) $business->getRawOriginal('saldo_total');
+        if ($exactAmount->isGreaterThan($balance)) {
+            throw new Exception("No se pudo completar la transferencia porque la cantidad es mayor al saldo total, Saldo total: ".$balance, 1);
         }
         $category = Category::getCategoryTransferWithdrawal();
         $cate = Category::findOrFail($category_id);
         $book = new Book([
             "date" => Carbon::now(),
-            "debe" => $amount,
+            "debe" => (string) $exactAmount,
             "haber" => 0,
-            'saldo' => $amount,
+            'saldo' => (string) $exactAmount,
             "description" => "Retiro la cantidad de ".$amount." para el abono a la categoría: ".$cate->name,
             "type" => "egreso",
             "category_id" => $category->id,
@@ -106,8 +131,8 @@ class Book extends Model
         $admissionBook = new Book([
             "date" => Carbon::now(),
             "debe" => 0,
-            "haber" => $amount,
-            'saldo' => $amount,
+            "haber" => (string) $exactAmount,
+            'saldo' => (string) $exactAmount,
             "description" => $description,
             "type" => "ingreso",
             "category_id" => $category_id,

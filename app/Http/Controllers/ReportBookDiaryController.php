@@ -6,15 +6,18 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\CloseBox;
+use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use SnappyPDF;
 use Barryvdh\DomPDF\Facade\Pdf as DomPDF;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class ReportBookDiaryController extends Controller
 {
+    public function __construct(private readonly BusinessLedgerTransactionInterface $ledger) {}
+
     public function index()
     {
         $categories = Category::whereNull("category_id")->with('categories')->get();
@@ -58,19 +61,23 @@ class ReportBookDiaryController extends Controller
     }
 
     public function deleteBook(Book $book){
-        DB::beginTransaction();
         try {
-            $book->delete();
-            if ($book->type == Book::EGRESO) {
-                $saldo = $book->saldo;
-            }else{
-                $saldo = $book->saldo * (-1);
-            }
-            Business::updateSaldoTotal($saldo);
-            DB::commit();
+            $this->ledger->run(function (?string $businessId) use ($book): void {
+                $id = (string) $book->getRawOriginal('id');
+                $book = Book::query()
+                    ->whereRaw('books.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id])
+                    ->lockForUpdate()
+                    ->first();
+                if ($book === null || (string) $book->getRawOriginal('id') !== $id) {
+                    return;
+                }
+
+                $amount = BigDecimal::of((string) $book->getRawOriginal('saldo'));
+                $book->delete();
+                Business::updateSaldoTotal($businessId, $book->type == Book::EGRESO ? $amount : $amount->negated());
+            });
             return response()->json(['codigo'=> 0,"message"=>"Registro eliminado con éxito"]);
         } catch (\Throwable $th) {
-            DB::rollBack();
             return response()->json(['codigo'=> 1,"message"=>"No se pudo elimianr el libro ".$th->getTraceAsString(),"data" => ""]);
         }
     }

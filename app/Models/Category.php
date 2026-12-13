@@ -18,6 +18,22 @@ class Category extends Model
         "id", "name", "category_id",'is_enabled'
     ];
 
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        if (($field ?? $this->getRouteKeyName()) === 'id') {
+            $id = ltrim((string) $value, '0');
+
+            if (preg_match('/\A[1-9][0-9]{0,19}\z/', $id) !== 1
+                || (strlen($id) === 20 && strcmp($id, '18446744073709551615') > 0)) {
+                return $query->whereRaw('1 = 0');
+            }
+
+            return $query->whereRaw('categories.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id]);
+        }
+
+        return parent::resolveRouteBindingQuery($query, $value, $field);
+    }
+
     public function categories()
     {
         return $this->hasMany(Category::class);

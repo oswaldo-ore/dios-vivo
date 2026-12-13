@@ -258,6 +258,17 @@
         </a>
     </div>
 
+    @can('manage-gateway-whatsapp')
+        <div class="menu-item">
+            <a class="menu-link" id="menu-gateway-whatsapp" href="{{ route('admin.gateway.whatsapp.index') }}">
+                <span class="menu-icon">
+                    <i class="fab fa-whatsapp fs-2" aria-hidden="true"></i>
+                </span>
+                <span class="menu-title">Asistente de WhatsApp</span>
+            </a>
+        </div>
+    @endcan
+
     {{-- <div class="menu-item">
     <a class="menu-link" id="menu-rols" href="{{ route('rols.index') }}" title="Gestiona los roles de la empresa"
         data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-dismiss="click" data-bs-placement="right">
@@ -283,6 +294,7 @@
     </a>
 </div> --}}
 
+    @can('manage-user-accounts')
     <div class="menu-item">
         <a class="menu-link" id="menu-users" href="{{ route('users.index') }}"
             title="Agregar un nuevo administrador" data-bs-toggle="tooltip" data-bs-trigger="hover"
@@ -308,6 +320,7 @@
             <span class="menu-title">Administradores</span>
         </a>
     </div>
+    @endcan
 
 
     {{-- <div class="menu-item">

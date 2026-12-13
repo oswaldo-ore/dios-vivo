@@ -12,7 +12,7 @@ uses(RefreshDatabase::class, SeedsRoles::class);
 
 beforeEach(function () {
     $this->seedRoles();
-    $this->admin = $this->createAdminUser();
+    $this->admin = $this->createAdminUser()->refresh();
 });
 
 it('loads the users index', function () {
@@ -87,7 +87,8 @@ it('toggles the enabled state', function () {
         'is_enabled' => true,
     ]);
 
-    $response = $this->actingAs($this->admin)->get("/admin/users/{$user->id}/changeState");
+    $this->actingAs($this->admin)->get(route('user.change', $user))->assertMethodNotAllowed();
+    $response = $this->patch(route('user.change', $user));
     $response->assertStatus(200)->assertJsonStructure(['message']);
     $this->assertDatabaseHas('users', ['id' => $user->id, 'is_enabled' => false]);
 });
@@ -125,9 +126,42 @@ it('updates the authenticated user profile and hashes the new password', functio
         'email' => 'updated@test.local',
         'telephone' => '00000000',
         'change_password' => true,
+        'current_password' => 'password',
         'new_password' => 'UpdatedPassword!',
     ])->assertOk()->assertJsonPath('data.email', 'updated@test.local');
 
     $this->assertDatabaseHas('users', ['id' => $this->admin->id, 'email' => 'updated@test.local']);
     expect(Hash::check('UpdatedPassword!', $this->admin->fresh()->password))->toBeTrue();
+});
+
+it('keeps ordinary roles from granting or modifying the role trusted by WhatsApp', function () {
+    $ordinary = $this->createAdminUser('ordinary@test.local', '0002');
+    $ordinary->update(['rol_id' => $this->adminRol->id]);
+    $this->actingAs($ordinary);
+
+    $this->putJson(route('users.update', $ordinary), ['rol_id' => $this->superAdminRol->id])->assertForbidden();
+    $this->postJson(route('users.store'), [
+        'ci' => '9999', 'name' => 'Synthetic', 'last_name' => 'User', 'complement' => 'SC',
+        'email' => 'restricted-role@test.local', 'password' => 'Password123!',
+        'rol_id' => $this->superAdminRol->id,
+    ])->assertForbidden();
+    $this->putJson(route('users.update', $this->admin), ['rol_id' => $this->adminRol->id])->assertForbidden();
+    $this->patch(route('user.change', $this->admin))->assertForbidden();
+    $this->delete(route('user.destroy', $this->admin))->assertForbidden();
+    $this->get(route('admin.gateway.whatsapp.index'))->assertForbidden();
+    expect($ordinary->fresh()->isAdmin())->toBeFalse();
+    expect($this->admin->fresh()->isEnabledAdmin())->toBeTrue();
+});
+
+it('protects another user profile and requires the current password for a self-service replacement', function () {
+    $other = $this->createAdminUser('other@test.local', '0002');
+    $passwordChange = ['change_password' => true, 'new_password' => 'UpdatedPassword!'];
+    $this->actingAs($this->admin);
+
+    $this->get(route('user.profile', $other))->assertForbidden();
+    $this->putJson(route('user.profile.update', $other), $passwordChange)->assertForbidden();
+    $this->putJson(route('user.profile.update', $this->admin), $passwordChange + ['current_password' => 'incorrect'])
+        ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+    expect(Hash::check('password', $other->fresh()->password))->toBeTrue();
+    expect(Hash::check('password', $this->admin->fresh()->password))->toBeTrue();
 });

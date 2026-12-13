@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Modules\Accounts\Application\Users\DTOs\CreateUserDTO;
 
 class UserRequest extends FormRequest
 {
@@ -23,14 +24,11 @@ class UserRequest extends FormRequest
      */
     public function rules()
     {
-        return [
-            'ci'=>'required|numeric|unique:users,ci',
-            'name' => 'required',
-            'last_name'=>'required',
-            'complement' => 'required',
-            'email'=>'required|email',
-            'password' => 'required|min:6|max:20',
-            'rol_id' => 'required',
-        ];
+        return CreateUserDTO::rules();
+    }
+
+    public function messages()
+    {
+        return CreateUserDTO::messages();
     }
 }

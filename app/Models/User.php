@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
+use App\Modules\Accounts\Domain\Enums\UserRole;
+use App\Modules\Accounts\Application\Users\DTOs\CreateUserDTO;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements GatewayFinancialActor
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
@@ -49,6 +52,11 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
     ];
 
+    public function gatewayActorId(): string
+    {
+        return (string) $this->getRawOriginal('id');
+    }
+
     public function rol()
     {
         return $this->belongsTo(Rol::class, 'rol_id', 'id');
@@ -57,31 +65,40 @@ class User extends Authenticatable
     public static function users()
     {
         return User::whereHas('rol', function ($query) {
-            $query->where('id', '!=', 1);
+            $query->where('id', '!=', UserRole::Admin->value);
         })->withTrashed()->paginate(10);
     }
     //usuarios con su rol q no son super admin
     public static function usersWithRol()
     {
         return User::whereHas('rol', function ($query) {
-            $query->where('id', '!=', 1);
+            $query->where('id', '!=', UserRole::Admin->value);
         })->withTrashed()->with('rol')->paginate(10);
     }
 
-    public function isAdmin(){
-        return $this->rol_id == 1;
+    public function isAdmin(): bool
+    {
+        $roleId = $this->rol_id;
+        $adminId = UserRole::Admin->value;
+
+        return $roleId === $adminId || $roleId === (string) $adminId;
+    }
+
+    public function isEnabledAdmin(): bool
+    {
+        return ! $this->trashed() && (int) $this->is_enabled === 1 && $this->isAdmin();
     }
 
     //usuarios q son super admin
     public static function usersSuperAdmin()
     {
         return User::whereHas('rol', function ($query) {
-            $query->where('id', '=', 1);
+            $query->where('id', '=', UserRole::Admin->value);
         })->get();
     }
 
     //create user administrador
-    public static function createUser($request)
+    public static function createUser(CreateUserDTO $request)
     {
         return User::create([
             'ci' => $request->ci,

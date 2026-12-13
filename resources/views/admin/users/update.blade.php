@@ -73,6 +73,12 @@
                 </div>
 
                 <div class="row mb-6 change_password" style="display: none;">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label for="current_password" class="form-label required">Contraseña actual:</label>
+                            <input type="password" class="form-control form-control-solid form-control-sm" id="current_password" name="current_password" autocomplete="current-password" disabled>
+                        </div>
+                    </div>
                     <div class="col-md-6">
                         <div class="form-group">
                             <label for="" class="form-label required">Contraseña nueva: </label>
@@ -97,13 +103,16 @@
 @push('js')
     <script>
         $('#change_password').on('change',function(){
+            const changingPassword = this.checked;
+            $('#current_password').prop('disabled', !changingPassword).prop('required', changingPassword);
 
-            if($(this).is(':checked')){
+            if(changingPassword){
                 $('.change_password').show();
                 $('#new_password').attr('required',true);
                 $('#confir_password').attr('required',true);
             }else{
                 $('.change_password').hide();
+                $('#current_password').val('');
                 $('#new_password').val('');
                 $('#confir_password').val('');
                 $('#new_password').attr('required',false);
@@ -144,8 +153,8 @@
 
                         }
                     },
-                    error:function(xhr,content,a){
-                        console.log("a");
+                    error:function(xhr){
+                        toastr.error(xhr.responseJSON?.message || 'No se pudo actualizar el perfil', 'Error');
                     }
                 });
                 console.log();

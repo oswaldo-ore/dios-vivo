@@ -6,7 +6,7 @@ Companion to [CONTRACT.md](../CONTRACT.md). This file describes Dios Vivo schema
 
 | Delivery | Dios Vivo change | Timing |
 | --- | --- | --- |
-| DV01 WhatsApp administration | Minimal `gateway_integrations` record: singleton ID, project key, configured Evolution server ID, confirmed Gateway project/account IDs, durable assistant creation key, encrypted Gateway admin Bearer, timestamps. | Only the WhatsApp admin feature. No MCP PAT, replay or finance fields in this migration. |
+| DV01 WhatsApp administration | Minimal `gateway_integrations` record: singleton ID, project key, selected provider, confirmed Gateway project/account IDs, durable assistant creation key, encrypted Gateway admin Bearer, timestamps. | Only the WhatsApp admin feature. No provider infrastructure, MCP PAT, replay or finance fields in this migration. |
 | DV02 identity adapter | Reuse Sanctum `personal_access_tokens` for the dedicated non-human Gateway service principal. Add only the minimum integration principal/config fields not already represented. Add `mcp_actor_replays` keyed by integration + assertion `jti` for atomic replay rejection. | Before registering callable finance Tools. Separate migration and approval. |
 | DV03 financial Tools | `mcp_idempotency_records` keyed by business/user/tool/key, canonical payload hash and stored result. Exact-money conversion only for the affected ledger columns if preflight proves necessary and owner approves. | With the write Tools, not WhatsApp or identity foundation. Separate migrations and approval. |
 

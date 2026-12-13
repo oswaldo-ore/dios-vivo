@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Mcp\Presentation\Servers;
 
-use App\Mcp\Presentation\Tools\SmokeTestTool;
+use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
+use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
+use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
+use App\Mcp\Presentation\Tools\Finance\RegisterExpenseTool;
+use App\Mcp\Presentation\Tools\Finance\RegisterIncomeTool;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -19,6 +23,10 @@ class McpServer extends Server
      * @var array<int, class-string<\Laravel\Mcp\Server\Tool>>
      */
     protected array $tools = [
-        SmokeTestTool::class,
+        ListCategoriesTool::class,
+        GetBalanceTool::class,
+        ListMovementsTool::class,
+        RegisterIncomeTool::class,
+        RegisterExpenseTool::class,
     ];
 }

@@ -5,10 +5,21 @@ application. `app/Modules/{Module}/Application/{Context}/Actions/`
 
 ## Rules
 - One Action file per feature; one public execute method.
+- An Action is the application entry point for one complete use case: it owns the use-case steps, their ordering, decisions, and transaction scope, and returns the use-case result. Use a transaction port where needed; do not move the use case into a helper Service or repository.
 - Inject repository contracts through the constructor; NEVER query Model, Eloquent, DB facade or raw SQL.
+- Repositories perform persistence; an Action decides when and why to call them. A thin Action that validates/adapts a read and calls one repository port is legitimate when that is the complete use case.
 - Use domain invariants, trusted actor authorization and transaction ports.
-- Split complex logic into focused private methods or cohesive collaborators; avoid generic CRUD Actions.
+- Prefer focused private methods for decomposition. Extract a collaborator only for a distinct capability with a clear boundary; sharing helper implementation or invariant/shape methods is acceptable, but a helper must not become another use-case entry point or own the whole flow. Avoid generic CRUD Actions.
 - Enforce persistent idempotency for retryable writes; example omits its implementation and is not production-ready.
+- Keep Finance write Actions channel-independent. The existing `RegisterIncomeAction` takes `RegisterIncomeDTO`, whose `FinancialActor` is trusted identity, not authorization. The Action selects its `FinanceOperation` internally; adapters never choose an operation enum. Preserve existing shared-ledger behavior and policy.
+- The Action decides write ordering and owns the complete transaction. All participating write ports must use that transaction's connection. The existing `BusinessLedgerTransactionInterface` coordinates the singleton shared-business ledger transaction; category locking is separate persistence work. `BookRepositoryInterface` writes the ledger movement in `books`; the separate `IdempotencyRepositoryInterface` handles receipts.
+- `Search{PluralResource}Action` receives the validated search DTO and passes its criteria to repository contracts. Keep use-case decisions, such as the effective movement period, in the Action; criteria mapping belongs in the DTO and query composition in the repository.
+
+## Review criteria
+- Can the use-case ordering and decisions be understood from the Action?
+- Is transaction scope explicit at the use-case boundary, with persistence mechanics left to Infrastructure?
+- Does each collaborator provide a distinct capability, rather than forwarding the entire use case?
+- Is a one-port Action the natural complete read use case, rather than an unnecessary wrapper around a sibling Service?
 
 ## Example
 `CreateExpenseAction.php` (illustrative target PHP; not existing schema).
@@ -44,6 +55,23 @@ final readonly class CreateExpenseAction {
     private function buildExpense(CreateExpenseDTO $dto): Expense {
         return new Expense($this->ids->generate(), $dto->account_id,
             new Money($dto->amount, $dto->currency));
+    }
+}
+```
+
+## Finance channel-independent writes
+
+The existing `RegisterIncomeAction` accepts `RegisterIncomeDTO` and returns the existing movement result. The Action owns ordering and chooses `FinanceOperation::RegisterIncome`; adapters pass the same typed DTO shape and never select the enum. See the actual MCP mapping in [Tool](../presentation/TOOL.md), plus illustrative possible HTTP and Job consumers in [Controller](../presentation/CONTROLLER.md) and [Job](../presentation/JOB.md). Those examples do not imply deployed routes or jobs. Preserve the existing shared ledger behavior; do not infer or introduce authorization policy from this example. See [dependency rules](../../DEPENDENCY_RULES.md) for layer boundaries.
+
+Infrastructure alone maps neutral Finance operation values to the historical `mcp_idempotency_records.tool` representation (the concrete design uses `MySqlIdempotencyRepository`). Preserve historical key behavior and schema; the transport-specific column is not a core contract.
+
+Moving the whole use case to a Service is prohibited:
+
+```php
+final readonly class RegisterAction {
+    public function __construct(private RegistrationService $service) {}
+    public function execute(RegisterDTO $dto): Result {
+        return $this->service->execute($dto); // hides the Action's entire use case
     }
 }
 ```

@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 use App\Mcp\Presentation\Middleware\CorrelateMcpErrors;
 use App\Mcp\Presentation\Servers\McpServer;
-use App\Mcp\Presentation\Tools\SmokeTestTool;
+use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
+use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
+use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
+use App\Mcp\Presentation\Tools\Finance\RegisterExpenseTool;
+use App\Mcp\Presentation\Tools\Finance\RegisterIncomeTool;
+use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Tests\Concerns\SeedsRoles;
 
-uses(RefreshDatabase::class, SeedsRoles::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
-    $this->seedRoles();
-    $this->user = $this->createAdminUser('mcp-test@example.test', '12345');
+    $this->integration = GatewayIntegration::query()->create([
+        'project_key' => 'mcp-server-project',
+        'admin_bearer' => 'synthetic-admin-bearer',
+    ]);
 });
 
 function mcpRequest(string $method, int $id, ?array $params = null): array
@@ -38,8 +44,10 @@ test('MCP endpoint rejects guests', function (): void {
         ->assertUnauthorized();
 });
 
-test('Sanctum bearer token can initialize, discover and call the smoke tool', function (): void {
-    $token = $this->user->createToken('mcp-feature-test')->plainTextToken;
+test('Gateway discovery bearer can initialize and discover exactly the five finance tools', function (): void {
+    $token = $this->integration->createToken('mcp-feature-test', [
+        GatewayIntegration::MCP_DISCOVER,
+    ])->plainTextToken;
     $headers = [
         'Authorization' => 'Bearer '.$token,
         'Accept' => 'application/json, text/event-stream',
@@ -57,6 +65,7 @@ test('Sanctum bearer token can initialize, discover and call the smoke tool', fu
     $initialize->assertOk()
         ->assertJsonPath('jsonrpc', '2.0')
         ->assertJsonPath('id', 1)
+        ->assertJsonPath('result.protocolVersion', '2025-11-25')
         ->assertJsonPath('result.serverInfo.name', 'Dios Vivo')
         ->assertJsonPath('result.serverInfo.version', '1.0.0')
         ->assertJsonPath('result.instructions', 'Authenticated MCP access to Dios Vivo. Only explicitly registered tools are available.');
@@ -71,40 +80,25 @@ test('Sanctum bearer token can initialize, discover and call the smoke tool', fu
     $list->assertOk()
         ->assertJsonPath('jsonrpc', '2.0')
         ->assertJsonPath('id', 2)
-        ->assertJsonPath('result.tools.0.name', 'smoke_test')
-        ->assertJsonPath('result.tools.0.description', 'Temporary harmless tool that verifies MCP execution without database or external side effects.');
-    expect($list->json('result.tools'))->toHaveCount(1);
-
-    $call = $this->call('POST', '/mcp/dios-vivo', [], [], [], [
-        'HTTP_AUTHORIZATION' => $headers['Authorization'],
-        'HTTP_ACCEPT' => $headers['Accept'],
-        'CONTENT_TYPE' => $headers['Content-Type'],
-        'HTTP_MCP_PROTOCOL_VERSION' => $headers['MCP-Protocol-Version'],
-    ], json_encode(mcpRequest('tools/call', 3, [
-        'name' => 'smoke_test',
-        'arguments' => new stdClass,
-    ]), JSON_THROW_ON_ERROR));
-
-    $call->assertOk()
-        ->assertJsonPath('jsonrpc', '2.0')
-        ->assertJsonPath('id', 3)
-        ->assertJsonPath('result.isError', false)
-        ->assertJsonPath('result.content.0.type', 'text')
-        ->assertJsonPath('result.content.0.text', 'Dios Vivo MCP smoke test succeeded.');
+        ->assertJsonCount(5, 'result.tools');
+    $names = array_column($list->json('result.tools'), 'name');
+    sort($names, SORT_STRING);
+    expect($names)->toBe(['get_balance', 'list_categories', 'list_movements', 'register_expense', 'register_income']);
 });
 
-test('SDK testing API discovers and executes the registered smoke tool', function (): void {
-    McpServer::actingAs($this->user)->tools()->assertRegistered(SmokeTestTool::class);
-
-    McpServer::actingAs($this->user)
-        ->tool(SmokeTestTool::class)
-        ->assertOk()
-        ->assertSee('Dios Vivo MCP smoke test succeeded.');
+test('the MCP SDK registers each finance tool class', function (): void {
+    McpServer::actingAs($this->integration)->tools()->assertRegistered([
+        ListCategoriesTool::class,
+        GetBalanceTool::class,
+        ListMovementsTool::class,
+        RegisterIncomeTool::class,
+        RegisterExpenseTool::class,
+    ]);
 });
 
 test('an unknown MCP method returns a correlated protocol error without internals', function (): void {
     $logs = captureMcpLogs();
-    $token = $this->user->createToken('mcp-feature-test')->plainTextToken;
+    $token = $this->integration->createToken('mcp-feature-test', [GatewayIntegration::MCP_DISCOVER])->plainTextToken;
 
     $response = $this->call('POST', '/mcp/dios-vivo', [], [], [], [
         'HTTP_AUTHORIZATION' => 'Bearer '.$token,
@@ -123,7 +117,7 @@ test('an unknown MCP method returns a correlated protocol error without internal
         ->and($response->json('error.message'))->toBe('The method [server/does-not-exist] was not found.');
 
     expectNoExposedInternals($response->getContent(), $token);
-    expectRedactedMcpFailureLog($logs, $token, 'server/does-not-exist', -32601);
+    expectRedactedMcpFailureLog($logs, $token, 'unknown', -32601);
 });
 
 test('an escaped MCP exception returns a generic correlated error', function (): void {

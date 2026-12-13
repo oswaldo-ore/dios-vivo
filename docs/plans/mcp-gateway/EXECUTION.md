@@ -7,6 +7,7 @@ Read `AGENTS.md`, `.opencode/skills/create-plan/SKILL.md` for plan changes, `.op
 - Implement and modify only this Dios Vivo Laravel repository.
 - Gateway is a separate external service. It may be inspected read-only to confirm endpoint paths, DTOs, response fields, authentication headers and protocol compatibility.
 - Never modify Gateway code, documents, database, branch or plan from a Dios Vivo task.
+- The separately authorized [joint WhatsApp provider refactor](WHATSAPP_PROVIDER_OWNERSHIP.md) has a Gateway-owned task in the Gateway repository; the Dios Vivo task retains this boundary.
 - Treat Gateway's WhatsApp linking, six-digit code, 10-minute challenge, fixed 24-hour session, sender verification, Gemini orchestration and actor assertion issuance as external capabilities assumed to operate per CONTRACT.
 - Dios Vivo must implement its own verification of the signed actor assertion and map its canonical `externalSubject` to the existing enabled Laravel user before finance Tools execute.
 

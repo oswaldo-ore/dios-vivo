@@ -2,7 +2,11 @@
 
 namespace App\Exceptions;
 
+use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException;
+use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException;
+use App\Modules\Gateway\Presentation\Http\Resources\GatewayWhatsAppErrorResponse;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Request;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -13,7 +17,8 @@ class Handler extends ExceptionHandler
      * @var array<int, class-string<Throwable>>
      */
     protected $dontReport = [
-        //
+        GatewayAssistantException::class,
+        GatewayLifecycleException::class,
     ];
 
     /**
@@ -25,6 +30,8 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        'new_password',
+        'confir_password',
     ];
 
     /**
@@ -34,6 +41,14 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
+        $this->renderable(function (GatewayAssistantException|GatewayLifecycleException $failure, Request $request) {
+            if ($request->routeIs('admin.gateway.whatsapp.*')) {
+                return GatewayWhatsAppErrorResponse::from($failure);
+            }
+
+            return null;
+        });
+
         $this->reportable(function (Throwable $e) {
             //
         });

@@ -1,6 +1,6 @@
 # Dios Vivo — WhatsApp and MCP finance integration
 
-Status: **Scope consolidated and aligned with the owner's confirmed decisions.** Implementation has not started under this roadmap.
+Status: **DV01–DV05 accepted locally.** Live Gateway parity, owner-run E2E and release authorization remain open. Task acceptance is recorded in the phase checklists.
 Owner: Dios Vivo (Laravel). Gateway (NestJS) is an external dependency; this repository does not implement or modify Gateway.
 
 ## Objective
@@ -39,6 +39,8 @@ Applicable original DV task IDs are retained for traceability. Original DV03 lin
 
 ## Normative documents
 
+- [WhatsApp provider ownership](WHATSAPP_PROVIDER_OWNERSHIP.md): separately authorized joint implementation and its account-based contract; tracked independently of the original DV01 acceptance.
+
 - [CONTRACT.md](CONTRACT.md): Dios Vivo implementation contract and external Gateway boundary.
 - [EXECUTION.md](EXECUTION.md): execution authorization, read-only Gateway preflight, test and safety rules.
 - [GATEWAY_PLAN.md](GATEWAY_PLAN.md): handoff/reference for the separate Gateway repository only; not executable by Dios Vivo agents.
@@ -59,4 +61,4 @@ Applicable original DV task IDs are retained for traceability. Original DV03 lin
 
 ## Current authorization
 
-This update authorizes documentary alignment only. It does not authorize runtime implementation, migrations, live Gateway calls, Gateway changes, E2E, merge or deployment. Each schema change still requires its task-specific preflight and explicit approval. The next implementation section after owner approval is DV01.
+The owner authorized continuous local execution of DV01–DV05 in delivery order and confirmed isolated verification of the revised DV01-01 migration. Subsequent migrations still require their task-specific preflight and explicit approval before DDL. Live Gateway calls, changes to Gateway, live E2E, production access, remote commit/push, merge and deployment require separate authorization.

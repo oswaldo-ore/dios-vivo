@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CategoryRequest;
+use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
+use Brick\Math\BigDecimal;
 
 class CategoryController extends Controller
 {
+    public function __construct(private readonly BusinessLedgerTransactionInterface $ledger) {}
+
     /**
      * Display a listing of the resource.
      *
@@ -80,21 +83,25 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         try {
-            DB::beginTransaction();
-            $monto = $category->books()->sum('saldo');
-            $business = Business::getBusiness();
-            if($category->category_id == 1){ //ingreso
-                $business->saldo_total -= $monto;
-            }else{//egreso
-                $business->saldo_total += $monto;
-            }
-            $business->update();
-            $category->books()->delete();
-            $category->delete();
-            DB::commit();
+            $this->ledger->run(function (?string $businessId) use ($category): void {
+                $id = (string) $category->getRawOriginal('id');
+                $categoryQuery = Category::query()
+                    ->whereRaw('categories.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id]);
+                $category = (clone $categoryQuery)->lockForUpdate()->first();
+                if ($category === null || (string) $category->getRawOriginal('id') !== $id) {
+                    return;
+                }
+
+                $books = Book::query()->whereRaw('books.category_id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id]);
+                $amount = BigDecimal::of((string) $books->sum('saldo'));
+                $businessId ??= (string) Business::ledgerBusiness(null)->getRawOriginal('id');
+                // Preserve the legacy category-dependent reversal rule.
+                Business::updateSaldoTotal($businessId, $category->category_id == 1 ? $amount->negated() : $amount);
+                $books->delete();
+                $categoryQuery->delete();
+            });
             return redirect('/admin/category')->with("success", "Eliminado con éxito");
         } catch (\Throwable $th) {
-            DB::rollBack();
             return redirect('/admin/category')->with("success", "Eliminado con éxito");
         }
     }

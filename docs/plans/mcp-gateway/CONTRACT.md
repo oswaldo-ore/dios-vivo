@@ -33,7 +33,7 @@ The Dios Vivo admin panel provides exactly:
 
 One configured Dios Vivo project, one Evolution server and one selected assistant account. Only enabled, server-authorized Dios Vivo administrators may operate the panel; Blade visibility is not authorization. Require CSRF for browser mutations and recent password confirmation for sensitive lifecycle operations. QR is transient and served with `Cache-Control: no-store`; never persist/log QR or expose Gateway credentials to the browser.
 
-Dios Vivo calls Gateway's project-scoped admin REST API using a dedicated project Bearer stored encrypted server-side. The canonical Gateway URL, project key and Evolution server ID are server configuration, never browser input. Use HTTPS, strict host/IP allowlist, TLS verification, no redirects, bounded request/response sizes and timeouts, correlation IDs, safe error mapping and secret redaction. Reconcile uncertain create/reconnect outcomes by durable creation key and status; never blindly replay a mutation.
+Dios Vivo calls Gateway's project-scoped admin REST API using a dedicated project Bearer stored encrypted server-side. The administrator selects a provider; Gateway resolves the server and provider instance internally. The canonical Gateway URL and project key are server configuration. Require HTTPS, strict host/IP allowlisting and TLS verification, except for an explicit `http://127.0.0.1` origin with optional port in `APP_ENV=local`. All environments disable redirects, bound request/response sizes and timeouts, and use correlation IDs, safe error mapping and secret redaction. Reconcile uncertain create/reconnect outcomes by durable creation key and status; never blindly replay a mutation.
 
 Gateway owns the provider instance, QR generation/renewal, Evolution state and webhook. Dios Vivo does not implement provider logic or modify Gateway.
 
@@ -62,20 +62,7 @@ Require `finance:read` for read Tools and `finance:write` for write Tools. Compu
 
 ## 4. Gateway REST boundary
 
-The audited Gateway API is the external source for the following project-scoped resources. Exact DTO casing/optional fields must match the retained [Gateway audit](audits/DV00_GATEWAY_CONTRACT.md); if live implementation differs, record the precise mismatch and stop only the dependent task.
-
-Let `A = /api/v1/projects/:key/channels/evolution/instances`.
-
-| Method / path | Purpose |
-| --- | --- |
-| `POST A` | Create or reconcile the single assistant using configured `serverId`, `phoneE164` and an idempotency key. |
-| `POST A/:accountId/qr` | Obtain QR for the selected account. |
-| `POST A/:accountId/qr/renew` | Renew an expired/rotated QR. |
-| `GET A/:accountId/status` | Read provider-derived connection state. |
-| `POST A/:accountId/disconnect` | Disconnect after explicit admin confirmation. |
-| `POST A/:accountId/reconnect` | Reconnect after explicit admin confirmation. |
-
-Gateway returns the authoritative project/account/server identifiers and provider-derived state. Dios Vivo validates scope and stores only opaque identifiers needed to address the selected account. It never accepts a browser-provided project key, server ID, account ID or URL as authority.
+Use the [joint channel-account contract](WHATSAPP_PROVIDER_OWNERSHIP.md#joint-contract) for exact WhatsApp paths, DTOs, authentication and lifecycle semantics. Gateway returns authoritative project and account identifiers and provider-derived state. Dios Vivo validates scope and stores the selected provider and necessary project/account identifiers. Browser input cannot set the project key, Gateway URL or channel account binding.
 
 The MCP endpoint exposed by Dios Vivo is the canonical configured HTTPS origin plus `/mcp/dios-vivo`. Gateway is the external MCP client and stores its issued Bearer encrypted. Dios Vivo's admin panel does not provision a Gemini workflow or duplicate Gateway's MCP client configuration UI.
 

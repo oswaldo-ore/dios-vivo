@@ -8,6 +8,7 @@ presentation. `app/Modules/{Module}/Presentation/Http/Controllers/`
 - Group related endpoints by resource; multiple methods allowed.
 - Exactly one Action per endpoint method. Separate Request and Resource; map to DTO.
 - No queries, transactions or business rules.
+- A possible Finance HTTP consumer can derive `FinancialActor` through an authenticated-principal mapper, map validated typed fields into `RegisterIncomeDTO`, and invoke the same `RegisterIncomeAction` used by MCP. This is illustrative only; it does not claim a deployed route or caller. Never accept actor ID or `FinanceOperation` from request input.
 
 ## Example
 `ExpenseController.php` (illustrative target PHP; not existing schema).
@@ -37,6 +38,30 @@ final class ExpenseController {
     // index, show, update and destroy may each invoke their own Action.
 }
 ```
+
+Possible HTTP consumer (illustrative only, not a deployed route); mapper resolves the authenticated principal to trusted identity, while the validated request mapper supplies only typed business fields:
+
+```php
+public function store(
+    RegisterIncomeRequest $request,
+    AuthenticatedPrincipalToFinancialActor $actors,
+    RegisterIncomeAction $action,
+): array {
+    $actor = $actors->map($request->user());
+    $data = $request->validatedTypedData();
+
+    return $action->execute(new RegisterIncomeDTO(
+        actor: $actor,
+        idempotency_key: $data->idempotencyKey,
+        date: $data->date,
+        amount: $data->amount,
+        description: $data->description,
+        category_id: $data->categoryId,
+    ));
+}
+```
+
+This is the same Action/DTO as the existing [MCP adapter](TOOL.md); the example introduces no authorization rule or route.
 
 ## Testing
 Test each HTTP endpoint and authorization.
