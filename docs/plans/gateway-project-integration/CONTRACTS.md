@@ -32,7 +32,7 @@ HMAC key setup uses the existing protected configuration mechanisms and is not a
 ## CONTRACT-02 — Project REST token and isolation
 
 - Exactly one active project token is shared by every project-scoped Gateway REST operation.
-- Dios Vivo sends `Authorization: Bearer <GATEWAY_PROJECT_TOKEN>` through its centralized HTTP client.
+- Dios Vivo reuses the existing `GATEWAY_ORIGIN`/`GatewayEndpoint` origin-hardening configuration and sends `Authorization: Bearer <GATEWAY_PROJECT_TOKEN>` through its centralized HTTP client.
 - Gateway hashes the supplied token, resolves the credential and its Project, rejects unknown/revoked credentials, checks Project ACTIVE on every request, and attaches a trusted Project principal.
 - No `project_key` or `project_id` supplied in route/query/body/header may select or override the authenticated Project.
 - Resource IDs remain selectors only. Account, message, conversation, operation, session and MCP connection lookups must include the authenticated Project ID.
