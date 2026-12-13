@@ -10,9 +10,17 @@
 - **Required:** Exactly one Action per endpoint method; separate Request and Resource; map validated data to DTO.
 - **Forbidden:** Queries, persistence, transactions, business rules or multiple Actions in one endpoint method.
 - **Special:** A resource Controller may expose multiple related endpoint methods.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 presentation. `app/Modules/{Module}/Presentation/Http/Controllers/`
+
+## Naming Convention
+
+- **File / class:** `{Resource}Controller.php` / `{Resource}Controller` (for example, `ExpenseController`).
+- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Http\\Controllers`.
+- **Endpoint methods:** Use conventional resource/action names in camelCase (for example, `index`, `show`, `store`, `update`, `destroy`); each endpoint method invokes one Action.
+- **Dependencies:** Name injected Action properties in camelCase; Request and Resource classes use their own documented suffix conventions.
 
 ## Rules
 - Inject Actions through the constructor; method parameters are request/route data.
