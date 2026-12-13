@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -27,13 +29,29 @@ class Business extends Model
         return $business;
     }
 
-    public static function updateSaldoTotal($monto)
+    public static function ledgerBusiness(?string $businessId): self
     {
-        $business = Business::first();
-        if (!is_null($business)) {
-            $business->saldo_total = $business->saldo_total + ($monto);
-            $business->update();
+        if ($businessId === null) {
+            // Only legacy callers that historically initialized the business use this method.
+            $business = new self;
+            $business->save();
+            $businessId = (string) $business->getRawOriginal('id');
         }
+
+        return self::ledgerQuery($businessId)->lockForUpdate()->firstOrFail();
+    }
+
+    public static function updateSaldoTotal(?string $businessId, BigDecimal $amount): void
+    {
+        if ($businessId !== null) {
+            // Decimal literal + DECIMAL column; no float conversion or stale model balance.
+            self::ledgerQuery($businessId)->increment('saldo_total', (string) $amount->toScale(2));
+        }
+    }
+
+    private static function ledgerQuery(string $businessId): Builder
+    {
+        return self::query()->whereRaw('businesses.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$businessId]);
     }
 
     public function disabledReportPublic()

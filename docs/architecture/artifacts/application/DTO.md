@@ -7,6 +7,9 @@ application. `app/Modules/{Module}/Application/{Context}/DTOs/`
 - One DTO per feature/use case; share only identical semantic contracts.
 - Use readonly typed fields; inheritance only for genuine substitutable shared contracts (base cannot be final). Prefer composition.
 - No Request, Model or transport dependency.
+- For Finance writes, use a neutral `FinancialActor` value built only from trusted adapter context. Its ID identifies the actor but confers no authorization. Do not expose an actor-ID input field that callers can set arbitrarily. Use neutral `FinanceOperation` values (`RegisterIncome`, `RegisterExpense`) in application idempotency contracts, never a transport-specific persistence-column name.
+- Data-bearing HTTP FormRequests delegate `rules()` and `messages()` to an application DTO that owns the input contract. The DTO remains framework-independent; use neutral rule strings/arrays (including enum values) and keep transport-specific response behavior in the Request. Empty-input endpoints do not require synthetic input DTOs.
+- `{Resource}SearchDTO` defines static `rules()` and `messages()`. Presentation validates before construction. Map only supplied filter keys, retaining explicit null and empty values. For searches that expose ordering and pagination, carry the ordered field-to-direction map, `paginate`, `page` and `per_page` as validated, normalized data.
 
 ## Example
 `CreateExpenseDTO.php` (illustrative target PHP; not existing schema).
@@ -30,7 +33,64 @@ final readonly class CreateExpenseDTO extends BaseDTO {
 }
 ```
 
-Use `CreateExpenseDTO::from($validatedData)` with trusted actor fields and explicitly normalized types. DTO properties are snake_case. See [BaseDTO](../shared/BASE_DTO.md).
+Use `CreateExpenseDTO::from($validatedData)` with trusted actor fields and explicitly normalized types. DTO properties are snake_case. See [BaseDTO](../shared/BASE_DTO.md) and [Search Request](../presentation/REQUEST.md).
+
+## Search DTO example
+
+`IncomeSearchDTO.php` pairs with the illustrative `IncomeSearchRequest`. Only validated input reaches `fromValidated()`.
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\Modules\Finance\Application\Incomes\DTOs;
+
+use App\Shared\DTOs\BaseDTO;
+
+final readonly class IncomeSearchDTO extends BaseDTO
+{
+    public function __construct(
+        public array $filters,
+        public array $sort,
+        public bool $paginate,
+        public int $page,
+        public int $per_page,
+    ) {}
+
+    public static function fromValidated(array $data): self
+    {
+        $filters = array_intersect_key($data, ['amount' => true]);
+        if (isset($filters['amount'])) {
+            $filters['amount'] = (int) $filters['amount'];
+        }
+
+        return new self(
+            filters: $filters,
+            sort: $data['sort'] ?? [],
+            paginate: (bool) ($data['paginate'] ?? true),
+            page: (int) ($data['page'] ?? 1),
+            per_page: (int) ($data['per_page'] ?? 20),
+        );
+    }
+
+    public static function rules(): array
+    {
+        return [
+            'amount' => ['nullable', 'integer'],
+            'sort' => ['sometimes', 'array'],
+            'sort.*' => ['required', 'in:asc,desc'],
+            'paginate' => ['sometimes', 'boolean'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+        ];
+    }
+
+    public static function messages(): array
+    {
+        return ['sort.*.in' => 'Use asc or desc.'];
+    }
+}
+```
 
 ## Testing
 Test mapping and nontrivial normalization.

@@ -6,6 +6,8 @@ application. `app/Modules/{Module}/Application/Contracts/`
 ## Rules
 - Define technical ports needed by use cases.
 - No framework types in ports.
+- Repository-search framework behavior belongs in Infrastructure; Application ports stay framework-free and expose only use-case needs.
+- An Application transaction port exposes the use-case boundary (for example, `run(Closure $operation): mixed`); its Infrastructure adapter manages the database transaction and any required technical locks. Actions own the steps inside the callback. Repositories own SQL and lock mechanics, not use-case transaction orchestration.
 
 ## Example
 `TransactionManagerInterface.php` (illustrative target PHP; not existing schema).
@@ -21,6 +23,8 @@ interface TransactionManagerInterface {
     public function run(Closure $operation): mixed;
 }
 ```
+
+Dios Vivo keeps a single shared `Business` row for the whole application. Repositories read or lock the first active business by ascending id; writes still require that row to exist. `BaseRepository::run()` provides a generic transaction boundary on the repository connection, so an Action can run its steps across several repositories atomically. A dedicated transaction adapter per use case is unnecessary; do not introduce one without a real requirement.
 
 ## Testing
 Verify adapter behavior.

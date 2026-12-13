@@ -3,6 +3,33 @@
 namespace App\Providers;
 
 use App\Models\Business;
+use App\Models\User;
+use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActorRepositoryInterface;
+use App\Modules\Accounts\Infrastructure\Repositories\GatewayFinancialActorRepository;
+use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
+use App\Modules\Finance\Domain\Contracts\CategorySearchRepositoryInterface;
+use App\Modules\Finance\Domain\Contracts\CategoryRepositoryInterface;
+use App\Modules\Finance\Domain\Contracts\BookRepositoryInterface;
+use App\Modules\Finance\Domain\Contracts\IdempotencyRepositoryInterface;
+use App\Modules\Finance\Domain\Contracts\MovementSearchRepositoryInterface;
+use App\Modules\Finance\Infrastructure\Repositories\CategorySearchRepository;
+use App\Modules\Finance\Infrastructure\Repositories\BusinessRepository;
+use App\Modules\Finance\Infrastructure\Repositories\CategoryRepository;
+use App\Modules\Finance\Infrastructure\Repositories\BookRepository;
+use App\Modules\Finance\Infrastructure\Repositories\MovementSearchRepository;
+use App\Modules\Finance\Infrastructure\Repositories\MySqlIdempotencyRepository;
+use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
+use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
+use App\Modules\Gateway\Application\Contracts\GatewayQrEncoder;
+use App\Modules\Gateway\Domain\Contracts\GatewayActorReplayRepositoryInterface;
+use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
+use App\Modules\Gateway\Infrastructure\Adapters\FileGatewayLifecycleLock;
+use App\Modules\Gateway\Infrastructure\Adapters\GatewayQrImageEncoder;
+use App\Modules\Gateway\Infrastructure\Clients\GatewayRestAssistantClient;
+use App\Modules\Gateway\Infrastructure\Repositories\GatewayIntegrationRepository;
+use App\Modules\Gateway\Infrastructure\Repositories\MySqlGatewayActorReplayRepository;
+use App\Modules\Gateway\Presentation\Http\Middleware\RequireEnabledGatewayAdministrator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -17,7 +44,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        $this->app->bind(GatewayFinancialActorRepositoryInterface::class, GatewayFinancialActorRepository::class);
+        $this->app->bind(BusinessRepositoryInterface::class, BusinessRepository::class);
+        $this->app->bind(CategorySearchRepositoryInterface::class, CategorySearchRepository::class);
+        $this->app->bind(CategoryRepositoryInterface::class, CategoryRepository::class);
+        $this->app->bind(MovementSearchRepositoryInterface::class, MovementSearchRepository::class);
+        $this->app->bind(BookRepositoryInterface::class, BookRepository::class);
+        $this->app->bind(IdempotencyRepositoryInterface::class, MySqlIdempotencyRepository::class);
+        $this->app->bind(GatewayActorReplayRepositoryInterface::class, MySqlGatewayActorReplayRepository::class);
+        $this->app->bind(GatewayAssistantClient::class, GatewayRestAssistantClient::class);
+        $this->app->bind(GatewayIntegrationRepositoryInterface::class, GatewayIntegrationRepository::class);
+        $this->app->bind(GatewayLifecycleLock::class, FileGatewayLifecycleLock::class);
+        $this->app->bind(GatewayQrEncoder::class, GatewayQrImageEncoder::class);
     }
 
     /**
@@ -31,7 +69,16 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        $enabledAdministrator = static fn (User $user): bool => $user->isEnabledAdmin();
+        Gate::define(RequireEnabledGatewayAdministrator::ABILITY, $enabledAdministrator);
+        Gate::define('manage-user-accounts', $enabledAdministrator);
+
         view()->composer('*',function($view){
+            // These screens do not use business data; the legacy helper can create a row on read.
+            if (Route::is('admin.gateway.whatsapp.index', 'password.confirm')) {
+                return;
+            }
+
             $business = Business::getBusiness();
             if(auth()->check()){
                 $business = Business::getBusiness();

@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Finance\Infrastructure\Repositories;
+
+use App\Modules\Finance\Domain\Contracts\IdempotencyRepositoryInterface;
+use App\Modules\Finance\Domain\Enums\FinanceOperation;
+use App\Modules\Finance\Domain\Exceptions\MovementWriteRejected;
+use Illuminate\Database\ConnectionInterface;
+use SensitiveParameter;
+
+final readonly class MySqlIdempotencyRepository implements IdempotencyRepositoryInterface
+{
+    public function __construct(private ConnectionInterface $database) {}
+
+    public function findReceipt(
+        string $businessId,
+        string $userId,
+        FinanceOperation $operation,
+        #[SensitiveParameter] string $key,
+    ): ?array {
+        $row = $this->database->table('mcp_idempotency_records')
+            ->whereRaw('business_id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$businessId])
+            ->whereRaw('user_id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$userId])
+            ->where('tool', $this->legacyToolName($operation))
+            ->where('idempotency_key', $key)
+            ->lockForUpdate()
+            ->first(['payload_hash', 'stored_result']);
+        if ($row === null) {
+            return null;
+        }
+
+        $data = json_decode($row->stored_result, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($data) || ! is_string($data['movement_id'] ?? null) || ! is_string($data['date'] ?? null)
+            || ! is_int($data['category_id'] ?? null) || ! is_string($data['type'] ?? null)
+            || ! is_string($data['amount'] ?? null) || ! is_string($data['balance'] ?? null)) {
+            throw MovementWriteRejected::unavailable();
+        }
+        return [
+            'payload_hash' => $row->payload_hash,
+            'result' => [
+                'movement_id' => $data['movement_id'],
+                'date' => $data['date'],
+                'category_id' => $data['category_id'],
+                'type' => $data['type'],
+                'amount' => $data['amount'],
+                'balance' => $data['balance'],
+            ],
+        ];
+    }
+
+    public function storeReceipt(
+        string $businessId,
+        string $userId,
+        FinanceOperation $operation,
+        #[SensitiveParameter] string $key,
+        string $hash,
+        array $result,
+    ): void {
+        if (! $this->database->table('mcp_idempotency_records')->insert([
+            'business_id' => $businessId,
+            'user_id' => $userId,
+            'tool' => $this->legacyToolName($operation),
+            'idempotency_key' => $key,
+            'payload_hash' => $hash,
+            'stored_result' => json_encode($result, JSON_THROW_ON_ERROR),
+        ])) {
+            throw MovementWriteRejected::unavailable();
+        }
+    }
+
+    private function legacyToolName(FinanceOperation $operation): string
+    {
+        return match ($operation) {
+            FinanceOperation::RegisterIncome => 'register_income',
+            FinanceOperation::RegisterExpense => 'register_expense',
+        };
+    }
+}

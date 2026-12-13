@@ -73,12 +73,13 @@
         });
 
         function changeStateUser(id) {
-            url = "{{url('/')}}/admin/users/" + id + "/changeState";
+            const url = "{{url('/')}}/admin/users/" + id + "/changeState";
             $.ajax({
-                type: "GET",
+                type: "PATCH",
                 url: url,
+                headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')},
                 success: function(response) {
-                    toastr.success(response.mensaje, 'usuario actualizada');
+                    toastr.success(response.message, 'Usuario actualizado');
                     toastr.options.closeDuration = 10000;
                     toastr.options.timeOut = 10000;
                     toastr.options.extendedTimeOut = 10000;

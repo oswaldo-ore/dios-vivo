@@ -7,6 +7,7 @@ presentation. `app/Mcp/Presentation/Tools/{Context}/`
 - Constructor injection required where SDK supports it; verify construction and parent initialization in D04. Document SDK-required exceptions.
 - One Tool per capability; use SDK schema, validation and response APIs.
 - Trusted identity only; call one Action, no queries or business rules.
+- For Finance, map authenticated context to neutral `FinancialActor`, then invoke the same Action and DTO contract available to possible HTTP and Job consumers. Do not accept actor ID or `FinanceOperation` as tool arguments. The Action selects the operation; preserve existing business policy.
 - Illustrative SDK API must be verified against installed version; use structured response and persistent idempotency for production writes.
 
 ## Example
@@ -47,5 +48,37 @@ final class CreateExpenseTool extends Tool {
 }
 ```
 
+## Finance write adapter example
+
+This excerpt reflects the existing MCP actor mapping and names. The validation result represents typed normalized values from the shared write-input mapper; caller arguments contain no actor or operation enum.
+
+```php
+$gatewayActor = $httpRequest->attributes->get(GatewayFinancialActor::class);
+if (! $gatewayActor instanceof GatewayFinancialActor) {
+    return Response::error('actor_required');
+}
+
+$arguments = MovementWriteInput::validate($request->all());
+if ($arguments === null) {
+    return Response::error('invalid_arguments');
+}
+
+return Response::structured($this->action->execute(
+    new RegisterIncomeDTO(
+        new FinancialActor($gatewayActor->gatewayActorId()),
+        ...$arguments,
+    ),
+));
+```
+
+The same `RegisterIncomeAction` and `RegisterIncomeDTO` are used by possible HTTP/Job adapters (examples: [Controller](CONTROLLER.md), [Job](JOB.md)); those are illustrative consumers, not current production callers. Authentication/actor derivation is transport-specific, while business policy remains as currently defined.
+
 ## Testing
 Test discovery, schema, identity, errors and execution.
+
+
+## Gateway integration boundary
+
+See the [Dios Vivo/Gateway integration plan](../../../plans/mcp-gateway/README.md) and [actor-authentication contract](../../../plans/mcp-gateway/CONTRACT.md).
+
+For Gateway-originated `tools/call` requests, DV02 middleware verifies the signed actor assertion before SDK dispatch and resolves its `externalSubject` to an existing enabled Laravel User. The Tool obtains the verified actor from the current HTTP request and passes it explicitly through its DTO to its single Action. Tool arguments and the Gateway technical principal are not actor sources. Actor state must never persist across requests. DV04 verifies client compatibility after the five Tools are registered.

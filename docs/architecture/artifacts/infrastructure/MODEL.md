@@ -4,8 +4,9 @@
 infrastructure. `app/Modules/{Module}/Infrastructure/Models/`
 
 ## Rules
-- Persistence only; reuse legacy models where possible.
-- Schema and casts must match audited database.
+- Define the persistence table, attributes, casts, relationships and reusable scopes against the audited schema. Reuse existing models and preserve their scopes.
+- Repositories query models. Controllers and Actions do not use them directly. Keep complex business workflows and application orchestration out of models.
+- Persistence models and historical column names are infrastructure details. In particular, the legacy `mcp_idempotency_records.tool` mapping must not leak into Finance's core `FinanceOperation` contract; preserve its existing schema and key semantics.
 
 ## Example
 `ExpenseModel.php` (illustrative target PHP; not existing schema).

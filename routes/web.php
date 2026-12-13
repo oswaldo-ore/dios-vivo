@@ -12,6 +12,15 @@ use App\Http\Controllers\ReportBookDiaryController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WhatsappController;
+use App\Modules\Gateway\Presentation\Http\Controllers\DisconnectWhatsAppController;
+use App\Modules\Gateway\Presentation\Http\Controllers\GetWhatsAppStatusController;
+use App\Modules\Gateway\Presentation\Http\Controllers\ReconnectWhatsAppController;
+use App\Modules\Gateway\Presentation\Http\Controllers\RenewWhatsAppQrController;
+use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppPanelController;
+use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppQrController;
+use App\Modules\Gateway\Presentation\Http\Controllers\StartWhatsAppConnectionController;
+use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayWhatsAppResponse;
+use App\Modules\Gateway\Presentation\Http\Middleware\RequireEnabledGatewayAdministrator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -79,11 +88,13 @@ Route::prefix('admin')->group(function(){
         Route::put('business/{business}',[BusinessController::class,'update'])->name('business.update');
         Route::post('business/clear/report/public',[BusinessController::class,'clearReportPublic'])->name('business.clear.report.public');
 
-        Route::get('users/',[UserController::class,'index'])->name('users.index');
-        Route::post('users/',[UserController::class,'store'])->name('users.store');
-        Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
-        Route::delete('users/{user}', [UserController::class, 'destroy'])->name('user.destroy');
-        Route::get('users/{user}/changeState', [UserController::class, 'changeState'])->name('user.change');
+        Route::middleware('can:manage-user-accounts')->group(function () {
+            Route::get('users/', [UserController::class, 'index'])->name('users.index');
+            Route::post('users/', [UserController::class, 'store'])->name('users.store');
+            Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::delete('users/{user}', [UserController::class, 'destroy'])->name('user.destroy');
+            Route::patch('users/{user}/changeState', [UserController::class, 'changeState'])->name('user.change');
+        });
         Route::get('users/profile/{user}', [UserController::class, 'myProfile'])->name('user.profile');
         Route::put('users/profile/{user}/update', [UserController::class, 'myProfileUpdate'])->name('user.profile.update');
 
@@ -93,6 +104,21 @@ Route::prefix('admin')->group(function(){
         Route::put('rols/{user}', [RolController::class, 'update'])->name('rols.update');
         Route::delete('rols/{user}', [RolController::class, 'destroy'])->name('user.destroy');
         Route::get('rols/{user}/changeState', [RolController::class, 'changeState'])->name('user.change');*/
+
+        Route::prefix('gateway/whatsapp')->name('admin.gateway.whatsapp.')
+            ->middleware([RequireEnabledGatewayAdministrator::class, ProtectGatewayWhatsAppResponse::class])
+            ->group(function () {
+                Route::get('/', ShowWhatsAppPanelController::class)->name('index');
+                Route::post('start', StartWhatsAppConnectionController::class)->name('start');
+                Route::get('status', GetWhatsAppStatusController::class)->name('status');
+                Route::post('qr', ShowWhatsAppQrController::class)->name('qr');
+                Route::post('qr/renew', RenewWhatsAppQrController::class)->name('qr.renew');
+
+                Route::middleware('password.confirm:password.confirm,300')->group(function () {
+                    Route::post('disconnect', DisconnectWhatsAppController::class)->name('disconnect');
+                    Route::post('reconnect', ReconnectWhatsAppController::class)->name('reconnect');
+                });
+            });
 
         Route::get('whatsapp/start-session',[WhatsappController::class,'startSession'])->name('admin.business.whatsapp.startSession');
         Route::get('whatsapp/status-session',[WhatsappController::class,'statusSession'])->name('admin.business.whatsapp.statusSession');

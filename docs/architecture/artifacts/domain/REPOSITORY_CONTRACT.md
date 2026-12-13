@@ -5,7 +5,8 @@ domain. `app/Modules/{Module}/Domain/Contracts/`
 
 ## Rules
 - Define domain persistence needs, not Eloquent query APIs.
-- Group by aggregate or cohesive persistence responsibility.
+- Group by aggregate or cohesive persistence responsibility. Use `{Resource}RepositoryInterface` for general persistence and `{Resource}SearchRepositoryInterface` for specialized searches. Contracts use framework-free typed data, including criteria maps where appropriate; do not depend on Application DTOs, Eloquent, or transport pagination types.
+- Place a search port in `Application/Contracts/` when it belongs specifically to an Application use case. Bind concrete implementations in a composition root.
 
 ## Example
 `ExpenseRepositoryInterface.php` (illustrative target PHP; not existing schema).

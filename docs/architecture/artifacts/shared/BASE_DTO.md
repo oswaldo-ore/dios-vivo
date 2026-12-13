@@ -8,7 +8,7 @@
 - from(array) maps exact constructor parameter names regardless of order. Reject unknown keys, missing required keys and incompatible types; honor defaults and explicit nullable values. No implicit coercion or recursive hydration.
 - Use validated, explicitly normalized data and trusted actor identity only. No mass assignment from raw requests. No business validation, framework dependency or service resolution.
 - toArray returns initialized public properties shallowly; do not expose it directly as an API Resource. Never include secrets in logs.
-- Implement after PHP upgrade; this is a reference, not a runtime file yet.
+- Implemented at `app/Shared/DTOs/BaseDTO.php`; this document describes the intended shared runtime contract. Keep behavior aligned with the implementation.
 
 ## Example
 ```php

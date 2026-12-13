@@ -9,7 +9,7 @@ The single Dios Vivo MCP server is an inbound protocol adapter. It exposes serve
 ## SDK contract
 The Laravel MCP base class is `Laravel\Mcp\Server`. The application class is named `McpServer` as agreed for this project; do not confuse the application class with the SDK base class. Register it through the official `routes/ai.php` mechanism using `Mcp::web()` for the remote MVP endpoint.
 
-Laravel's generator currently writes to `app/Mcp/Servers`. D04 must verify the custom PSR-4 path and generator workflow. If the generator cannot target the agreed path safely, generate to its default and move the class with matching namespace/imports; never keep duplicate Server classes.
+Laravel's generator defaults to `app/Mcp/Servers`. D04 verified the custom PSR-4 path, SDK discovery and generator workflow, so the accepted class stays in `app/Mcp/Presentation/Servers`; never keep duplicate Server classes or treat the generator default as a second application server.
 
 ## Example
 Illustrative structure only; confirm attributes and registration against the Composer-locked SDK version.

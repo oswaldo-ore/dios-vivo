@@ -19,7 +19,7 @@
                     <p>Estas seguro que desea eliminar <strong>{{ $category->name }}</strong>??</p>
                 </div>
             </div>
-            <form action="{{ route('category.destroy', $category->id) }}" method="post">
+            <form action="{{ route('category.destroy', $category->getRawOriginal('id')) }}" method="post">
                 @csrf
                 @method('delete')
 

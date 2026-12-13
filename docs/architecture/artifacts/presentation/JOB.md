@@ -8,6 +8,7 @@ presentation. `app/Modules/{Module}/Presentation/Jobs/`
 - One job per responsibility; delegate to Action.
 - Coordinator belongs in Application/Workflows; dispatch through port.
 - Reauthorize trusted actor on execution; define retry and persistent idempotency before enabling writes.
+- A possible Finance Job consumer stores only a server-owned durable execution-context reference, resolves it server-side during handling, and invokes the same `RegisterIncomeAction`/`RegisterIncomeDTO` as MCP. This is illustrative, not a current production Job. Never serialize an arbitrary actor ID as authority or accept an operation enum from payload.
 
 ## Example
 `ImportExpenseJob.php` (illustrative target PHP; not existing schema).
@@ -19,17 +20,23 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Presentation\Jobs;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use App\Modules\Finance\Application\Expenses\Actions\CreateExpenseAction;
-use App\Modules\Finance\Application\Expenses\DTOs\CreateExpenseDTO;
+use App\Modules\Finance\Application\Movements\Actions\RegisterIncomeAction;
+use App\Modules\Finance\Application\Movements\DTOs\RegisterIncomeDTO;
 
-final class ImportExpenseJob implements ShouldQueue {
+final class RegisterIncomeJob implements ShouldQueue {
     use Queueable;
-    public function __construct(public CreateExpenseDTO $dto) {}
-    public function handle(CreateExpenseAction $action): void {
-        $action->execute($this->dto);
+    public function __construct(public string $server_owned_context_reference) {}
+    public function handle(
+        RegisterIncomeAction $action,
+        TrustedExecutionContextResolver $contexts,
+    ): void {
+        $dto = $contexts->resolveRegisterIncome($this->server_owned_context_reference);
+        $action->execute($dto);
     }
 }
 ```
+
+The resolved DTO contains trusted `FinancialActor` context and validated typed fields. This delegates a possible queued invocation; it adds no job orchestration or business policy. See the same Action's [MCP](TOOL.md) and possible [HTTP](CONTROLLER.md) consumers.
 
 ## Testing
 Test dispatch, retry and duplicate delivery.

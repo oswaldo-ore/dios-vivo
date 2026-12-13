@@ -1,0 +1,108 @@
+{
+  "profile": "2025-11-25",
+  "sdk": "1.4.0",
+  "endpoint": "/mcp/dios-vivo",
+  "headers": {
+    "Accept": "application/json, text/event-stream",
+    "Content-Type": "application/json",
+    "MCP-Protocol-Version": "2025-11-25"
+  },
+  "limits": {
+    "response_bytes": 262144,
+    "total_response_bytes": 1048576,
+    "schema_bytes": 24576
+  },
+  "fixture": {
+    "audience": "https://gateway-fixture.example.test/mcp/dios-vivo",
+    "project_id": "fixture-project",
+    "connection_id": "fixture-connection",
+    "synthetic_assertion_key": "b29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb28",
+    "unix_time": 1797163200,
+    "user_id": 7,
+    "category_id": 11,
+    "balance": "7.20",
+    "currency": "Bs."
+  },
+  "unsupported_http_methods": {
+    "GET": {"status": 405, "allow": "POST"},
+    "DELETE": {"status": 405, "allow": "POST"}
+  },
+  "exchanges": {
+    "initialize": {
+      "send_protocol_header": false,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 0,
+        "method": "initialize",
+        "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "gateway", "version": "1.0.0"}}
+      },
+      "status": 200,
+      "response": {"jsonrpc": "2.0", "id": 0, "result": {"protocolVersion": "2025-11-25", "serverInfo": {"name": "Dios Vivo", "version": "1.0.0"}}}
+    },
+    "initialized": {
+      "request": {"jsonrpc": "2.0", "method": "notifications/initialized"},
+      "status": 202,
+      "response": null
+    },
+    "discovery": {
+      "request": {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+      "status": 200,
+      "response": {"jsonrpc": "2.0", "id": 1},
+      "tool_names": ["list_categories", "get_balance", "list_movements", "register_income", "register_expense"]
+    },
+    "read": {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "get_balance",
+          "arguments": {},
+          "_meta": {"gateway/actor-assertion": "v1.eyJhcmd1bWVudHNIYXNoIjoiNDQxMzZmYTM1NWIzNjc4YTExNDZhZDE2ZjdlODY0OWU5NGZiNGZjMjFmZTc3ZTgzMTBjMDYwZjYxY2FhZmY4YSIsImF1ZCI6Imh0dHBzOi8vZ2F0ZXdheS1maXh0dXJlLmV4YW1wbGUudGVzdC9tY3AvZGlvcy12aXZvIiwiY29ubmVjdGlvbklkIjoiZml4dHVyZS1jb25uZWN0aW9uIiwiZXhlY3V0aW9uS2V5IjoiZml4dHVyZTpiYWxhbmNlIiwiZXhwIjoxNzk3MTYzMjYwLCJleHRlcm5hbFN1YmplY3QiOiJkaW9zLXZpdm86dXNlcjo3IiwiaWF0IjoxNzk3MTYzMjAwLCJpc3MiOiJnYXRld2F5IiwianRpIjoiYTE3YjNiMjEtZGRlZS00YTFlLWFiMDgtMDAwMDAwMDAwMDAxIiwicHJvamVjdElkIjoiZml4dHVyZS1wcm9qZWN0Iiwic2NvcGVzIjpbImZpbmFuY2U6cmVhZCJdLCJzZXNzaW9uSWQiOiJmaXh0dXJlLXNlc3Npb24iLCJzdWIiOiJmaXh0dXJlLXVzZXItNyIsInRvb2wiOiJnZXRfYmFsYW5jZSJ9.aHn38hrAQ6q5MM3vL60Vr4gWnbGSGgd2ZuKP7dLlPrQ"}
+        }
+      },
+      "canonical_arguments": "{}",
+      "arguments_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "status": 200,
+      "response": {"jsonrpc": "2.0", "id": 2, "result": {"isError": false, "structuredContent": {"balance": "7.20", "currency": "Bs."}}}
+    },
+    "write": {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "register_income",
+          "arguments": {"idempotency_key": "fixture:income", "date": "2026-12-13", "amount": "0002.5", "description": "  Aporte sintético / válido  ", "category_id": 11},
+          "_meta": {"gateway/actor-assertion": "v1.eyJhcmd1bWVudHNIYXNoIjoiM2VjYjBhNjA3YjYyOTk4YWU2NDFjYzUwMjg5Y2U1Zjg1YTg2MDA3N2NlMTczNmVhMTA4ODQyNTdhYmQwOTUxMiIsImF1ZCI6Imh0dHBzOi8vZ2F0ZXdheS1maXh0dXJlLmV4YW1wbGUudGVzdC9tY3AvZGlvcy12aXZvIiwiY29ubmVjdGlvbklkIjoiZml4dHVyZS1jb25uZWN0aW9uIiwiZXhlY3V0aW9uS2V5IjoiZml4dHVyZTppbmNvbWUiLCJleHAiOjE3OTcxNjMyNjAsImV4dGVybmFsU3ViamVjdCI6ImRpb3Mtdml2bzp1c2VyOjciLCJpYXQiOjE3OTcxNjMyMDAsImlzcyI6ImdhdGV3YXkiLCJqdGkiOiJhMTdiM2IyMS1kZGVlLTRhMWUtYWIwOC0wMDAwMDAwMDAwMDIiLCJwcm9qZWN0SWQiOiJmaXh0dXJlLXByb2plY3QiLCJzY29wZXMiOlsiZmluYW5jZTp3cml0ZSJdLCJzZXNzaW9uSWQiOiJmaXh0dXJlLXNlc3Npb24iLCJzdWIiOiJmaXh0dXJlLXVzZXItNyIsInRvb2wiOiJyZWdpc3Rlcl9pbmNvbWUifQ.Jcv-6KZqZMRHJIkwIyPt_zqIfLacoBB8TAa4uuTCSTk"}
+        }
+      },
+      "canonical_arguments": "{\"amount\":\"0002.5\",\"category_id\":11,\"date\":\"2026-12-13\",\"description\":\"  Aporte sintético / válido  \",\"idempotency_key\":\"fixture:income\"}",
+      "arguments_sha256": "3ecb0a607b62998ae641cc50289ce5f85a860077ce1736ea10884257abd09512",
+      "status": 200,
+      "response": {"jsonrpc": "2.0", "id": 3, "result": {"isError": false, "structuredContent": {"date": "2026-12-13", "category_id": 11, "type": "ingreso", "amount": "2.50", "balance": "9.70"}}}
+    },
+    "write_conflict": {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "register_income",
+          "arguments": {"idempotency_key": "fixture:income", "date": "2026-12-13", "amount": "2.51", "description": "Aporte sintético / válido", "category_id": 11},
+          "_meta": {"gateway/actor-assertion": "v1.eyJhcmd1bWVudHNIYXNoIjoiZmE1MDQwYjViYjlhZDNkYWQ1MjY5NDRkNjcyODRjOTE3MzY1ZjI0YWRkODljNTAyMzBlOWFlNTFjNDJlNzc0OSIsImF1ZCI6Imh0dHBzOi8vZ2F0ZXdheS1maXh0dXJlLmV4YW1wbGUudGVzdC9tY3AvZGlvcy12aXZvIiwiY29ubmVjdGlvbklkIjoiZml4dHVyZS1jb25uZWN0aW9uIiwiZXhlY3V0aW9uS2V5IjoiZml4dHVyZTppbmNvbWUiLCJleHAiOjE3OTcxNjMyNjAsImV4dGVybmFsU3ViamVjdCI6ImRpb3Mtdml2bzp1c2VyOjciLCJpYXQiOjE3OTcxNjMyMDAsImlzcyI6ImdhdGV3YXkiLCJqdGkiOiJhMTdiM2IyMS1kZGVlLTRhMWUtYWIwOC0wMDAwMDAwMDAwMDMiLCJwcm9qZWN0SWQiOiJmaXh0dXJlLXByb2plY3QiLCJzY29wZXMiOlsiZmluYW5jZTp3cml0ZSJdLCJzZXNzaW9uSWQiOiJmaXh0dXJlLXNlc3Npb24iLCJzdWIiOiJmaXh0dXJlLXVzZXItNyIsInRvb2wiOiJyZWdpc3Rlcl9pbmNvbWUifQ.umGLE2V6o-y30Jrs3_tql7sF5xYF4Dw8Q9nXTOJ2bXg"}
+        }
+      },
+      "canonical_arguments": "{\"amount\":\"2.51\",\"category_id\":11,\"date\":\"2026-12-13\",\"description\":\"Aporte sintético / válido\",\"idempotency_key\":\"fixture:income\"}",
+      "arguments_sha256": "fa5040b5bb9ad3dad526944d67284c917365f24add89c50230e9ae51c42e7749",
+      "status": 200,
+      "response": {"jsonrpc": "2.0", "id": 4, "result": {"isError": true, "content": [{"type": "text", "text": "idempotency_conflict"}]}}
+    },
+    "missing_actor": {
+      "request": {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "get_balance", "arguments": {}}},
+      "status": 403,
+      "response": {"jsonrpc": "2.0", "id": 5, "error": {"code": -32602, "message": "MCP actor is not authorized."}},
+      "correlation_id": "uuid"
+    }
+  }
+}

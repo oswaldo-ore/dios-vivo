@@ -28,3 +28,10 @@ final readonly class LaravelExpenseAuthorizer implements ExpenseAuthorizerInterf
 
 ## Testing
 Test cross-user denial.
+
+
+## Gateway actor authentication boundary
+
+See the [Dios Vivo/Gateway integration plan](../../../plans/mcp-gateway/README.md) and [actor-authentication contract](../../../plans/mcp-gateway/CONTRACT.md).
+
+The Gateway signed actor assertion is an authentication/context input, not a business permission. Verify it in the MCP HTTP authentication/context middleware, map the signed externalSubject to the existing enabled Laravel User, then pass that resolved actor to the normal business authorization adapter. The adapter must not parse Gateway metadata, validate HMACs, accept raw external subjects from Tools or bypass existing business policies. Keep the technical integration principal distinct from the resolved human actor.

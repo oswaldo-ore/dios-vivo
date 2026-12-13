@@ -1,12 +1,19 @@
 # APPLICATION SERVICE
 
 ## Layer and location
-application. `app/Modules/{Module}/Application/Services/`
+application. Use `app/Modules/{Module}/Application/{Context}/Services/` for a service scoped to an existing application context, or `app/Modules/{Module}/Application/Services/` for a module-level service shared across contexts.
 
 ## Rules
-- Use only for cohesive reusable application collaboration.
+- Use only for a narrow, justified application capability shared by or composed within use cases. Reusability or reducing a method's line count alone does not justify extraction.
+- Keep the use-case sequence, decisions, transaction boundary, and result in the Action. A Service may implement a distinct capability but must not merely accept a use case and perform its entire flow; prefer private Action methods for local decomposition.
+- Follow Application dependency rules: depend on Domain and framework-free application ports, never Eloquent, DB, or transport. Infrastructure persistence belongs behind repository/application contracts.
 - Example assumes already validated same-currency inputs; do not sum mixed currencies.
 - No direct persistence or transport.
+
+## Review criteria
+- Does this class own one clearly named capability rather than duplicate or conceal an Action?
+- Would a focused private method keep local logic clearer without creating a new abstraction?
+- Are dependencies permitted for Application, and is persistence still performed by Infrastructure?
 
 ## Example
 `ExpenseSummaryService.php` (illustrative target PHP; not existing schema).
@@ -24,6 +31,17 @@ final class ExpenseSummaryService {
             static fn (Expense $expense): int => $expense->amount->minorUnits,
             $expenses
         ));
+    }
+}
+```
+
+Incorrect: a Service that is only a second entry point for the same use case:
+
+```php
+final readonly class RegistrationService {
+    public function __construct(private RegistrationRepositoryInterface $registrations) {}
+    public function execute(RegisterDTO $dto): Result {
+        // authorization, transaction, decisions and every use-case step moved here
     }
 }
 ```

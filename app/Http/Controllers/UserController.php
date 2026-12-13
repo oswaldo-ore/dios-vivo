@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UserRequest;
+use App\Modules\Accounts\Application\Users\DTOs\ChangeOwnPasswordDTO;
+use App\Modules\Accounts\Application\Users\DTOs\CreateUserDTO;
+use App\Modules\Accounts\Application\Users\DTOs\UpdateUserDTO;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -41,7 +44,9 @@ class UserController extends Controller
     public function store(UserRequest $request)
     {
         try {
-            $user = User::createUser($request);
+            $user = User::createUser(CreateUserDTO::from(
+                $request->validated() + ['telephone' => $request->telephone],
+            ));
             return redirect('admin/users')->with('success','Usuario registrado correctamente');
         } catch (\Throwable $th) {
             return back()->with('error','No se pudo crear el usuario'.$th->getMessage());
@@ -79,6 +84,8 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        $request->validate(UpdateUserDTO::rules(), UpdateUserDTO::messages());
+
         try {
             $user = User::updateUser($request,$user);
             return redirect('admin/users')->with('success','Usuario actualizado correctamente');
@@ -112,16 +119,28 @@ class UserController extends Controller
         }
     }
 
-    public function myProfile(User $user){
+    public function myProfile(Request $request, User $user){
+        $this->authorizeProfile($request, $user);
+
         $user->rol;
         return view('admin.users.update',compact('user'));
     }
     public function myProfileUpdate(Request $request,User $user){
+        $this->authorizeProfile($request, $user);
+        if ($request->has('change_password')) {
+            $request->validate(ChangeOwnPasswordDTO::rules(), ChangeOwnPasswordDTO::messages());
+        }
+
         try {
            User::updateMyProfile($request,$user);
-            return response()->json(['codigo'=> 0,"message"=>"Perfil actualizado con éxito","data" => $user]);
-        } catch (\Throwable $th) {
-            return response()->json(['codigo'=> 0,"message"=>"No se pudo actualizar el usuario ".$th->getTraceAsString(),"data" => ""]);
-        }
+             return response()->json(['codigo'=> 0,"message"=>"Perfil actualizado con éxito","data" => $user]);
+         } catch (\Throwable $th) {
+             return response()->json(['codigo'=> 1,"message"=>"No se pudo actualizar el usuario","data" => ""]);
+         }
+    }
+
+    private function authorizeProfile(Request $request, User $user): void
+    {
+        abort_unless((string) $request->user()->getRawOriginal('id') === (string) $user->getRawOriginal('id'), 403);
     }
 }

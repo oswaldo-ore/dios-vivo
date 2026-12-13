@@ -6,6 +6,12 @@ domain. `app/Modules/{Module}/Domain/Services/`
 ## Rules
 - Pure business collaboration that does not naturally belong to one entity.
 - No infrastructure or orchestration.
+- Keep it narrow and justified by a domain capability that spans concepts or does not belong to one entity. Do not move application use-case sequencing into the Domain.
+- Depend only on Domain concepts; it must not depend on Application, Infrastructure, Laravel, persistence, or transport.
+
+## Review criteria
+- Is this a domain rule/capability rather than a use-case step or technical operation?
+- Could the behavior belong naturally to an entity instead?
 
 ## Example
 `ExpenseLimitService.php` (illustrative target PHP; not existing schema).
@@ -24,6 +30,8 @@ final class ExpenseLimitService {
     }
 }
 ```
+
+Do not put repository calls, authorization orchestration, or transaction handling in a Domain Service.
 
 ## Testing
 Test business rule.
