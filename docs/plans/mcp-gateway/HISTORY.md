@@ -10,7 +10,7 @@ The following entries are copied from docs/plans/update-laravel/HISTORY.md at PR
 - D04-05: Reported five MCP tests (60 assertions) and MCP Inspector 2.13.0 initialize/tools-list/tools-call, disposable test runtime and token removed.
 - D04 accepted: Infrastructure only; current catalogue still only smoke_test, not the five finance tools.
 
-Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Upgrade D00–D03 history remains in update-laravel/HISTORY.md.
+The accepted D04 results above are the retained historical evidence summary; the former detailed task document was removed after its current infrastructure invariants and reuse decisions were captured in the active contract, DV00 discovery evidence and PR4 audit. Upgrade D00–D03 history remains in update-laravel/HISTORY.md.
 
 ## 2026-12-12 — Documentation migration
 - Reviewed PR #4 and current D04–D08/MCP_SERVER_PLAN docs statically.
@@ -44,7 +44,15 @@ Original exact task evidence is archived in legacy/D04_MCP_INFRASTRUCTURE.md. Up
 ## 2026-12-12 — Consolidated delivery roadmap
 
 - Applied the repository `create-plan` skill and planning checklist. Consolidated the eight active DV01–DV08 phase files into five delivery-section checklists while retaining the original task IDs and acceptance intent.
-- Kept DV00 discovery, CONTRACT, EXECUTION, audits, references, HISTORY and the legacy archive as distinct sources because they serve separate normative/evidence purposes.
+- Kept DV00 discovery, CONTRACT, EXECUTION, audits, references and HISTORY as distinct sources because they serve separate normative/evidence purposes.
 - The five sections are: WhatsApp + technical integration; read Tools + Gemini fixtures; isolated financial writes; end-user authentication LAST + guarded Tool registration; joint acceptance + operations.
 - No new subplan tree or standalone module-layout document was added. The Laravel Gateway module structure and per-artifact responsibilities are included in the WhatsApp/integration section and root constraints.
 - This is documentary consolidation only. CONTRACT v1.0 was not changed; no runtime code, migrations, Gateway files, tests or live external calls were changed/run. DV00-04 remains open.
+
+
+## 2026-12-12 — Superseded plan removal
+
+- Reviewed all six files formerly under `legacy/` against the five active delivery phases, CONTRACT.md, DV00 discovery, PR4 audit and this retained D04 history.
+- Removed the superseded D04–D08 task documents and original MCP_SERVER_PLAN. Current task requirements are represented in DV01–DV05; shared protocol/tool/auth decisions live in CONTRACT.md; completed D04 evidence remains summarized above and in PR4_AUDIT.md.
+- Old D05's token-owner authentication model and old D07/D08's independent-MCP-before-Gateway sequence were deliberately not copied because they conflict with the approved delegated-actor and WhatsApp-first architecture.
+- No runtime code, migrations, Gateway files or tests changed/run. CONTRACT.md remains unchanged; DV00-04 remains open.
