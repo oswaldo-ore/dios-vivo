@@ -1,3 +1,5 @@
+> **Supersession notice (2026-12-13):** The project REST authentication/provisioning statements in this historical MVP contract (including project_key path selection, admin_bearer storage and the old GatewayIntegration REST Bearer usage) are superseded for the new cross-repository integration work by the [Gateway ↔ Dios Vivo project integration master plan](../gateway-project-integration/README.md) and its [shared contracts](../gateway-project-integration/CONTRACTS.md). The existing GatewayIntegration model remains under review as the Sanctum PAT owner and replay-record parent; it is not authorized for deletion. The MCP Sanctum and HMAC actor-identity separation remains in force. Do not implement from superseded REST examples in this file.
+
 # Dios Vivo ↔ Gateway — CONTRACT v1.0
 
 **Dios Vivo implementation contract.** This document defines the Laravel side and the external Gateway boundary. It is not authorization to modify the Gateway repository. Gateway is assumed to implement its responsibilities according to this contract; Dios Vivo implements only its own REST client, MCP endpoint, identity verification, finance Tools and persistence.
