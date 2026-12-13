@@ -16,7 +16,7 @@ presentation. `app/Modules/{Module}/Presentation/Console/Commands/`
 ## Naming Convention
 
 - **File / class:** `{Purpose}Command.php` / `{Purpose}Command` (for example, `ImportExpensesCommand`).
-- **Namespace:** `App\\Modules\\{Module}\\Presentation\\Console\\Commands`.
+- **Namespace:** `App\Modules\{Module}\Presentation\Console\Commands`.
 - **CLI signature:** Use Laravel's command signature convention, normally a lowercase colon-separated name such as `expenses:import`; preserve registered command names.
 - **Methods:** Preserve Laravel lifecycle method names such as `handle()`; other methods and properties use camelCase.
 
