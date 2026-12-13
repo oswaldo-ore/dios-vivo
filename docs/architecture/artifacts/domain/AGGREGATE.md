@@ -9,9 +9,16 @@
 - **Allowed:** Enforce invariants at the aggregate root.
 - **Forbidden:** Persistence, infrastructure, Laravel or transport concerns.
 - **Special:** Existing example is illustrative and single-currency; actual business rules require audit.
+- **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
 domain. `app/Modules/{Module}/Domain/Aggregates/`
+
+## Naming Convention
+
+- **File / class:** `{AggregateRoot}.php` / `{AggregateRoot}` (for example, `Account.php` / `Account`).
+- **Namespace:** `App\\Modules\\{Module}\\Domain\\Aggregates`.
+- **Methods:** Name domain operations in camelCase; name the class for the aggregate root, not its table.
 
 ## Rules
 - Define consistency boundary and enforce invariants at root.
