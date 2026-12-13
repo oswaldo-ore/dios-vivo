@@ -56,3 +56,13 @@ The accepted D04 results above are the retained historical evidence summary; the
 - Removed the superseded D04–D08 task documents and original MCP_SERVER_PLAN. Current task requirements are represented in DV01–DV05; shared protocol/tool/auth decisions live in CONTRACT.md; completed D04 evidence remains summarized above and in PR4_AUDIT.md.
 - Old D05's token-owner authentication model and old D07/D08's independent-MCP-before-Gateway sequence were deliberately not copied because they conflict with the approved delegated-actor and WhatsApp-first architecture.
 - No runtime code, migrations, Gateway files or tests changed/run. CONTRACT.md remains unchanged; DV00-04 remains open.
+
+
+## 2026-12-12 — Dios Vivo scope and delivery order confirmed
+
+- Applied the repository `create-plan` skill and planning checklist. Reused DV00 audits; no new audit or new plan tree was created.
+- Confirmed Dios Vivo scope: six WhatsApp administration functions only; then a Laravel-side Gateway actor assertion verifier/user resolver; then all five finance Tools fully functional, including persisted income/expense writes; then MCP compatibility fixtures for the external Gateway/Gemini client; then acceptance/operations.
+- Clarified the boundary: Gateway owns Evolution, webhook, WhatsApp sender authentication/link/code, 10-minute challenge, fixed 24-hour session, conversation and Gemini. Dios Vivo assumes Gateway provides the signed actor assertion and verifies it locally; no Gateway code or plan is modified.
+- Kept `books.user_id` non-nullable. MCP writes must explicitly use the enabled existing Laravel user's ID resolved from canonical `externalSubject`; no null/fake/default/technical-token-owner attribution.
+- Replaced the previous ordering that postponed actor verification and write Tools until after user-auth implementation. No user linking, challenge, code or 24-hour session implementation is in the Dios Vivo plan.
+- No runtime code or migration was changed/run. No Gateway repository was modified. Existing test evidence remains historical and was not rerun.
