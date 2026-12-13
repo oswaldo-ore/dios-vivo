@@ -44,10 +44,10 @@ The orchestrator owns acceptance and shared progress. Delegate bounded tasks to 
 Read AGENTS.md once per session if not already loaded. Follow the active plan index to the relevant section only. Read history entries, evidence, architecture, source ranges and templates on demand; reuse valid checks and retained context. Never scan or reload the whole repository by default. Checklists are the progress source of truth; history records concise verified decisions. No checkpoint or per-attempt logs. Use resume-plan after interruption or model change.
 
 ### Artifact documentation lookup
-- Before creating, modifying or reviewing an artifact, locate it in [the artifact index](docs/architecture/artifacts/README.md) and read its `## Quick Contract`.
-- Read that artifact's complete specification when the task involves implementation details, technical decisions, exceptions, dependencies, integration behavior or testing nuances.
+- **Existing artifact:** Locate it in [the artifact index](docs/architecture/artifacts/README.md) and read its `## Quick Contract` first. Read the complete specification when implementation details, technical decisions, exceptions, dependencies, integration behavior or testing nuances are relevant.
+- **New artifact:** Do not look for a Quick Contract that does not exist. First consult the applicable architecture standards and artifact specifications for the closest relevant artifact/pattern. Use those rules to design the new artifact; add its own specification/Quick Contract only through the normal documentation process when required.
 - Do not read every artifact document by default. Use the index and task scope to select only relevant documents.
-- The Quick Contract is a compact navigation aid, not an independent normative source. Architecture standards remain authoritative; the complete artifact specification specializes them.
+- A Quick Contract is a compact presentation of its detailed specification, not an independent normative source. Architecture standards remain authoritative; artifact specifications specialize them.
 - If a Quick Contract conflicts with its detailed specification or an architecture standard, stop and report the exact conflict for approval. Do not choose one silently.
 - Plans define authorized scope and acceptance; they do not override architecture standards.
 
