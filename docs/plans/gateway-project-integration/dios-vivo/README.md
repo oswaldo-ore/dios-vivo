@@ -55,18 +55,18 @@ Tasks below are authoritative in this file.
 
 ### DV-03 — Persisted HMAC actor-verification configuration
 
-- [ ] **DV-03.1** Define persistent storage for expected audience, Gateway MCP connection ID and encrypted HMAC assertion key.
+- [ ] **DV-03.1** Define persistent HMAC actor-verification configuration associated with the existing GatewayIntegration principal: expected audience, Gateway MCP connection ID, encrypted assertion key and key version. First audit GatewayIntegration fields, relations, Sanctum token ownership, replay FK and all consumers; decide whether the data belongs in principal fields or a related configuration record before creating migrations.
 - [ ] **DV-03.2** Provision the same HMAC key independently to Gateway and Dios Vivo; never reuse project REST token or Sanctum PAT.
 - [ ] **DV-03.3** Derive audience from canonical MCP endpoint only if exact canonical equality and deployment URL behavior are tested; otherwise persist it.
-- [ ] **DV-03.4** Persist Gateway McpConnection.id because Dios Vivo cannot infer it from its own database.
+- [ ] **DV-03.4** Persist Gateway McpConnection.id in the GatewayIntegration-associated HMAC configuration because Dios Vivo cannot infer it from its own database.
 - [ ] **DV-03.5** Adapt BindGatewayFinancialActor to read secure configuration while preserving VerifyGatewayActorAssertion, replay claim, externalSubject resolution and request-scoped actor.
-- [ ] **DV-03.6** Define key version, rotation overlap and retirement; reject unknown versions and fail closed.
+- [ ] **DV-03.6** Define secure key handoff, key version, rotation overlap and retirement; reject unknown versions and fail closed. Keep the HMAC key separate from Sanctum PAT storage and project REST token configuration.
 - [ ] **DV-03.7** Add fixtures for externalSubject, jti, audience/project/connection mismatch, expiry, argument hash, scopes and replay.
 
 **Allowed write set:** HMAC config/storage model and repository, BindGatewayFinancialActor.php, HMAC/replay tests and docs. Do not edit config/gateway.php; DV-04 owns the final removal of migrated environment keys after DV-01 and DV-03 are accepted.  
 **Do not modify:** REST client/DTO files, Sanctum principal lifecycle files, Gateway repository.  
 **Dependencies:** CONTRACT-06/07; may parallelize with DV-02 only if storage/model files are disjoint.  
-**Acceptance:** no three manually managed HMAC env values remain unless documented blocker requires temporary retention; key is encrypted/private; issuer/verifier contract passes.  
+**Acceptance:** audience, connection ID and HMAC key are persistently associated with GatewayIntegration; the key is encrypted/private and separate from Sanctum PAT and project REST credentials; no manually managed HMAC env values remain after migration; issuer/verifier contract passes.  
 **Verification:** Pest unit/feature tests with synthetic signed assertions and concurrent replay tests.  
 **Complexity / worker:** High; one worker.
 
