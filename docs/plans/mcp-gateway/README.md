@@ -1,67 +1,70 @@
 # Dios Vivo — WhatsApp / Gateway / MCP integration
 
-Status: **CONTRACT v1.0 and reordered roadmap proposed for review**. Implementation is not authorized.
-Owner: Dios Vivo repository. Companion implementation: Gateway (independent NestJS application).
-Baseline: PR #4, branch feature/mcp, commit bc1e9c40c94b0dc691783c9477542b269e27ef50 (12 December 2026).
-Planning method: .opencode/skills/create-plan/SKILL.md and references/PLANNING_CHECKLIST.md.
+Status: **CONTRACT v1.0 and consolidated roadmap proposed; implementation remains gated by DV00-04 approval.**
+Owner: Dios Vivo repository. Gateway is a separate NestJS application.
+Baseline: PR #4, `feature/mcp`, inspected head `de7ed9b0d1c96fb37c70432f62b8a6b2aee0cd07`.
+Planning method: `.opencode/skills/create-plan/SKILL.md` and `references/PLANNING_CHECKLIST.md`.
 
 ## Goal
-From the Dios Vivo administration UI, manage a WhatsApp assistant through Gateway/Evolution API; connect Gateway as one authenticated MCP client; allow existing active Dios Vivo users to authenticate from WhatsApp and consult/register financial data through Gemini and MCP.
+From Dios Vivo's administration UI, manage one WhatsApp assistant through Gateway/Evolution; connect Gateway as one authenticated MCP client; let existing active Dios Vivo users authenticate from WhatsApp and consult/register financial data through Gemini and MCP.
 
-## Product decisions
-- WhatsApp assistant number: one Evolution instance managed by Gateway; QR and connection status surfaced in Dios Vivo administration. This is NOT end-user authentication.
-- MCP: one remote Streamable HTTP endpoint /mcp/dios-vivo, one gateway technical client configuration for the project. Reuse the official Laravel MCP SDK and existing D04 infrastructure.
-- Users: already exist in Dios Vivo; **all active users may read and register** within the existing singleton shared business ledger. No new user roles, ACL mirror, per-tool approvals or per-user ledgers.
-- User login: **Option A — link + six-digit one-time code**. Gateway sends a high-entropy login link and separate code to the originating WhatsApp sender. User opens the link, signs in through Dios Vivo's existing web login, and enters the code. Dios Vivo signs the server-to-server callback; Gateway verifies both proofs and creates the channel identity link/session. Never ask for passwords in WhatsApp.
-- Gateway owns the persistent WhatsApp identity link and a **fixed 24-hour session**. Session expires absolutely after 24 hours, without sliding or message-based renewal; user repeats link + code + Dios Vivo login after expiry. Dios Vivo remains the IdP and financial authorization authority.
-- The URL challenge and six-digit code expire together after **10 minutes**, are single-use and allow at most five incorrect attempts.
-- MVP administration covers only assistant WhatsApp setup and MCP integration. User-binding/session listings and individual revoke controls are explicitly deferred; internal security/operations revocation remains available.
-- Gemini proposes tool calls; Gateway validates, obtains confirmation for financial writes and executes; Laravel independently authorizes and executes. No direct Gemini-to-MCP transport or user-supplied actor keys.
-- Gateway stays generic/reusable; no direct access to Dios Vivo MySQL or replicated finance rules.
-- No merge, deployment, external WhatsApp test or production data access covered by planning authorization.
+## Non-negotiable order
+1. WhatsApp administration and service-to-service integration.
+2. Three read-only finance Tools and Gemini consumption fixtures.
+3. Income/expense write Tools built and tested only with synthetic identities.
+4. **End-user WhatsApp authentication LAST**, followed by signed actor verification and guarded registration of the five finance Tools.
+5. Joint acceptance and operations.
 
-## Baseline and migration
-- D00–D03 of update-laravel accepted and retained there. D04 infrastructure accepted in the historical plan and evidence moved here, **not reimplemented**.
-- Currently registered: /mcp/dios-vivo, auth:sanctum, CorrelateMcpErrors, McpServer, temporary smoke_test only; five finance tools **not present** in PR #4.
-- Old D04–D08 checklists and MCP_SERVER_PLAN archived unchanged under [legacy/](legacy/). They are **reference only**, not executable checklists. Original IDs retained in archive.
-- New authoritative checklist IDs: DV00–DV08. Gateway companion uses GW00–GW06 and must be adapted after inspecting its local code.
-- The original Laravel upgrade history was kept for D00–D03; the D04 execution evidence now lives in [HISTORY.md](HISTORY.md).
-- Existing architecture documentation may describe independent MCP without Gateway. Resolve its conflicts in DV00/DV04, never silently interpret it as current implementation authorization.
+End-user authentication (link, six-digit code, callback, fixed 24-hour session, signed actor assertion and replay protection) must not start before Sections 1–3 are accepted. Service credentials and manager authorization are earlier administrative prerequisites, not WhatsApp end-user authentication. Before the final section, finance calls on the normal MCP route must fail closed; no real user's financial data or writes may be exposed.
 
-## Proposed execution order and scope
+## Product and architecture decisions
+- One Evolution assistant instance is managed by Gateway; Dios Vivo owns the administrator panel and calls Gateway REST. Do not duplicate the panel in Gateway.
+- One remote Streamable HTTP MCP endpoint `/mcp/dios-vivo`, one Gateway technical client configuration. Reuse the official Laravel MCP SDK and accepted D04 infrastructure.
+- Existing active Dios Vivo users use the existing account/login. They share the existing singleton business ledger; no per-user ledger, new roles, duplicate ACL or manual per-tool approvals.
+- Option A user login: Gateway sends a high-entropy link and separate six-digit code to the originating WhatsApp sender. User signs into Dios Vivo and enters the code. Both expire together after 10 minutes, are single-use and allow at most five incorrect attempts. Gateway owns the persistent WhatsApp identity link and fixed, non-sliding 24-hour session.
+- Gemini proposes; Gateway validates and confirms writes; Laravel independently authorizes and executes. Gemini cannot choose identity, URL, credentials or permissions.
+- Gateway never accesses Dios Vivo MySQL or duplicates finance rules.
+- No merge, deployment, live WhatsApp test or production data access is implied by this plan.
 
-Stage numbers give scheduling priority; the existing DV and GW task IDs and owning checklists remain authoritative. Scope estimates are relative to this plan and exclude Gateway implementation. All stages require approval of both the contract and this roadmap. Dios Vivo implements against synthetic fixtures first; Gateway's stages run later under separate authorization.
+## Baseline
+- Laravel upgrade D00–D03 and MCP infrastructure D04 are accepted historical work; do not reimplement them.
+- PR #4 at inspected head `de7ed9b`: 11 commits, 43 changed paths, 1,748 additions and 223 deletions.
+- Current MCP route uses Sanctum and correlated error middleware. The server currently registers only temporary `smoke_test`; the five finance Tools are not yet implemented.
+- Original D04–D08 documents remain archived under [legacy/](legacy/) as reference only.
+- Completed discovery and evidence remain in [DV00](phases/DV00_DISCOVERY.md), [account/finance audit](audits/DV00_ACCOUNT_FINANCE.md), [Gateway contract audit](audits/DV00_GATEWAY_CONTRACT.md) and [PR4 audit](audits/PR4_AUDIT.md).
 
-| Stage | Existing task mapping and prerequisites | Scope and exit |
-| --- | --- | --- |
-| 0 — Discovery and approval | [DV00](phases/DV00_DISCOVERY.md). Explicit CONTRACT v1.0/schema and roadmap sign-off before any DV01 task. | **Medium**, evidence and approval only. Preserve completed discovery. |
-| 1 — WhatsApp administration | [DV01-01, 03, 04](phases/DV01_INTEGRATION_SECURITY.md) → [DV02-01/02](phases/DV02_WHATSAPP_ADMIN.md). Gateway GW01 is external verification, not a local coding dependency. | **Medium**, integration module, manager guard, outbound service credentials, panel, fake connection/QR/status/renew/disconnect/reconnect and safe failure states. |
-| 2 — Technical MCP configuration | [DV01-02](phases/DV01_INTEGRATION_SECURITY.md) + Stage 1 prerequisites → [DV02-03](phases/DV02_WHATSAPP_ADMIN.md). | **Medium**, scoped PAT, canonical endpoint, candidate discovery/test, activation/deactivation and revocation tests. Technical discovery is allowed; financial `tools/call` fails closed without the verified actor. |
-| 3 — Finance queries | [DV05-01–03](phases/DV05_READ_TOOLS.md) after Stage 2. | **Medium**, three read-only Tools/DTOs/Actions/repos and isolated Unit/Feature tests. No registration of finance Tools in the normal route yet. |
-| 4 — Gemini and MCP consumption contract | [DV02-05](phases/DV02_WHATSAPP_ADMIN.md) after the discovery boundary and read Tool schemas. Gateway [GW02 and GW04](GATEWAY_PLAN.md) later consume the same fixtures under separate approval. | **Small in Dios Vivo**, validate native catalog and fake proposal/read/error flow without Gemini/WhatsApp traffic. No duplicate orchestrator or finance logic. Stage 4 local fixture, not Gateway runtime, precedes Stage 5. |
-| 5 — Finance writes, isolated | [DV06-01–04](phases/DV06_WRITE_TOOLS.md) after Stage 4 and specific migration approval. Gateway [GW05](GATEWAY_PLAN.md) owns confirmation. | **High**, exact money migration rehearsal, transaction, idempotency, two write Tools and test-only drafts/synthetic actors; no normal-route registration or real writes. |
-| 6 — User binding and sessions | [DV03](phases/DV03_USER_AUTH.md) after isolated write preparation. Gateway GW03 later verifies challenge/session behavior against shared fixtures. | **High**, existing login and signed binding, ten-minute link+code/five attempts, 24-hour session contract, internal revocation; no link/session admin UI. |
-| 7 — Signed actor and finance enablement checks | [DV04](phases/DV04_DELEGATED_MCP.md) after DV03; then [DV05-04](phases/DV05_READ_TOOLS.md) and [DV06-05](phases/DV06_WRITE_TOOLS.md) for secured registration and local isolated protocol/concurrency evidence. | **High**, actor proof, replay protection, local account checks and parallel identity isolation. Register tools only behind approved guards and disabled live setup; no real user operations until joint acceptance and release approval. |
-| 8 — Joint acceptance and operations | [DV07](phases/DV07_ACCEPTANCE.md) after DV02–DV06 and Gateway GW01–GW05 joint evidence; [DV08](phases/DV08_OPERATIONS.md) after DV07 and owner release approval. | **High**, shared Unit/Feature/contract fixtures, true MySQL concurrency, regressions, monitoring/rollback rehearsal. User runs real E2E later. No deployment or live money by default. |
+## Authoritative delivery sections
 
-The proposed [Gateway module layout](references/GATEWAY_MODULE_LAYOUT.md) applies to stages 1, 2 and 6. Finance Tools remain in the existing MCP server and delegate to Finance. The priority inversion does not change any CONTRACT v1.0 requirement: before stages 6–7, early Tool verification runs via fixtures, Actions or the SDK testing helper, outside the normal financial execution route.
+There is one checklist per delivery section. The original DV task IDs are preserved inside the consolidated files; do not recreate the removed phase files or duplicate their checklists.
+
+| Order | Section and authoritative checklist | Included original tasks | Exit |
+| --- | --- | --- | --- |
+| 0 | [Discovery and approval](phases/DV00_DISCOVERY.md) | DV00-01–04 | Contract, manager rule and exact schema approved before implementation. |
+| 1 | [WhatsApp and technical integration](phases/DV01_WHATSAPP_INTEGRATION.md) | DV01-01–04; DV02-01–03 | Manager-only panel, Gateway REST client, assistant connection/QR/status lifecycle and technical MCP configuration. No end-user login. |
+| 2 | [Read Tools and Gemini fixtures](phases/DV02_READ_TOOLS_GEMINI.md) | DV05-01–03; DV02-05 | Three read Tools and shared synthetic catalog/proposal/result/error fixtures. No live finance exposure. |
+| 3 | [Financial writes — isolated](phases/DV03_FINANCIAL_WRITES.md) | DV06-01–04 | Two write Tools, exact-money/idempotency behavior and isolated MySQL concurrency with synthetic actors. Not enabled on normal route. |
+| 4 | [End-user authentication — LAST](phases/DV04_USER_AUTH_LAST.md) | DV03-01–07; DV04-01–05; DV05-04; DV06-05 | Link/code, 24h session, signed actor/replay protection, request-scoped identity and guarded registration of exactly five finance Tools. |
+| 5 | [Joint acceptance and operations](phases/DV05_ACCEPTANCE_OPERATIONS.md) | DV07-01–06; DV08-01–04 | Cross-project contract tests, full regression, user-owned live E2E, rollback and explicit release approval. |
+
+Task IDs and acceptance criteria inside these six files are the only active Dios Vivo checklist. Original IDs are retained for evidence and traceability. Dependencies are sequential by section; tasks may run in parallel only where the checklist explicitly identifies disjoint write sets and independent test resources.
 
 ## Shared documents
-- [CONTRACT.md](CONTRACT.md): v1.0 proposal for approval, including the endpoint catalog and linked schema/test budget.
-- [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): observed Gateway callback, exact headers/payload, selected login flow, 24-hour target, gaps and acceptance matrix.
-- [GATEWAY_PLAN.md](GATEWAY_PLAN.md): exportable companion plan for the other application; not an authorization to modify that repository.
-- [EXECUTION.md](EXECUTION.md): mandatory discovery, local-directory authorization, approvals, test isolation and change limits.
-- [PR4_AUDIT.md](audits/PR4_AUDIT.md): observed implementation, defects/risks and reused evidence.
-- [HISTORY.md](HISTORY.md): verified historical and current plan evidence.
+- [CONTRACT.md](CONTRACT.md): proposed v1.0 normative contract. Do not alter decisions without approval.
+- [EXECUTION.md](EXECUTION.md): authorization, read-only Gateway preflight, safety and verification rules.
+- [GATEWAY_PLAN.md](GATEWAY_PLAN.md): companion handoff for the separate Gateway repository; no Gateway edits authorized here.
+- [CONTRACT_SCHEMA_AND_VERIFICATION.md](references/CONTRACT_SCHEMA_AND_VERIFICATION.md): schema proposals and migration-specific approval gates.
+- [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): audited Gateway identity/callback comparison.
+- [HISTORY.md](HISTORY.md): concise verified history.
+- [audits/](audits/) and [legacy/](legacy/): evidence and immutable historical references, not active task checklists.
 
-## Execution authorization
-Current scope: DV00-04 contract/schema proposal and documentary roadmap reordering. Explicit approval of CONTRACT v1.0, its schema budget and the roadmap is required before DV01. Runtime changes, migrations, Gateway edits, external E2E and release actions are outside current authorization.
+## Current authorization
+Only documentary consolidation on `feature/mcp` is authorized by the current request. DV00-04 remains open. No runtime code, migration, Gateway modification, external E2E, merge, deployment or release is authorized. After explicit contract/schema approval, Section 1 is the first implementation section.
 
-## Hard architecture constraints
-- Preserve Laravel 13/PHP 8.3 and D02 Pest regression baseline. No broad refactoring, no upgrade or production migration.
-- One MCP server, five approved finance Tools only after retiring smoke_test; native SDK tools/list is the discovery source.
-- Tool -> DTO -> Action -> repository contract -> infrastructure. No Model/DB/business calculations in Tools. No duplicate catalog or business authorization in Gateway.
-- Current users, categories and books belong to **one business**, not tenants. Role checks currently appear at Blade presentation level rather than robust HTTP policies; **do not claim role enforcement**.
-- Secure the administration panel with server-side privileged access using a minimal approved rule; without a reliable authorized administrator rule, block the panel (do not make it accessible to all active users).
-- Define and test service identity vs end-user identity separately; use Gateway's signed actor assertion with a stable Dios Vivo subject claim, not a raw Gateway UUID or a second opaque grant.
-- Do not build a per-user binding/session administration panel or per-user revoke UI in the MVP; do not remove internal security revocation capability.
+## Hard constraints
+- Preserve Laravel 13/PHP 8.3 and existing Pest regression behavior; no broad refactoring or unrelated HTTP/Blade changes.
+- Exactly one MCP server. Retire `smoke_test` only when final guarded registration is accepted.
+- Tool → DTO → Action → repository contract → infrastructure. No Eloquent/DB/business logic in Tools. Controllers call one Action; Actions use repository/client contracts, not Models; repositories own Eloquent; clients own HTTP. One file per Action/DTO/Request/Resource/Job responsibility.
+- The Gateway integration must be a modular Laravel slice, not one giant service/controller file. Create directories incrementally when a task needs them; no empty scaffolding.
+- Keep technical service identity distinct from WhatsApp end-user identity. Never use the Sanctum technical token owner as the finance actor.
+- No per-user binding/session admin UI in MVP; retain internal security revocation.
+- Tests use synthetic fixtures, isolated databases and mocked Gateway/Evolution/Gemini/MCP services; unexpected external traffic must fail.
