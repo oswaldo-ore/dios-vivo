@@ -16,7 +16,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Clients/`
 ## Naming Convention
 
 - **File / class:** `{ExternalServiceOrCapability}Client.php` / matching class (for example, `ExchangeRateClient`).
-- **Namespace:** `App\\Modules\\{Module}\\Infrastructure\\Clients`.
+- **Namespace:** `App\Modules\{Module}\Infrastructure\Clients`.
 - **Methods and properties:** camelCase; methods describe remote operations, not business use cases.
 
 ## Rules
