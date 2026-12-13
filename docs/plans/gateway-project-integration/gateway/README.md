@@ -1,7 +1,7 @@
 # Gateway subplan — project REST credentials, isolation and provisioning
 
-Parent: [Project integration master plan](../README.md)  
-Shared decisions: [CONTRACTS-01–09](../CONTRACTS.md)  
+Parent: [Project integration master plan](../README.md)
+Shared decisions: [CONTRACTS-01–09](../CONTRACTS.md)
 Source evidence: [Gateway audit and endpoint inventory](https://github.com/oswaldo-ore/gateway/blob/docs/gateway-dios-vivo-integration-plan/docs/audits/DIOS_VIVO_PROJECT_PROVISIONING.md)
 
 ## Scope
@@ -19,9 +19,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). A component is not removabl
 - [ ] **GW-01.3** Enforce one active project token per Project. Token verification hashes the presented Bearer and resolves the credential.
 - [ ] **GW-01.4** Ensure revocation is effective on the next request and credential lookup fails closed.
 
-**Allowed write set:** Prisma schema/migration (only after separate implementation approval), project credential domain/application/infrastructure and focused tests.  
-**Do not modify:** REST controllers/guard, YAML synchronizer, CLI, global service token path, MCP HMAC issuer, Dios Vivo.  
-**Dependencies:** CONTRACT-01, CONTRACT-02, CONTRACT-07.  
+**Allowed write set:** Prisma schema/migration (only after separate implementation approval), project credential domain/application/infrastructure and focused tests.
+**Do not modify:** REST controllers/guard, YAML synchronizer, CLI, global service token path, MCP HMAC issuer, Dios Vivo.
+**Dependencies:** CONTRACT-01, CONTRACT-02, CONTRACT-07.
 **Acceptance:** PostgreSQL stores only token hash; no recoverable token storage exists; uniqueness and revocation behavior are tested.
 
 ## GW-02 — Unified project REST authentication and isolation
@@ -33,9 +33,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). A component is not removabl
 - [ ] **GW-02.5** Scope every account/message/conversation/operation/session/MCP lookup and mutation by the authenticated Project ID.
 - [ ] **GW-02.6** Preserve global service-token authentication and reject project tokens on global-only routes with 403.
 
-**Allowed write set:** service-token guard/principal, project-scoped HTTP controllers/requests/resources, focused tests and route contract docs.  
-**Do not modify:** credential persistence internals owned by GW-01, YAML synchronizer, CLI, global provider-server authorization semantics, Dios Vivo.  
-**Dependencies:** GW-01; CONTRACT-02–04 and CONTRACT-08.  
+**Allowed write set:** service-token guard/principal, project-scoped HTTP controllers/requests/resources, focused tests and route contract docs.
+**Do not modify:** credential persistence internals owned by GW-01, YAML synchronizer, CLI, global provider-server authorization semantics, Dios Vivo.
+**Dependencies:** GW-01; CONTRACT-02–04 and CONTRACT-08.
 **Acceptance:** every project operation derives Project only from token; cross-project resources are 404; inactive Project 403; global route remains global-only.
 
 ## GW-03 — MCP connection and HMAC assertion compatibility
@@ -48,9 +48,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). A component is not removabl
 - [ ] **GW-03.6** Reuse the current project `assertion_secret_ref` and environment-backed `resolveSecret()`. Do not add a table, model, key store or secret adapter.
 - [ ] **GW-03.7** Ensure Gateway's audience is the canonical configured MCP endpoint and connection ID is the persisted `McpConnection.id`; Dios Vivo deployment config must contain the same values.
 
-**Allowed write set:** HMAC issuer/port input and composition, identity lookup integration and focused tests.  
-**Do not modify:** project REST guard/credential schema, YAML lifecycle synchronizer, CLI, Dios Vivo.  
-**Dependencies:** CONTRACT-05/06/07.  
+**Allowed write set:** HMAC issuer/port input and composition, identity lookup integration and focused tests.
+**Do not modify:** project REST guard/credential schema, YAML lifecycle synchronizer, CLI, Dios Vivo.
+**Dependencies:** CONTRACT-05/06/07.
 **Acceptance:** signed assertion satisfies the existing verifier claims; PAT remains separate; missing/invalid key fails closed.
 
 ## GW-04 — Initial project provisioning CLI
@@ -63,9 +63,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). A component is not removabl
 - [ ] **GW-04.6** Reject duplicate Project keys. On any failure exit nonzero and never report success. If output fails after credential persistence, revoke the newly created credential; do not add recovery/reprint/resume commands.
 - [ ] **GW-04.7** Do not create commands to retrieve an existing token, recover prior provisioning or reprint a token.
 
-**Allowed write set:** CLI entrypoint, initial-provision action/composition, package script, focused CLI tests and documentation.  
-**Do not modify:** credential repository internals owned by GW-01, REST controllers/guard owned by GW-02, HMAC issuer internals owned by GW-03, Dios Vivo.  
-**Dependencies:** GW-01, GW-02, GW-03 and GW-05.  
+**Allowed write set:** CLI entrypoint, initial-provision action/composition, package script, focused CLI tests and documentation.
+**Do not modify:** credential repository internals owned by GW-01, REST controllers/guard owned by GW-02, HMAC issuer internals owned by GW-03, Dios Vivo.
+**Dependencies:** GW-01, GW-02, GW-03 and GW-05.
 **Acceptance:** initial provisioning creates all required records; hash-only token persistence; one-time output; safe failure; no recovery command.
 
 ## GW-05 — Remove YAML Project lifecycle authority
@@ -75,9 +75,9 @@ Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). A component is not removabl
 - [ ] **GW-05.3** Remove only obsolete project registry/authentication fields and environment token maps after consumer search.
 - [ ] **GW-05.4** Ensure YAML reload cannot create, activate, deactivate or archive Project.
 
-**Allowed write set:** ConfigurationService, project YAML schema/loader, focused tests and configuration docs.  
-**Do not modify:** credential persistence, REST guard/controllers, CLI, HMAC issuer, Dios Vivo.  
-**Dependencies:** CONTRACT-09; coordinate with GW-02 if shared config files are involved.  
+**Allowed write set:** ConfigurationService, project YAML schema/loader, focused tests and configuration docs.
+**Do not modify:** credential persistence, REST guard/controllers, CLI, HMAC issuer, Dios Vivo.
+**Dependencies:** CONTRACT-09; coordinate with GW-02 if shared config files are involved.
 **Acceptance:** Project lifecycle is database/admin-owned; remaining declarative YAML behavior remains intact.
 
 ## Execution order
