@@ -83,7 +83,7 @@
 
 - Gateway generates one high-entropy project integration token per Project.
 - Gateway stores only the cryptographic hash in PostgreSQL. The raw token is displayed once by the initial CLI and is never written to a file, secret store, secret reference or recoverable form.
-- Dios Vivo configures only GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN for this REST client.
+- Dios Vivo configures only GATEWAY_ORIGIN and GATEWAY_PROJECT_TOKEN for this REST client.
 - One token authorizes all project-scoped REST API functionality. Do not create per-feature tokens or reuse the global administrative token.
 - Every project REST request resolves Project from the validated token. Do not trust project key/ID from URL, query, headers or body as authentication authority.
 - Require Project ACTIVE and credential not revoked on every request. Scope all repository lookups and writes to the resolved project principal.
@@ -114,7 +114,7 @@
 | GatewayIntegration.php | Modify / keep | Retain Sanctum tokenable principal and stable integration ID; remove obsolete admin_bearer and only other fields after consumer proof. |
 | GatewayIntegrationRepository.php | Modify | Preserve account reservation/selection and identity metadata; remove old admin-bearer/project-key responsibilities. |
 | GatewayIntegrationSeeder.php | Modify | Stop requiring GATEWAY_PROJECT_KEY and GATEWAY_ADMIN_BEARER; initialize only the non-human MCP principal/configuration required by setup. |
-| config/gateway.php | Modify | Add GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN for REST; retain existing GATEWAY_MCP_AUDIENCE, GATEWAY_MCP_CONNECTION_ID and protected GATEWAY_MCP_ASSERTION_KEY configuration. |
+| config/gateway.php | Modify | Add GATEWAY_ORIGIN and GATEWAY_PROJECT_TOKEN for REST; retain existing GATEWAY_MCP_AUDIENCE, GATEWAY_MCP_CONNECTION_ID and protected GATEWAY_MCP_ASSERTION_KEY configuration. |
 | 2026_12_12_000002_create_gateway_integrations_table.php | Keep historical migration | Never edit/delete deployed migration history; later column removal requires a new approved migration. |
 | 2026_12_13_000001_create_mcp_actor_replays_table.php | Keep | Replay rows currently reference the integration principal. |
 | RequireGatewayMcpPrincipal.php | Keep / verify | Sanctum PAT and ability boundary remains MCP technical authentication. |
