@@ -16,8 +16,8 @@ Presentation. `app/Mcp/Presentation/Servers/McpServer.php`.
 ## Naming Convention
 
 - **File / class:** `McpServer.php` / `McpServer` exactly.
-- **Namespace:** `App\\Mcp\\Presentation\\Servers` exactly; do not use the SDK's generator-default namespace or create a duplicate Server class.
-- **SDK base class:** Preserve the exact `Laravel\\Mcp\\Server` name; register the application class through the documented Laravel MCP route.
+- **Namespace:** `App\Mcp\Presentation\Servers` exactly; do not use the SDK's generator-default namespace or create a duplicate Server class.
+- **SDK base class:** Preserve the exact `Laravel\Mcp\Server` name; register the application class through the documented Laravel MCP route.
 
 ## Responsibility
 The single Dios Vivo MCP server is an inbound protocol adapter. It exposes server metadata and explicitly registers approved Tools. It contains no business rules, persistence access, authorization decisions or custom protocol implementation.
