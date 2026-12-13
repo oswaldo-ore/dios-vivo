@@ -1,97 +1,76 @@
-# Dios Vivo subplan — REST client, Sanctum principal and HMAC identity
+# Dios Vivo subplan — centralized Gateway REST client, Sanctum and HMAC
 
-Parent: [Project integration master plan](../README.md)
+Parent: [Project integration master plan](../README.md)  
+Shared decisions: [CONTRACTS-01–09](../CONTRACTS.md)
 
-## Objective and scope
+## Scope
 
-Adapt Dios Vivo to use one Gateway project token for all outbound project REST APIs while preserving its separate Sanctum technical MCP principal and HMAC actor-verification boundary.
-
-## Prerequisites and approval gates
-
-- Shared CONTRACT-01–09 approved.
-- Preserve GatewayEndpoint SSRF/TLS protections and existing MCP actor/replay tests.
-- No production data, migration or live Gateway calls during implementation.
-- Every removal follows consumer search and replacement verification.
+Adapt Dios Vivo to use one Gateway project token for every project-scoped REST request while preserving the existing non-human Sanctum principal, HMAC actor verifier and replay protection.
 
 ## Shared cleanup register
 
-Use the [cross-repository removal and modification inventory](../REMOVAL_INVENTORY.md) as the authoritative file-by-file cleanup register. Before any deletion, complete the row's **Verify other flows** search, list affected tests and prove the replacement. Update the register with evidence; do not infer removability from a class or variable name.
+Use [REMOVAL_INVENTORY.md](../REMOVAL_INVENTORY.md). Before removing any field or component, search all consumers and preserve unrelated channel, account, MCP and financial flows.
 
-## Sections / child index
+## DV-01 — Centralized project-token REST client
 
-Tasks below are authoritative in this file.
+- [ ] **DV-01.1** Add `GATEWAY_BASE_URL` and `GATEWAY_PROJECT_TOKEN` configuration using the existing Laravel config/env mechanism.
+- [ ] **DV-01.2** Centralize Bearer injection in the existing Gateway REST client; every project REST call uses the same token.
+- [ ] **DV-01.3** Remove project-key path selection from target client calls only after the owner approves the complete Gateway route inventory and exact target route paths.
+- [ ] **DV-01.4** Remove redundant project key/ID from DTOs and payloads only where it was solely used as tenant selection; preserve genuine resource identifiers.
+- [ ] **DV-01.5** Preserve GatewayEndpoint origin validation, host/IP pinning, TLS, timeout, redirect and response-size protections.
+- [ ] **DV-01.6** Map 401/403/404 and service failures without leaking credentials.
 
-### DV-01 — Centralized project-token REST client
+**Allowed write set:** config/gateway.php, .env.example, GatewayRestAssistantClient.php, relevant DTO/client tests and docs.  
+**Do not modify:** GatewayIntegration Sanctum ownership, HMAC verifier/replay storage, Gateway source.  
+**Dependencies:** CONTRACT-01–04 and CONTRACT-08.  
+**Acceptance:** one Bearer token on every project REST operation; no client-selected project; existing endpoint hardening retained.
 
-- [ ] **DV-01.1** Add GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN configuration; do not introduce per-feature tokens.
-- [ ] **DV-01.2** Centralize Bearer injection in the existing Gateway REST client/transport; redact token and request headers from logs/errors.
-- [ ] **DV-01.3** Remove project_key from project REST URL construction and adapt to the frozen keyless route contract.
-- [ ] **DV-01.4** Remove project key/id from client DTOs and request payloads only where redundant; retain account/resource IDs and validate them through Gateway.
-- [ ] **DV-01.5** Preserve GatewayEndpoint origin validation, host/IP pinning, TLS, timeout, redirect and response-size limits.
-- [ ] **DV-01.6** Map 401, 403, 404, 409 and unavailable responses without leaking credentials; add tests for all WhatsApp lifecycle methods.
+## DV-02 — Sanctum technical principal and MCP PAT
 
-**Allowed write set:** config/gateway.php, .env.example, GatewayRestAssistantClient.php, GatewayAssistantConfiguration.php, focused Gateway client tests and related client docs.  
-**Do not modify:** GatewayIntegration PAT ownership, HMAC verifier, replay migration, Gateway source repository.  
-**Dependencies:** CONTRACT-01–04; may parallelize with DV-02/DV-03 only after file reservations confirm no overlap.  
-**Acceptance:** every project REST request carries exactly the same project token; no project key/id selects the project; no old admin bearer is sent; endpoint hardening unchanged.  
-**Verification:** Pest unit/feature tests with fake HTTP; assert all lifecycle routes use the same Bearer and keyless paths.  
-**Complexity / worker:** Medium-high; one worker.
+- [ ] **DV-02.1** Keep existing `GatewayIntegration` as the non-human Sanctum tokenable principal.
+- [ ] **DV-02.2** Issue a PAT with exactly `mcp:discover` and `mcp:call`; no wildcard abilities or human token.
+- [ ] **DV-02.3** Gateway stores the PAT only in existing `McpConnection.encryptedCredential`; do not mix it with `GATEWAY_PROJECT_TOKEN` or HMAC key storage.
+- [ ] **DV-02.4** Preserve middleware ability enforcement and existing replay FK ownership.
+- [ ] **DV-02.5** Keep PAT revocation independent from REST-token revocation and HMAC assertions.
 
-### DV-02 — Sanctum technical principal and MCP PAT lifecycle
+**Allowed write set:** GatewayIntegration PAT provisioning and middleware only where required, focused tests and documentation.  
+**Do not modify:** REST client files owned by DV-01, HMAC verifier configuration owned by DV-03, Gateway repository.  
+**Dependencies:** CONTRACT-05/07.  
+**Acceptance:** PAT authenticates only Gateway as technical MCP caller; replay ownership remains valid.
 
-- [ ] **DV-02.1** Keep GatewayIntegration as the non-human Sanctum tokenable principal unless an approved replacement covers both PAT ownership and replay FK.
-- [ ] **DV-02.2** Generate/issue a PAT with exactly mcp:discover and mcp:call; no wildcard abilities or human account token.
-- [ ] **DV-02.3** Ensure Gateway stores the PAT only in McpConnection.encryptedCredential; no PAT in REST project token configuration.
-- [ ] **DV-02.4** Verify MCP discovery and call middleware use Sanctum and enforce the required ability.
-- [ ] **DV-02.5** Define PAT revocation and operational replacement; verify revoked PAT is rejected.
-- [ ] **DV-02.6** Preserve mcp_actor_replays.integration_id ownership and test FK-safe lifecycle.
+## DV-03 — Existing HMAC actor-verification configuration
 
-**Allowed write set:** GatewayIntegration.php, Sanctum provisioning/action or command, RequireGatewayMcpPrincipal.php, PAT tests and narrowly scoped migrations only if approved.  
-**Do not modify:** REST client/DTO files owned by DV-01, HMAC verification configuration/middleware owned by DV-03, Gateway repository.  
-**Dependencies:** CONTRACT-05, CONTRACT-07.  
-**Acceptance:** PAT remains owned by a non-human integration principal; only the two MCP abilities work; revocation is immediate; no duplicate token storage.  
-**Verification:** Pest tests for PAT creation, abilities, discovery/call, revoke and replay FK behavior.  
-**Complexity / worker:** Medium-high; one worker.
+- [ ] **DV-03.1** Keep the existing HMAC verifier, versioned envelope, signature validation, audience/project/connection checks, expiry, argument hash and atomic jti replay protection.
+- [ ] **DV-03.2** Keep `GATEWAY_MCP_ASSERTION_KEY` as a protected deployment secret read by existing `config/gateway.php`; do not store the key in plaintext in the database.
+- [ ] **DV-03.3** Keep `GATEWAY_MCP_AUDIENCE` and `GATEWAY_MCP_CONNECTION_ID` in existing deployment configuration. The audience must equal Gateway's canonical MCP endpoint; connection ID must equal Gateway's `McpConnection.id`.
+- [ ] **DV-03.4** Keep `GatewayIntegration` as the Sanctum principal and replay parent. Its `gateway_project_id` continues to bind the expected project.
+- [ ] **DV-03.5** Do not add HMAC columns, a related one-to-one table, a new repository, a new key store or an independent identity system. Existing code does not demonstrate a need for them.
+- [ ] **DV-03.6** Do not add key IDs, multiple-key overlap, retirement windows or an advanced rotation subsystem. If the key must be replaced, update the protected deployment secret on both sides as one coordinated configuration change.
+- [ ] **DV-03.7** Keep tests for externalSubject, jti, audience/project/connection mismatch, expiry, argument hash, scopes and replay. These verify the existing contract; they do not introduce a new testing framework.
 
-### DV-03 — Persisted HMAC actor-verification configuration
+**Allowed write set:** existing HMAC config wiring only if needed, BindGatewayFinancialActor.php and focused HMAC/replay tests/docs.  
+**Do not modify:** REST client/DTO files, Sanctum PAT lifecycle, Gateway repository.  
+**Dependencies:** CONTRACT-06/07.  
+**Acceptance:** existing verifier consumes the issuer's agreed claims and existing deployment configuration; no new HMAC persistence structure.
 
-- [ ] **DV-03.1** Define persistent HMAC actor-verification configuration associated with the existing GatewayIntegration principal: expected audience, Gateway MCP connection ID, encrypted assertion key and key version. First audit GatewayIntegration fields, relations, Sanctum token ownership, replay FK and all consumers; choose the safest physical representation (principal-owned fields or a dependent one-to-one configuration record). The logical ownership is fixed: this configuration belongs to GatewayIntegration and must not become an unrelated integration identity.
-- [ ] **DV-03.2** Provision the same HMAC key independently to Gateway and Dios Vivo; never reuse project REST token or Sanctum PAT.
-- [ ] **DV-03.3** Derive audience from canonical MCP endpoint only if exact canonical equality and deployment URL behavior are tested; otherwise persist it.
-- [ ] **DV-03.4** Persist Gateway McpConnection.id in the GatewayIntegration-associated HMAC configuration because Dios Vivo cannot infer it from its own database.
-- [ ] **DV-03.5** Adapt BindGatewayFinancialActor to read secure configuration while preserving VerifyGatewayActorAssertion, replay claim, externalSubject resolution and request-scoped actor.
-- [ ] **DV-03.6** Define secure key handoff, key version, rotation overlap and retirement; reject unknown versions and fail closed. Keep the HMAC key separate from Sanctum PAT storage and project REST token configuration.
-- [ ] **DV-03.7** Add fixtures for externalSubject, jti, audience/project/connection mismatch, expiry, argument hash, scopes and replay.
+## DV-04 — Remove obsolete REST integration fields
 
-**Allowed write set:** HMAC config/storage model and repository, BindGatewayFinancialActor.php, HMAC/replay tests and docs. Do not edit config/gateway.php; DV-04 owns the final removal of migrated environment keys after DV-01 and DV-03 are accepted.  
-**Do not modify:** REST client/DTO files, Sanctum principal lifecycle files, Gateway repository.  
-**Dependencies:** CONTRACT-06/07; may parallelize with DV-02 only if storage/model files are disjoint.  
-**Acceptance:** audience, connection ID and HMAC key are persistently associated with GatewayIntegration; the key is encrypted/private and separate from Sanctum PAT and project REST credentials; no manually managed HMAC env values remain after migration; issuer/verifier contract passes.  
-**Verification:** Pest unit/feature tests with synthetic signed assertions and concurrent replay tests.  
-**Complexity / worker:** High; one worker.
+- [ ] **DV-04.1** Search all consumers of `GatewayIntegration.admin_bearer`, `project_key`, provider/account IDs and assistant creation state.
+- [ ] **DV-04.2** Remove `admin_bearer` and project-key REST responsibilities only after DV-01 is accepted.
+- [ ] **DV-04.3** Adapt GatewayIntegrationRepository and seeder only where old REST authentication requires it; retain technical principal, PAT ownership, replay parent and still-used channel/account registration metadata.
+- [ ] **DV-04.4** Keep `gateway_integrations` and `mcp_actor_replays`; do not drop the table or replay FK as part of REST cleanup.
+- [ ] **DV-04.5** If any column is removed, use a new forward migration after separate approval; never edit historical migration files.
+- [ ] **DV-04.6** Remove old environment variables only after all code/config/test/deployment references are gone. Keep the independent HMAC environment configuration.
 
-### DV-04 — Remove obsolete REST integration fields and seeding
-
-- [ ] **DV-04.1** Search all consumers of GatewayIntegration.admin_bearer, project_key, provider/account IDs and assistant creation state.
-- [ ] **DV-04.2** Remove admin_bearer and obsolete project_key responsibilities only after DV-01 passes.
-- [ ] **DV-04.3** Adapt GatewayIntegrationRepository and GatewayIntegrationSeeder to retain only technical principal, replay ownership and required MCP/channel configuration.
-- [ ] **DV-04.4** Keep gateway_integrations while it owns Sanctum PATs and replay claims; do not drop the table as part of admin_bearer cleanup.
-- [ ] **DV-04.5** If columns are removed, add a new forward migration; never edit or delete deployed migration history.
-- [ ] **DV-04.6** Update .env.example, config, tests and docs; remove obsolete variables only after all references are gone.
-
-**Allowed write set:** GatewayIntegrationRepository.php, GatewayIntegrationSeeder.php, GatewayIntegration.php, migration additions, AppServiceProvider.php if bindings change, affected tests and documentation.  
-**Do not modify:** DV-01 HTTP client/DTO files unless tasks are reassigned together; HMAC implementation internals owned by DV-03; Gateway repository.  
+**Allowed write set:** integration repository/model/seeder only where justified, new forward migration only if approved, affected tests and docs.  
+**Do not modify:** DV-01 HTTP client files unless ownership is reassigned; HMAC verifier internals owned by DV-03; Gateway repository.  
 **Dependencies:** DV-01, DV-02 and DV-03.  
-**Acceptance:** no unused admin bearer/project key fields remain; PAT ownership and replay FK still work; no historical migration is rewritten.  
-**Verification:** repository/seeder tests, migration preflight on disposable MySQL, full affected Feature regression.  
-**Complexity / worker:** High; one worker, sequential cleanup.
+**Acceptance:** no obsolete REST admin Bearer/project-key consumer remains; Sanctum PAT ownership, replay FK and required account metadata remain.
+
+## Execution order
+
+DV-01 and DV-02 may proceed independently after contract review if write sets remain separate. DV-03 is limited to the existing verifier/config mechanism. DV-04 is last after consumer searches and replacement verification.
 
 ## Active section
 
-DV-01 through DV-04 are planned and unchecked. DV-04 is intentionally last.
-
-## Blockers
-
-- Complete the GatewayIntegration schema/relationship and consumer audit to select the safe physical representation for the already-approved GatewayIntegration-associated HMAC configuration.
-- Approve secure HMAC key handoff, key versioning and rotation.
-- Verify exact Sanctum token owner behavior and current replay FK before schema retirement.
+DV-01–DV-04 are planned and unchecked. No implementation is part of this documentation update.
