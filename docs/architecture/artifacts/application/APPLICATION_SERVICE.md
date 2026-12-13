@@ -17,7 +17,7 @@ application. Use `app/Modules/{Module}/Application/{Context}/Services/` for a se
 ## Naming Convention
 
 - **File / class:** `{Capability}Service.php` / `{Capability}Service` (for example, `ExpenseSummaryService`).
-- **Namespace:** `App\\Modules\\{Module}\\Application\\{Context}\\Services` or module-level `...\\Application\\Services` when shared across contexts.
+- **Namespace:** `App\Modules\{Module}\Application\{Context}\Services` or module-level `...\Application\Services` when shared across contexts.
 - **Methods:** camelCase and capability-oriented; use `execute()` only if that is the service's established operation, not as a second Action entry point.
 
 ## Rules
