@@ -2,109 +2,127 @@
 
 Parent: [Project integration master plan](README.md)
 
-## Objective and scope
+**Decision status:** The architectural decisions below are approved by the owner. Runtime implementation and route-path choices explicitly marked pending are not claimed complete.
 
-Close the cross-repository contracts before implementation. This document defines target behavior and records items that require exact agreement; it does not claim runtime support.
+## Credential boundaries
 
-## Prerequisites and approval gates
+| Direction | Credential | Persistence |
+|---|---|---|
+| Dios Vivo → Gateway REST | `GATEWAY_PROJECT_TOKEN` | Hash only in Gateway PostgreSQL; raw value displayed once by initial CLI |
+| Gateway → Dios Vivo MCP | Sanctum PAT | Existing `McpConnection.encryptedCredential` with existing AES-GCM |
+| Gateway → Dios Vivo actor assertion | HMAC | Existing Gateway `assertion_secret_ref` / protected environment secret and Dios Vivo deployment environment configuration |
 
-- Both repository owners approve this contract revision.
-- The endpoint inventory is checked against current controllers, not copied from historical examples.
-- HMAC key provisioning and Sanctum token ownership are agreed before schema changes.
-- No implementation or migration is authorized by contract closure alone.
+No credential is interchangeable with another. Global service-token administration remains separate.
 
-## CONTRACT-01 — Project REST credential
+## CONTRACT-01 — Initial project provisioning CLI
 
-**Direction:** Dios Vivo → Gateway.  
-**Issuer:** Gateway CLI.  
-**Format:** High-entropy opaque Bearer token.  
-**Persistence — decision closed:** Store only a cryptographic hash in PostgreSQL. Do not store a raw token, encrypted token copy, secret file or secret reference in Gateway. Display the raw token exactly once for transfer to Dios Vivo; discard it after successful one-time output. Gateway verifies later requests by hashing the presented token and resolving the credential record.
+**Approved behavior:** one CLI command for initial registration only.
 
-One project has one active integration token shared by all project REST APIs. No per-feature tokens, scopes or separate token maps. Rotation revokes the previous credential; credential records retain revocation history. If the token is lost, issue a replacement and configure it in Dios Vivo; the old token is revoked according to the approved rotation procedure.
+1. Validate project identity and required MCP integration inputs.
+2. Register the Project in PostgreSQL.
+3. Generate one high-entropy `GATEWAY_PROJECT_TOKEN` in memory.
+4. Persist only its cryptographic hash; never persist raw or encrypted token material.
+5. Persist the Dios Vivo MCP endpoint and Sanctum PAT in the existing project-owned `McpConnection`, using existing AES-GCM and SSRF protections.
+6. Display the raw project token exactly once and report success only if the required records and output succeed.
 
-**Operational behavior to verify:** CLI output failure, database failure and partial provisioning must fail safely without persisting the raw token or leaving an ACTIVE Project with incomplete credential/MCP state.
+The token is not written to a file, secret store, secret reference, log or recoverable output. There is no token recovery, reprint, resume, previous-provisioning lookup or recovery command. Duplicate project keys are rejected. A failed operation exits nonzero and never reports success. If output fails after credential persistence, revoke the newly created credential and report failure; do not introduce a recovery subsystem. Persistence should use a transaction for the database records where possible.
 
-## CONTRACT-02 — Project principal and isolation
+HMAC key setup uses the existing protected configuration mechanisms and is not a reason to create a separate CLI secret store.
 
-Every project REST request parses exactly one Bearer credential, hashes and resolves the credential record, rejects missing/malformed/unknown/revoked credentials, resolves Project from the credential, requires Project ACTIVE on every request and attaches a trusted project principal to request context. All project data access is scoped to that principal's Project ID.
+## CONTRACT-02 — Project REST token and isolation
 
-A client-supplied project key/ID must not select or override the authenticated Project. Resource identifiers such as channelAccountId are allowed only as selectors within a project-scoped lookup.
+- Exactly one active project token is shared by every project-scoped Gateway REST operation.
+- Dios Vivo sends `Authorization: Bearer <GATEWAY_PROJECT_TOKEN>` through its centralized HTTP client.
+- Gateway hashes the supplied token, resolves the credential and its Project, rejects unknown/revoked credentials, checks Project ACTIVE on every request, and attaches a trusted Project principal.
+- No `project_key` or `project_id` supplied in route/query/body/header may select or override the authenticated Project.
+- Resource IDs remain selectors only. Account, message, conversation, operation, session and MCP connection lookups must include the authenticated Project ID.
+- Missing, malformed, unknown or revoked token: 401. Authenticated inactive Project: 403. Resource from another Project: 404.
 
-## CONTRACT-03 — Route shape
+## CONTRACT-03 — Complete REST endpoint inventory
 
-Remove redundant project selectors from project REST paths and request payloads. Proposed target shape for the documented channel-account API:
+The Gateway current-state inventory is mandatory and source-backed. It is maintained in the [Gateway audit](https://github.com/oswaldo-ore/gateway/blob/docs/gateway-dios-vivo-integration-plan/docs/audits/DIOS_VIVO_PROJECT_PROVISIONING.md#3-complete-current-rest-endpoint-inventory) and cross-checked by [DV00](../mcp-gateway/audits/DV00_GATEWAY_CONTRACT.md).
 
-- POST /api/v1/channels/accounts
-- POST /api/v1/channels/accounts/{accountId}/qr
-- POST /api/v1/channels/accounts/{accountId}/qr/renew
-- GET /api/v1/channels/accounts/{accountId}/status
-- POST /api/v1/channels/accounts/{accountId}/disconnect
-- POST /api/v1/channels/accounts/{accountId}/reconnect
+It includes:
+- WhatsApp channel-account create, QR, QR renewal, status, disconnect and reconnect.
+- MCP connection register/list/get/update/test, activate/deactivate and tool catalog discovery.
+- Message send/read.
+- Conversation list/get/close.
+- Operation get/confirm/cancel.
+- Session list/revoke.
+- Global project and provider-server administration.
+- Health/readiness, public auth-link, signed internal callback and provider webhook routes.
 
-Apply the same principle to project-scoped MCP administration, message send/read, conversations and other REST routes consumed by Dios Vivo. Do not change global provider-server or global administrative routes to this path family.
+The inventory records method, current route, controller, current middleware/authentication, project scope/identity source, Request/Resource, dependencies and target disposition. No controller or route is changed by this plan.
 
-This is a proposed route family, not a frozen contract. Final paths, methods, DTOs, response shapes and compatibility policy must be closed after complete controller inventory.
+The strategy is approved: all project-scoped REST operations use the single project token and derive tenant context from it; global administration remains separate. Exact future keyless paths, DTOs and response shapes are **not frozen** until the owner reviews the completed inventory. Do not invent target routes or remove an endpoint based only on its current URL.
 
 ## CONTRACT-04 — Global administration
 
-Global administration remains on its existing global service-token path (for example provider-server registration/listing). A project integration token never grants global privileges. An invalid project token must not fall back to a global token or vice versa.
+Global Gateway administration continues to use the existing global service-token path. A project token cannot access global project administration or global provider-server routes; such use returns 403. A global token cannot authenticate a project REST request. There is no fallback between credential types.
+
+The existing project CRUD REST routes are currently global-admin guarded. The CLI is the agreed initial-provisioning interface; whether the existing global project-create route is retained for another administrative use or retired is a separate route-inventory decision. It must not be reclassified as a project-token endpoint.
 
 ## CONTRACT-05 — MCP technical authentication
 
-Dios Vivo issues a non-human Sanctum PAT from the existing GatewayIntegration principal with mcp:discover and mcp:call. Gateway stores the PAT in the existing McpConnection.encryptedCredential and the MCP URL in McpConnection.endpoint.
+- Dios Vivo issues a non-human Sanctum PAT owned by the existing `GatewayIntegration` model, with exactly `mcp:discover` and `mcp:call`.
+- Gateway stores the PAT in existing `McpConnection.encryptedCredential` and the canonical MCP endpoint in `McpConnection.endpoint`.
+- Existing AES-GCM, key ID handling and SSRF policy remain.
+- Sanctum authenticates Gateway as a technical MCP caller; it does not identify the WhatsApp user.
+- Retain `GatewayIntegration` as the Sanctum tokenable principal and `mcp_actor_replays.integration_id` parent. Remove only obsolete REST-auth responsibilities after consumer verification.
 
-The PAT authenticates Gateway as a technical service only. It does not identify a WhatsApp user.
+## CONTRACT-06 — HMAC actor assertion and configuration
 
-## CONTRACT-06 — HMAC actor assertion
+Keep the existing versioned `v1.<base64url payload>.<base64url HMAC-SHA256>` envelope and Dios Vivo verifier.
 
-Gateway attaches a short-lived signed assertion to each user tools/call. It must include iss, aud, sub, externalSubject, projectId, connectionId, sessionId, tool, scopes, executionKey, argumentsHash, iat, exp and jti.
+Required claims: `iss`, `aud`, `sub`, `externalSubject`, `projectId`, `connectionId`, `sessionId`, `tool`, `scopes`, `executionKey`, `argumentsHash`, `iat`, `exp`, and unique UUID `jti`.
 
-Dios Vivo verifies original signed bytes, canonical audience, expected project/connection, tool/scope, expiry, arguments hash and UUID jti; it atomically claims jti and resolves externalSubject to an enabled Laravel user. A retry uses a new assertion/jti and the same business idempotency key/payload.
+- Gateway currently emits the existing claims except `externalSubject` and `jti`; add these by reusing the existing identity repository's external-subject lookup and existing ID generator. No new identity store or replay subsystem.
+- Gateway signs with the 32-byte key resolved from the project's non-secret `authentication.delegation.assertion_secret_ref` using the existing `secretEnvironmentKey()` / `resolveSecret()` path. The key value is supplied through protected deployment environment configuration; it is not stored in YAML or PostgreSQL.
+- Dios Vivo reads the same key from protected `GATEWAY_MCP_ASSERTION_KEY` configuration. It reads `GATEWAY_MCP_AUDIENCE` and `GATEWAY_MCP_CONNECTION_ID` through existing `config/gateway.php`.
+- Audience must exactly match the canonical MCP endpoint used by Gateway. Connection ID must exactly match Gateway's `McpConnection.id`.
+- Dios Vivo verifies the original signed bytes, audience/project/connection/tool/scope/time/argument hash and jti; it atomically claims jti and resolves `externalSubject` to an enabled existing Laravel user.
+- `GatewayIntegration` remains the technical principal and replay parent. Its existing `gateway_project_id` supplies the expected project binding. No HMAC table, new columns, dependent configuration table or separate identity is justified by current code.
+- The HMAC key is independent from the REST token and Sanctum PAT. Existing protected environment/secret-reference mechanisms are retained.
+- No advanced key versioning, multiple-key overlap, retirement protocol or rotation subsystem. If key replacement is required, update the protected secret on both sides as one coordinated configuration change; fail closed when the configured key is absent or invalid.
 
-The HMAC key is independent of the project REST token and Sanctum PAT. Persist the HMAC actor-verification configuration in association with the existing GatewayIntegration principal. Keep the HMAC key encrypted and logically/cryptographically separate from the Sanctum PAT; do not reuse Sanctum token storage or project REST credential storage for the HMAC key. Audience may be derived from the canonical MCP endpoint only after equality tests; connectionId must be provisioned because it is Gateway's McpConnection ID; key material must be shared securely and stored encrypted/privately on both sides. The logical ownership decision is closed: the persistent HMAC actor configuration must be associated with the existing GatewayIntegration principal and remain separate from Sanctum PAT identity/storage. The schema/consumer audit will determine the safest physical representation (principal-owned fields or a dependent one-to-one configuration record), but must not introduce an unrelated second integration identity. Provisioning protocol and key-version rotation workflow remain pending evidence and approval.
+## CONTRACT-07 — Revocation and project state
 
-## CONTRACT-07 — Revocation and rotation
+- Revoking a project REST credential makes subsequent requests fail with 401.
+- A project with status other than ACTIVE is rejected on every request with 403, even if its token hash still exists.
+- Project token loss/recovery/reprint is outside the initial CLI contract. Do not add recovery commands or a token-retention store.
+- Sanctum PAT revocation remains independent and causes subsequent MCP authentication to fail.
+- HMAC assertions expire under the existing 60-second maximum and are single-use through the existing jti replay claim. Do not add advanced key rotation or overlap windows.
+- Revoking one credential does not imply revocation of another credential type.
 
-- Project token revocation: mark credential revoked in PostgreSQL; subsequent requests fail immediately.
-- Project deactivation: any credential for the project is rejected while status is not ACTIVE.
-- Token rotation: create a new credential and revoke the old one with a defined atomic/compensating procedure; never leave two active credentials unless an explicit bounded overlap is approved.
-- Sanctum PAT revocation: revoke/delete the PAT at Dios Vivo; MCP requests fail at the consumer.
-- HMAC key rotation: version keys, define overlap and retirement windows, and fail closed for unknown key versions.
-- Revoking one credential must not implicitly rotate/revoke the other credential types.
+## CONTRACT-08 — HTTP errors and redaction
 
-## CONTRACT-08 — Errors and security
+| Situation | HTTP |
+|---|---:|
+| Missing, malformed, unknown or revoked project token | 401 |
+| Valid token, Project inactive | 403 |
+| Resource belongs to another Project | 404 |
+| Project token used on global-only administration | 403 |
 
-- Missing/invalid/revoked project token: 401.
-- Valid token but inactive project: 403. The credential has been authenticated, but its Project is not permitted to operate while inactive.
-- Cross-project resource ID: non-disclosing 404.
-- Global-only route called with project token: 403.
-- Do not log Authorization headers, raw tokens, HMAC assertions, HMAC key, PAT, QR or raw request bodies.
-- Keep TLS, endpoint allowlisting, no redirects, bounded payloads, correlation IDs, SSRF controls and AES-GCM.
+Do not log Authorization headers, project tokens, Sanctum PATs, HMAC assertions/keys, QR values, challenge codes or sensitive raw request bodies. Preserve TLS, endpoint allowlisting, redirect rejection, bounded payloads, correlation IDs, SSRF controls and AES-GCM.
 
-## CONTRACT-09 — YAML authority
+## CONTRACT-09 — YAML and project lifecycle authority
 
-PostgreSQL is authoritative for Project identity and lifecycle. YAML cannot create Project, set Project status, reactivate an inactive project or authenticate a project. Keep YAML for prompts, actions, global/infra defaults and remaining supported declarative configuration.
+PostgreSQL is authoritative for Project registration and lifecycle. YAML must not create a Project, change its status, reactivate an inactive Project, archive a Project or authenticate a project REST request. Keep supported prompts, actions, agent defaults, conversation/runtime and infrastructure configuration.
 
-## Acceptance checklist
+## Contract completion status
 
-- [ ] CONTRACT-01 — Route inventory and project-token wire format approved.
-- [ ] CONTRACT-02 — Project principal and per-request status/revocation checks approved.
-- [ ] CONTRACT-03 — Complete project REST route migration approved.
-- [ ] CONTRACT-04 — Global administration separation approved.
-- [ ] CONTRACT-05 — Sanctum owner and McpConnection storage approved.
-- [ ] CONTRACT-06 — HMAC claims, key sharing, audience and connection provisioning approved.
-- [ ] CONTRACT-07 — Revocation and rotation semantics approved.
-- [ ] CONTRACT-08 — Error and redaction behavior approved.
-- [ ] CONTRACT-09 — YAML authority boundary approved.
+| Contract | Decision | Current implementation evidence | Status |
+|---|---|---|---|
+| CONTRACT-01 | Approved | CLI does not yet exist | Design approved; implementation pending |
+| CONTRACT-02 | Approved | Current environment verifier is route-key based; no persisted project credential | Design approved; implementation pending |
+| CONTRACT-03 | Inventory requirement approved | Gateway audit includes current controller-derived routes | Current inventory documented; exact target route paths pending owner review |
+| CONTRACT-04 | Approved | Global token branch and provider-server global routes exist | Design approved; implementation pending |
+| CONTRACT-05 | Approved | Sanctum principal, replay FK and McpConnection encrypted credential exist | Design approved; consumer verification remains in implementation |
+| CONTRACT-06 | Approved | Existing verifier/config exists; Gateway issuer lacks externalSubject/jti | Configuration design resolved; issuer adaptation pending |
+| CONTRACT-07 | Approved | Project credential revocation/state enforcement not implemented | Design approved; implementation pending |
+| CONTRACT-08 | Approved | Current guard/filter does not yet provide the unified matrix | Design approved; implementation pending |
+| CONTRACT-09 | Approved | YAML synchronizer currently creates/updates Project | Design approved; implementation pending |
 
-## Active section
+## Scope
 
-Contract closure only. Do not begin implementation while any item remains unchecked.
-
-## Blockers
-
-- Verify CLI output, database-failure and partial-provisioning behavior under the hash-only/no-secret-file decision.
-- Complete the source-backed inventory of all Gateway controllers/endpoints, classify project-scoped versus global routes, and decide whether /api/v1/messages/send remains at its current path with project-token auth or moves to a keyless route family.
-- Confirm the exact GatewayIntegration-associated HMAC configuration persistence shape, secure key handoff and key-version rotation.
-
-- Confirm HMAC key provisioning and rotation.
+Documentation and planning only. No implementation, migration, database operation, deployment or E2E execution is authorized by this contract revision.
