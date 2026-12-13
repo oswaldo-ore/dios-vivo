@@ -25,11 +25,11 @@ Register each connected project in Gateway through an administrative CLI and use
 
 Independently, Gateway connects to the project's MCP server using a Sanctum PAT issued by Dios Vivo. The PAT authenticates Gateway as a technical client; a separate short-lived HMAC actor assertion proves which WhatsApp user is requesting a tool call.
 
-## 3. Approved credential boundaries
+## 3. Target credential boundaries — pending approval
 
 | Direction | Credential | Issuer / owner | Stored by | Purpose |
 |---|---|---|---|---|
-| Dios Vivo → Gateway REST | GATEWAY_PROJECT_TOKEN | Gateway | Hash + secret reference/material in Gateway; token in Dios Vivo environment | One project identity for all project REST APIs |
+| Dios Vivo → Gateway REST | GATEWAY_PROJECT_TOKEN | Gateway | Hash only in Gateway PostgreSQL; raw token displayed once and configured in Dios Vivo | One project identity for all project REST APIs; no recoverable token copy or secret-file reference |
 | Gateway → Dios Vivo MCP | Sanctum PAT | Dios Vivo / Sanctum | Encrypted in McpConnection.encryptedCredential in Gateway | Technical MCP authentication with mcp:discover and mcp:call |
 | Gateway → Dios Vivo per-call actor | HMAC assertion | Gateway | Signed per invocation; independent HMAC key provisioned securely | Bind the real WhatsApp identity, session, tool, scopes and arguments |
 
@@ -37,15 +37,15 @@ These credentials are not interchangeable. No OAuth or refresh-token subsystem i
 
 ## 4. Decisions to encode in the contract
 
-1. Gateway creates the project integration token. It is random, high entropy, stored as a hash for verification, associated with one Project and has one active credential at a time. Rotation revokes the previous credential; no per-feature tokens.
+1. Gateway creates the project integration token. It is random, high entropy, stored only as a cryptographic hash in PostgreSQL, associated with one Project and has one active credential at a time. The raw token is displayed exactly once and is not retained in a file, secret store or recoverable form. If lost, rotate it and configure the replacement in Dios Vivo; no per-feature tokens.
 2. Dios Vivo configures only GATEWAY_BASE_URL and GATEWAY_PROJECT_TOKEN for outbound REST. A central HTTP client adds the Bearer automatically, protects it from logs, disables redirects and reuses existing hardened GatewayEndpoint behavior.
 3. Project REST routes must not require project_key or project_id to authenticate or select the tenant. Remove redundant project selectors from paths/query/body where the token supplies context. Account/resource IDs remain selectors and every lookup must include the authenticated project ID.
 4. Gateway resolves Project from the validated credential hash, checks Project.status === ACTIVE and credential non-revocation on every request, then exposes a trusted request principal. Cross-project access returns a non-disclosing denial/not-found response.
 5. Global administrative endpoints remain separate and continue using global service credentials. A project token must not grant global provider-server administration.
-6. Gateway CLI provisions Project, integration credential, secret reference and McpConnection. It receives the MCP endpoint and Sanctum PAT from the operator; the PAT is stored using existing AES-GCM encryption in McpConnection.encryptedCredential.
+6. Gateway CLI provisions Project, integration credential and McpConnection. It receives the MCP endpoint and Sanctum PAT from the operator; the PAT is stored using existing AES-GCM encryption in McpConnection.encryptedCredential. The project REST token has no secret-file/reference lifecycle because only its hash is retained.
 7. Dios Vivo issues the non-human Sanctum PAT from the existing GatewayIntegration principal with only mcp:discover and mcp:call. Keep GatewayIntegration as token owner and replay-record parent unless a separately approved migration replaces both relationships.
 8. Remove the old REST admin_bearer and project-key authentication flow. Do not reuse that column. Retain GatewayIntegration only for the remaining technical principal, replay ownership and necessary persisted integration metadata.
-9. Keep HMAC separate. Add the missing externalSubject and jti claims to Gateway's issuer; Dios Vivo's verifier already expects them. Provision and store the HMAC key securely and independently of both Bearer tokens. Derive audience only if canonical endpoint equality is proven; persist the Gateway connection ID because it is not inferable by Dios Vivo.
+9. Keep HMAC separate. Add the missing externalSubject and jti claims to Gateway's issuer; Dios Vivo's verifier already expects them. Persist HMAC actor-verification configuration associated with the existing GatewayIntegration principal, while keeping the HMAC key encrypted and cryptographically separate from the Sanctum PAT and project REST token. Derive audience only if canonical endpoint equality is proven; persist the Gateway connection ID because it is not inferable by Dios Vivo. The exact storage shape and secure provisioning/rotation protocol remain pending repository evidence and contract closure.
 10. PostgreSQL is the authority for Project registration/status. YAML may configure prompts, actions, agent defaults and infrastructure but cannot create, reactivate, deactivate or archive a Project.
 
 ## 5. Shared contract closure
