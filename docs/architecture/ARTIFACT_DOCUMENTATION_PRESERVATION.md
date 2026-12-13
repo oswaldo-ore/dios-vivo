@@ -99,7 +99,7 @@ The GitHub pull-request file comparison against baseline `main` (`8b31a6f3d4f95c
 | Newly added relative Markdown links with missing targets | 0 |
 | Functional code, migrations or test files changed | 0 |
 
-The 40 artifact patches each contain one insertion-only hunk immediately after the document title, with no removed lines. This is the verifiable diff evidence that original specification lines were retained. The added Quick Contracts remain summaries; they do not replace the detailed rules.
+The 40 artifact patches each contain one insertion-only hunk immediately after the document title, with no removed lines. This is the verifiable diff evidence that original specification lines were retained. All 40 Quick Contracts were reviewed against their detailed artifact rules and the applicable dependency standards; no unresolved contradiction was identified. The Listener contract was narrowed to avoid implying a return value that its detailed specification does not define. The added Quick Contracts remain summaries; they do not replace the detailed rules.
 
 The relative-link check resolved newly added relative Markdown links against the PR branch tree. The whitespace scan found no trailing whitespace on added patch lines. **The literal command `git diff --check` could not be executed** because this environment could not clone/fetch the repository (`github.com` DNS resolution failed). The patch whitespace scan is reported as a separate check and is not misrepresented as execution of that command.
 
