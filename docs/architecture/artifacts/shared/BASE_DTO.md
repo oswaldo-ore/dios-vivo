@@ -17,7 +17,7 @@
 ## Naming Convention
 
 - **File / class:** `BaseDTO.php` / abstract `BaseDTO`.
-- **Namespace:** `App\\Shared\\DTOs`.
+- **Namespace:** `App\Shared\DTOs`.
 - **Public API:** Preserve the exact static `from(array $data): static` and instance `toArray(): array` method names.
 - **Concrete DTOs:** Follow [DTO](../application/DTO.md): `{Feature}DTO.php`, matching class, snake_case promoted properties and matching constructor parameters.
 
