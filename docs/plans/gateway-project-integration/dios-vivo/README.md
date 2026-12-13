@@ -13,6 +13,10 @@ Adapt Dios Vivo to use one Gateway project token for all outbound project REST A
 - No production data, migration or live Gateway calls during implementation.
 - Every removal follows consumer search and replacement verification.
 
+## Shared cleanup register
+
+Use the [cross-repository removal and modification inventory](../REMOVAL_INVENTORY.md) as the authoritative file-by-file cleanup register. Before any deletion, complete the row's **Verify other flows** search, list affected tests and prove the replacement. Update the register with evidence; do not infer removability from a class or variable name.
+
 ## Sections / child index
 
 Tasks below are authoritative in this file.
