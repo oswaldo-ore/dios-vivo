@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Finance\Application\Movements\Actions;
 
-use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\CategoryRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\BookRepositoryInterface;
@@ -16,7 +15,6 @@ use SensitiveParameter;
 abstract readonly class AbstractRegisterMovementAction
 {
     public function __construct(
-        protected BusinessLedgerTransactionInterface $transaction,
         protected BookRepositoryInterface $movements,
         protected BusinessRepositoryInterface $businesses,
         protected CategoryRepositoryInterface $categories,

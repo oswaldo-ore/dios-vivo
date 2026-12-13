@@ -18,11 +18,6 @@ final class BusinessBalanceUnavailable extends RuntimeException
         return new self('business_uninitialized');
     }
 
-    public static function ambiguous(): self
-    {
-        return new self('business_ambiguous');
-    }
-
     public static function unavailable(): self
     {
         return new self('business_balance_unavailable');

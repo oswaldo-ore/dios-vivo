@@ -6,13 +6,13 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\Transaction;
-use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
+use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    public function __construct(private readonly BusinessLedgerTransactionInterface $ledger) {}
+    public function __construct(private readonly BusinessRepositoryInterface $businesses) {}
 
     public function index()
     {
@@ -32,7 +32,8 @@ class BookController extends Controller
     public function store(Request $request)
     {
         try {
-            $saldo = $this->ledger->run(function (?string $businessId) use ($request): BigDecimal {
+            $saldo = $this->businesses->run(function () use ($request): BigDecimal {
+                $businessId = $this->businesses->lockFirst();
                 $saldo = Book::addDebeHaberBooks($request);
                 Business::updateSaldoTotal($businessId, $saldo);
 
@@ -61,9 +62,9 @@ class BookController extends Controller
 
     public function transferSave(Request $request){
         try {
-            $transaction = $this->ledger->run(
-                fn (?string $businessId) => Book::transfer($request->category_id, $request->amount, $businessId),
-            );
+            $transaction = $this->businesses->run(function () use ($request): mixed {
+                return Book::transfer($request->category_id, $request->amount, $this->businesses->lockFirst());
+            });
             return response()->json(['message'=> "Transferencia a sido completada correctamente.",'data'=>$transaction]);
         } catch (\Throwable $th) {
             return response()->json(['message'=> $th->getMessage()],403);

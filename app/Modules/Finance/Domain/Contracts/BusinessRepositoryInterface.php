@@ -9,8 +9,10 @@ use App\Modules\Finance\Domain\ValueObjects\MovementAmount;
 
 interface BusinessRepositoryInterface
 {
-    public function getSingleton(FinancialActor $actor): array;
-    /** @return list<string> */
-    public function lockActiveBusinessIds(int $limit): array;
+    /** @return array{balance: string, currency: string} */
+    public function getFirst(FinancialActor $actor): array;
+
+    public function lockFirst(): ?string;
+
     public function changeBalance(string $businessId, string $type, MovementAmount $amount): string;
 }

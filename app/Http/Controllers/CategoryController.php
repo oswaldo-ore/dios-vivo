@@ -6,12 +6,12 @@ use App\Http\Requests\CategoryRequest;
 use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
-use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
+use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use Brick\Math\BigDecimal;
 
 class CategoryController extends Controller
 {
-    public function __construct(private readonly BusinessLedgerTransactionInterface $ledger) {}
+    public function __construct(private readonly BusinessRepositoryInterface $businesses) {}
 
     /**
      * Display a listing of the resource.
@@ -83,7 +83,8 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         try {
-            $this->ledger->run(function (?string $businessId) use ($category): void {
+            $this->businesses->run(function () use ($category): void {
+                $businessId = $this->businesses->lockFirst();
                 $id = (string) $category->getRawOriginal('id');
                 $categoryQuery = Category::query()
                     ->whereRaw('categories.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id]);

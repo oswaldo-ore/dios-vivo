@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActorRepositoryInterface;
 use App\Modules\Accounts\Infrastructure\Repositories\GatewayFinancialActorRepository;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
-use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
 use App\Modules\Finance\Domain\Contracts\CategorySearchRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\CategoryRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\BookRepositoryInterface;
@@ -18,7 +17,6 @@ use App\Modules\Finance\Infrastructure\Repositories\BusinessRepository;
 use App\Modules\Finance\Infrastructure\Repositories\CategoryRepository;
 use App\Modules\Finance\Infrastructure\Repositories\BookRepository;
 use App\Modules\Finance\Infrastructure\Repositories\MovementSearchRepository;
-use App\Modules\Finance\Infrastructure\Repositories\MySqlBusinessLedgerTransaction;
 use App\Modules\Finance\Infrastructure\Repositories\MySqlIdempotencyRepository;
 use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
 use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
@@ -48,7 +46,6 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(GatewayFinancialActorRepositoryInterface::class, GatewayFinancialActorRepository::class);
         $this->app->bind(BusinessRepositoryInterface::class, BusinessRepository::class);
-        $this->app->bind(BusinessLedgerTransactionInterface::class, MySqlBusinessLedgerTransaction::class);
         $this->app->bind(CategorySearchRepositoryInterface::class, CategorySearchRepository::class);
         $this->app->bind(CategoryRepositoryInterface::class, CategoryRepository::class);
         $this->app->bind(MovementSearchRepositoryInterface::class, MovementSearchRepository::class);

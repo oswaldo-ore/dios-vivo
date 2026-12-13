@@ -79,7 +79,7 @@ it('returns a two-place decimal string and the stored currency, with exactly one
 
     expect($queries)->toHaveCount(1)
         ->and(strtolower($queries[0]))->toStartWith('select ')
-        ->and($queries[0])->toContain('`businesses`.`deleted_at` is null', 'limit 2');
+        ->and($queries[0])->toContain('`businesses`.`deleted_at` is null', 'limit 1');
     expect(Business::withTrashed()->count())->toBe(2);
 })->with([
     'negative with trailing zero' => ['-12.4', '-12.40'],
@@ -104,18 +104,21 @@ it('returns business_uninitialized with no fallback insert when only a deleted b
     expect(Business::withTrashed()->count())->toBe(1)->and(Business::query()->count())->toBe(0);
 });
 
-it('returns business_ambiguous for multiple active businesses without selecting one or writing', function (): void {
-    foreach (['first', 'second', 'third'] as $instance) {
-        Business::query()->create(['whatsapp_instance' => $instance]);
+it('returns the first active business by id when several exist, without writing', function (): void {
+    $first = Business::query()->create(['whatsapp_instance' => 'first', 'saldo_total' => '10.00']);
+    foreach (['second', 'third'] as $instance) {
+        Business::query()->create(['whatsapp_instance' => $instance, 'saldo_total' => '20.00']);
     }
 
     $queries = getBalanceToolQueries(fn () => GetBalanceSdkTestServer::tool(GetBalanceTool::class)
-        ->assertHasErrors(['business_ambiguous']));
+        ->assertOk()
+        ->assertStructuredContentPaths(['balance' => '10.00', 'currency' => 'Bs.']));
 
     expect($queries)->toHaveCount(1)
         ->and(strtolower($queries[0]))->toStartWith('select ')
-        ->and($queries[0])->toContain('limit 2');
-    expect(Business::query()->count())->toBe(3);
+        ->and($queries[0])->toContain('limit 1');
+    expect(Business::query()->count())->toBe(3)
+        ->and($first->fresh()->saldo_total)->toBe('10.00');
 });
 
 it('returns a safe error rather than guessing a blank currency', function (): void {
@@ -143,7 +146,7 @@ it('returns a safe error for an overflowing balance in a legacy DOUBLE schema', 
 
 it('passes the exact request actor through the DTO and Action to the repository port', function (): void {
     $repository = Mockery::mock(BusinessRepositoryInterface::class);
-    $repository->shouldReceive('getSingleton')->once()->withArgs(
+    $repository->shouldReceive('getFirst')->once()->withArgs(
         fn (FinancialActor $actor): bool => $actor->userId === $this->balanceActor->gatewayActorId(),
     )
         ->andReturn(['balance' => '1.20', 'currency' => 'Bs.']);

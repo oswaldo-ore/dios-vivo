@@ -167,7 +167,7 @@ final class CorrelateMcpErrors
             'idempotency_conflict', 'movement_write_unavailable', 'balance_out_of_range', 'category_not_found' =>
                 in_array($tool, ['register_income', 'register_expense'], true) ? $text : 'unknown',
             'actor_required', 'invalid_arguments', 'invalid_period', 'result_limit', 'finance_read_unavailable',
-            'business_uninitialized', 'business_ambiguous', 'business_balance_unavailable' => $text,
+            'business_uninitialized', 'business_balance_unavailable' => $text,
             default => 'unknown',
         };
 

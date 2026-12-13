@@ -6,7 +6,7 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\CloseBox;
-use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
+use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,7 +16,7 @@ use Carbon\Carbon;
 
 class ReportBookDiaryController extends Controller
 {
-    public function __construct(private readonly BusinessLedgerTransactionInterface $ledger) {}
+    public function __construct(private readonly BusinessRepositoryInterface $businesses) {}
 
     public function index()
     {
@@ -62,7 +62,8 @@ class ReportBookDiaryController extends Controller
 
     public function deleteBook(Book $book){
         try {
-            $this->ledger->run(function (?string $businessId) use ($book): void {
+            $this->businesses->run(function () use ($book): void {
+                $businessId = $this->businesses->lockFirst();
                 $id = (string) $book->getRawOriginal('id');
                 $book = Book::query()
                     ->whereRaw('books.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id])

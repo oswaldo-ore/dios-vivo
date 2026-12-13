@@ -14,6 +14,6 @@ final readonly class GetBalanceAction
     /** @return array{balance: string, currency: string} */
     public function execute(GetBalanceDTO $dto): array
     {
-        return $this->balances->getSingleton($dto->actor);
+        return $this->balances->getFirst($dto->actor);
     }
 }

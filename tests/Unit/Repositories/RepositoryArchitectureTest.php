@@ -17,13 +17,11 @@ use App\Modules\Accounts\Infrastructure\Repositories\GatewayFinancialActorReposi
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\CategoryRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\IdempotencyRepositoryInterface;
-use App\Modules\Finance\Domain\Contracts\BusinessLedgerTransactionInterface;
 use App\Modules\Finance\Domain\Contracts\BookRepositoryInterface;
 use App\Modules\Finance\Infrastructure\Repositories\BusinessRepository;
 use App\Modules\Finance\Infrastructure\Repositories\CategoryRepository;
 use App\Modules\Finance\Infrastructure\Repositories\BookRepository;
 use App\Modules\Finance\Infrastructure\Repositories\MySqlIdempotencyRepository;
-use App\Modules\Finance\Infrastructure\Repositories\MySqlBusinessLedgerTransaction;
 use App\Modules\Gateway\Domain\Contracts\GatewayActorReplayRepositoryInterface;
 use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
 use App\Modules\Gateway\Infrastructure\Repositories\GatewayIntegrationRepository;
@@ -91,7 +89,6 @@ it('binds fixed-purpose repository interfaces to resolvable implementations', fu
         ->and($container->make(BookRepositoryInterface::class))->toBeInstanceOf(BookRepository::class)
         ->and($container->make(CategoryRepositoryInterface::class))->toBeInstanceOf(CategoryRepository::class)
         ->and($container->make(IdempotencyRepositoryInterface::class))->toBeInstanceOf(MySqlIdempotencyRepository::class)
-        ->and($container->make(BusinessLedgerTransactionInterface::class))->toBeInstanceOf(MySqlBusinessLedgerTransaction::class)
         ->and($container->make(GatewayActorReplayRepositoryInterface::class))->toBeInstanceOf(MySqlGatewayActorReplayRepository::class)
         ->and($container->make(GatewayIntegrationRepositoryInterface::class))->toBeInstanceOf(GatewayIntegrationRepository::class);
 });

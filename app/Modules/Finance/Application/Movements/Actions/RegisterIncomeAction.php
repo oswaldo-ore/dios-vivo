@@ -27,7 +27,8 @@ final readonly class RegisterIncomeAction extends AbstractRegisterMovementAction
             $dto->description,
         );
 
-        return $this->transaction->run(function (?string $businessId) use ($dto, $userId, $hash): array {
+        return $this->businesses->run(function () use ($dto, $userId, $hash): array {
+            $businessId = $this->businesses->lockFirst();
             if ($businessId === null) {
                 throw BusinessBalanceUnavailable::uninitialized();
             }
@@ -56,6 +57,6 @@ final readonly class RegisterIncomeAction extends AbstractRegisterMovementAction
             $this->idempotency->storeReceipt($businessId, $userId, FinanceOperation::RegisterIncome, $dto->idempotency_key, $hash, $result);
 
             return $result;
-        }, requireSingleton: true);
+        });
     }
 }

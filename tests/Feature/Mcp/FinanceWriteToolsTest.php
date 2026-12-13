@@ -176,17 +176,13 @@ it('scopes case-sensitive keys independently by business, actor and tool', funct
     $this->assertDatabaseCount('books', 5);
 });
 
-it('fails explicitly for missing or soft-deleted categories and a missing or ambiguous business', function (): void {
+it('fails explicitly for missing or soft-deleted categories and a missing business', function (): void {
     FinanceWriteSdkTestServer::tool(RegisterExpenseTool::class, financeWriteArguments($this->category->id + 1))
         ->assertHasErrors(['category_not_found']);
     $this->category->delete();
     FinanceWriteSdkTestServer::tool(RegisterIncomeTool::class, financeWriteArguments($this->category->id))
         ->assertHasErrors(['category_not_found']);
 
-    $otherBusiness = Business::query()->create(['whatsapp_instance' => 'otherbiz']);
-    FinanceWriteSdkTestServer::tool(RegisterIncomeTool::class, financeWriteArguments($this->category->id))
-        ->assertHasErrors(['business_ambiguous']);
-    $otherBusiness->delete();
     $this->business->delete();
     FinanceWriteSdkTestServer::tool(RegisterIncomeTool::class, financeWriteArguments($this->category->id))
         ->assertHasErrors(['business_uninitialized']);
@@ -194,6 +190,17 @@ it('fails explicitly for missing or soft-deleted categories and a missing or amb
     $this->assertDatabaseCount('books', 0);
     $this->assertDatabaseCount('mcp_idempotency_records', 0);
     expect(Business::query()->count())->toBe(0);
+});
+
+it('uses the first active business when several exist', function (): void {
+    $other = Business::query()->create(['whatsapp_instance' => 'otherbiz']);
+
+    FinanceWriteSdkTestServer::tool(RegisterIncomeTool::class, financeWriteArguments($this->category->id))
+        ->assertOk();
+
+    expect(financeWriteBalance($this->business->id))->toBe('0.10')
+        ->and(financeWriteBalance($other->id))->toBe('0.00');
+    $this->assertDatabaseCount('books', 1);
 });
 
 it('rejects invalid arguments in both tools without persisting anything', function (array $invalid): void {
