@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Mappers/`
 
 - **File / class:** `{Resource}Mapper.php` / `{Resource}Mapper` (for example, `ExpenseMapper`).
 - **Namespace:** `App\Modules\{Module}\Infrastructure\Mappers`.
-- **Mapping methods:** Use explicit directional names such as `toDomain()`; methods and properties use camelCase.
+- **Mapping methods:** Use explicit directional names such as `toDomain()`; methods and properties follow the general naming standard.
 
 ## Rules
 - Translate persistence to domain without queries.
