@@ -22,9 +22,7 @@ beforeEach(function (): void {
     $this->incomeActor = $this->createAdminUser('mcp-catalog-income@example.test', '911001');
     $this->expenseActor = $this->createAdminUser('mcp-catalog-expense@example.test', '911002');
     $integration = GatewayIntegration::query()->create([
-        'project_key' => 'mcp-catalog-project-key',
         'gateway_project_id' => 'mcp-catalog-project-id',
-        'admin_bearer' => 'synthetic-admin-bearer',
     ]);
     $pat = $integration->createToken('synthetic-finance-catalog', [
         GatewayIntegration::MCP_DISCOVER,
@@ -202,8 +200,12 @@ it('negotiates the legacy profile and discovers exactly the five production fina
             ->and($schema['properties']['amount']['type'])->toBe('string')
             ->and($schema['properties']['category_id']['type'])->toBe('integer')
             ->and($schema['properties']['category_id']['minimum'])->toBe(1)
-            ->and($tools[$name]['annotations']['idempotentHint'])->toBeTrue();
+            ->and($tools[$name]['annotations']['idempotentHint'])->toBeTrue()
+            ->and($tools[$name]['_meta']['gateway/managed-idempotency-key'])->toBeTrue();
     }
+    expect($tools['list_categories']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key')
+        ->and($tools['get_balance']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key')
+        ->and($tools['list_movements']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key');
 });
 
 it('executes all five finance tools on the canonical route with one technical PAT and two signed actors', function (): void {
