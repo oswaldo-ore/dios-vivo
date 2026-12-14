@@ -1,6 +1,8 @@
 # Gateway ↔ Dios Vivo — project integration and authentication plan
 
-**Status:** Architectural decisions approved; implementation not authorized by this documentation update.
+**Status:** GW-01–GW-05, DV-01–DV-04 and INT-01–INT-03 verified locally. Live configuration and cross-repository E2E remain owner checks.
+
+**Execution mode:** Two delegated implementers; orchestrator verifies and records acceptance. Local automated checks only. Cross-repository E2E is owner-run.
 
 **Owner:** Dios Vivo repository coordinates the shared plan.
 
@@ -41,7 +43,7 @@ Global Gateway administration continues to use the existing global service-token
 
 1. **Project REST token:** exactly one active token per Project, shared by all project REST operations. Store only its cryptographic hash in PostgreSQL. Never store the raw token, encrypted copy, file, secret reference or recoverable value. Dios Vivo reuses its existing `GATEWAY_ORIGIN` and configures `GATEWAY_PROJECT_TOKEN` through its centralized HTTP client.
 2. **Project isolation:** authenticate by Bearer hash, resolve Project from the credential, reject revoked credentials, require Project ACTIVE on every request, attach a trusted principal and scope all resource access by its Project ID. Client project keys/IDs never select the tenant.
-3. **REST inventory:** audit all current Gateway controllers/endpoints and classify global, project-scoped, internal/public callback and obsolete/disabled routes. The source-backed inventory exists in the Gateway audit. Exact target keyless route paths and DTO changes remain subject to owner review; do not invent them in implementation.
+3. **REST inventory:** the Gateway audit provides the source-backed classification. Implement the [owner-approved keyless routes and DTO changes](integration/README.md#approved-exact-rest-cutover).
 4. **Global administration:** retain global service-token authentication. Project tokens cannot access global project administration or provider-server routes. No fallback between global and project credentials.
 5. **MCP PAT:** keep the existing non-human `GatewayIntegration` Sanctum principal and its `mcp:discover` / `mcp:call` abilities. Keep replay rows linked to this principal. Gateway stores the PAT and endpoint in existing `McpConnection` fields.
 6. **HMAC:** keep the existing `v1.<payload>.<HMAC-SHA256>` envelope and verifier. Gateway must add `externalSubject` and unique UUID `jti`, currently missing from its issuer. Reuse Gateway's identity repository and ID generator. Do not add an HMAC table, independent identity system, key-version subsystem, multi-key overlap or retirement protocol.
@@ -54,17 +56,17 @@ Global Gateway administration continues to use the existing global service-token
 
 | Contract | Approved decision | Evidence / remaining work | Status |
 |---|---|---|---|
-| CONTRACT-01 — Initial CLI provisioning | Initial-only; hash-only token; one-time display; no recovery commands | Define/verify transactional ordering and fail-closed error handling during GW-04; no implementation yet | Decision approved; implementation pending |
-| CONTRACT-02 — Project token and isolation | One project token, PostgreSQL hash, per-request revocation/ACTIVE check, trusted principal and tenant-scoped queries | Current code does not implement this; GW-01/GW-02 | Decision approved; implementation pending |
-| CONTRACT-03 — REST endpoint inventory | Complete current-state route inventory required; global/project/internal/public classification | Gateway audit contains controller-derived routes; final target path/DTO decisions still require owner review | Inventory evidenced; target route details pending |
-| CONTRACT-04 — Global administration | Separate global service token; no credential fallback | Current guard has separate global branch; global provider-server routes confirmed | Decision approved; implementation pending |
-| CONTRACT-05 — MCP technical identity | Reuse GatewayIntegration Sanctum principal and McpConnection encrypted credential | Existing code/model/migration evidence; confirm implementation during DV-02/GW-03 | Decision approved; implementation pending |
-| CONTRACT-06 — HMAC | Existing contract/envelope; add externalSubject and jti; use existing config/secret mechanisms | Issuer/verifier mismatch confirmed; exact env/YAML handoff recorded; no new persistence required | Decision approved; issuer adaptation pending |
-| CONTRACT-07 — Revocation | Project token revocation and inactive status are checked on every request; Sanctum PAT revocation remains separate | Runtime behavior not yet implemented for project token; no advanced HMAC rotation | Decision approved; implementation pending |
-| CONTRACT-08 — HTTP responses | 401 / 403 / 404 matrix as above | Current global/project guards do not yet provide the unified project-token contract | Decision approved; implementation pending |
-| CONTRACT-09 — YAML authority | YAML cannot register or change Project lifecycle | Current synchronizer still creates/updates Project from YAML; GW-05 | Decision approved; implementation pending |
+| CONTRACT-01 — Initial CLI provisioning | Initial-only; hash-only token; one-time display; no recovery commands | GW-04 verified transaction ordering, fail-closed output handling and compiled CLI provisioning against disposable PostgreSQL without an MCP server | Verified locally |
+| CONTRACT-02 — Project token and isolation | One project token, PostgreSQL hash, per-request revocation/ACTIVE check, trusted principal and tenant-scoped queries | GW-01 and GW-02 verified persistence, request authentication and isolation | Verified locally |
+| CONTRACT-03 — REST endpoint inventory | Complete current-state route inventory required; global/project/internal/public classification | Gateway audit contains the baseline; GW-02 and DV-01 implement the approved target matrix | Verified locally |
+| CONTRACT-04 — Global administration | Separate global service token; no credential fallback | GW-02 verified separate global administration and retired the legacy project-create endpoint | Verified locally |
+| CONTRACT-05 — MCP technical identity | Reuse GatewayIntegration Sanctum principal and McpConnection encrypted credential | DV-02 verified the technical PAT; GW-04 verified encrypted PAT storage and endpoint handoff | Verified locally |
+| CONTRACT-06 — HMAC | Existing envelope and secret mechanisms; verified `externalSubject`, unique `jti` and managed finance-write binding | GW-03 verified issuer/verifier parity, Redis roundtrip and exact confirmation-to-dispatch binding; GW-04 verified the endpoint and connection ID handoff | Verified locally; owner checks live configuration and E2E |
+| CONTRACT-07 — Revocation | Project token revocation and inactive status are checked on every request; Sanctum PAT revocation remains separate | GW-01/GW-02 verified project enforcement; DV-02/DV-03 verified PAT revocation and atomic assertion replay protection | Verified locally |
+| CONTRACT-08 — HTTP responses | 401 / 403 / 404 matrix as above | GW-02 and DV-01 verified status handling and redaction | Verified locally |
+| CONTRACT-09 — YAML authority | YAML cannot register or change Project lifecycle | GW-05 verified YAML only applies supported settings to existing Projects; the legacy environment map was removed | Verified locally |
 
-A contract is not marked implementation-complete merely because its architecture is approved. CONTRACT-03 remains open for final target route/path decisions until the owner reviews the evidence inventory.
+A contract is not marked implementation-complete merely because its architecture and target routes are approved.
 
 ## 6. Cleanup control
 
@@ -82,7 +84,7 @@ Task write sets must remain disjoint. The orchestrator owns cross-repository dec
 
 | Order | Tasks | Dependency |
 |---|---|---|
-| 1 | GW-01 credential hash persistence; DV-02 Sanctum PAT; DV-03 HMAC verifier configuration review | Approved contracts and non-overlapping write sets |
+| 1 | GW-01 credential hash persistence; GW-03 HMAC issuer; DV-02 Sanctum PAT; DV-03 HMAC verifier configuration review | Approved contracts and non-overlapping write sets |
 | 2 | GW-02 project REST authentication/isolation; DV-01 centralized REST client | CONTRACT-02/03/04/08 |
 | 3 | GW-05 YAML lifecycle authority removal; DV-04 obsolete REST fields cleanup | Replacements and consumer searches verified |
 | 4 | GW-04 initial CLI provisioning | Project credential, guard, MCP and YAML decisions settled |
@@ -92,8 +94,10 @@ INT checks do not create a separate test framework or implementation phase. The 
 
 ## 9. Verification policy
 
-Each repository runs its own authorized unit/feature/integration checks during implementation. This documentation task does not run application tests, database operations, migrations or live integrations. Cross-repository E2E remains owner-run. Documentation validation consists of reference checks, contradiction searches, full diff review and `git diff --check`.
+Each repository runs its authorized local checks against isolated fixtures. The compatibility checklist records their evidence and validates links, contract identifiers and consistency. Cross-repository E2E and live integrations remain owner-run.
 
 ## 10. Authorization boundary
 
-This PR update authorizes documentation changes only. It does not authorize source code, schemas, migrations, database operations, deployment, production access, runtime tests, live WhatsApp traffic or merge. Implementation requires separate authorization.
+The owner authorized local source, additive implementation migrations and isolated automated verification. Merge, deployment and live verification remain outside this execution.
+
+The owner subsequently approved the [exact REST matrix](integration/README.md#approved-exact-rest-cutover), retirement of `POST /api/v1/projects`, extending GW-02 to the Action, port and repository needed to scope message reads, binding MCP write `executionKey` to `arguments.idempotency_key` without redesigning drafts or confirmation, and a forward-only DV-04 migration to remove `project_key` and `admin_bearer` after consumer verification.

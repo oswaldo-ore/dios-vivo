@@ -1,6 +1,6 @@
 # Dios Vivo — WhatsApp and MCP operations
 
-> **REST authentication supersession:** The `GATEWAY_PROJECT_KEY` / `GATEWAY_ADMIN_BEARER` values and encrypted admin Bearer storage described in older runbook revisions are obsolete for the new integration. Use the [Gateway ↔ Dios Vivo project integration plan](../gateway-project-integration/README.md): one `GATEWAY_PROJECT_TOKEN` in Dios Vivo's centralized REST client, stored hash-only by Gateway and never recoverably stored by Gateway. Do not seed or decrypt an old Gateway admin Bearer for new integration work. The HMAC and Sanctum configuration below remains separate and in force.
+> **Project REST flow:** Dios Vivo uses one `GATEWAY_PROJECT_TOKEN` through its centralized REST client for all [approved account routes](../gateway-project-integration/integration/README.md#approved-exact-rest-cutover). Gateway stores only its hash. Sanctum and HMAC below apply to inbound MCP calls.
 
 This runbook applies to Dios Vivo only. Live checks, production changes and release require separate owner authorization.
 
@@ -12,13 +12,13 @@ Use PHP 8.3 with cURL and GD PNG support on the verified Linux runtime. The Lara
 | --- | --- |
 | `GATEWAY_ORIGIN` | Approved lowercase HTTPS origin, e.g. `https://gateway.example.test` (no path, query or trailing slash). With `APP_ENV=local` only, use `http://127.0.0.1:3001` for Gateway published on that local port. |
 | `GATEWAY_ALLOWED_HOSTS`, `GATEWAY_ALLOWED_IPS` | Exact comma-separated host and IP pins for HTTPS, verified by the operator. Verify new pins before rotating upstream addresses. Leave them empty for the local literal loopback HTTP origin. |
-| `GATEWAY_ORIGIN`, `GATEWAY_PROJECT_TOKEN` | Current project REST client configuration. Keep the single token in protected server-side deployment configuration, inject it into the centralized client as Bearer, and never commit, log or expose it to the browser; Gateway stores only its hash. Do not use the former project key/admin bearer fields. |
+| `GATEWAY_PROJECT_TOKEN` | Single Bearer token for project REST. Keep it in protected server-side deployment configuration; the centralized client sends it to Gateway. Never commit, log or expose it to the browser. |
 | `GATEWAY_LIFECYCLE_PATH` | Private persistent storage shared by all Laravel workers; defaults to `storage/app/gateway-lifecycle`. Requires `flock`, atomic rename, and file and directory `fsync`. Preserve it across deployment and cache clears. |
 | `GATEWAY_MCP_AUDIENCE` | Canonical Dios Vivo HTTPS URL, e.g. `https://dios-vivo.example.test/mcp/dios-vivo`. |
 | `GATEWAY_MCP_CONNECTION_ID` | Agreed external MCP connection ID, distinct from the WhatsApp channel account ID. |
 | `GATEWAY_MCP_ASSERTION_KEY` | Existing HMAC actor-signing key: 32 random bytes encoded as unpadded base64url, supplied as a protected deployment secret. Keep separate from the project REST token and Sanctum PAT. |
 
-The former seeder instructions for `GATEWAY_PROJECT_KEY` / `GATEWAY_ADMIN_BEARER` are historical and must not be used for the new REST integration. During DV-04, adapt the existing `GatewayIntegrationSeeder` only as needed to initialize the non-human Sanctum principal without old REST-auth fields; retain the model as the PAT owner and replay parent. Rebuild Laravel's configuration cache after deployment configuration changes. Do not package cached configuration or secrets into release artifacts.
+The `GatewayIntegrationSeeder` initializes only the non-human Sanctum principal; it does not require REST credentials. Retain the model as the PAT owner and replay parent. Rebuild Laravel's configuration cache after deployment configuration changes. Do not package cached configuration or secrets into release artifacts.
 
 The WhatsApp panel is `/admin/gateway/whatsapp`. Its server-side gate admits enabled, non-deleted users with role `1`. Select Evolution and enter the WhatsApp number to start the connection. Disconnect and reconnect require a recent password confirmation and a separate operation confirmation.
 

@@ -54,13 +54,13 @@ It includes:
 
 The inventory records method, current route, controller, current middleware/authentication, project scope/identity source, Request/Resource, dependencies and target disposition. No controller or route is changed by this plan.
 
-The strategy is approved: all project-scoped REST operations use the single project token and derive tenant context from it; global administration remains separate. Exact future keyless paths, DTOs and response shapes are **not frozen** until the owner reviews the completed inventory. Do not invent target routes or remove an endpoint based only on its current URL.
+All project-scoped REST operations use the single project token and derive tenant context from it; global administration remains separate. The owner approved the [exact target methods, paths, request changes and preserved responses](integration/README.md#approved-exact-rest-cutover).
 
 ## CONTRACT-04 — Global administration
 
 Global Gateway administration continues to use the existing global service-token path. A project token cannot access global project administration or global provider-server routes; such use returns 403. A global token cannot authenticate a project REST request. There is no fallback between credential types.
 
-The existing project CRUD REST routes are currently global-admin guarded. The CLI is the agreed initial-provisioning interface; whether the existing global project-create route is retained for another administrative use or retired is a separate route-inventory decision. It must not be reclassified as a project-token endpoint.
+The owner approved retiring `POST /api/v1/projects`; initial creation belongs to the CLI. The remaining global project and provider-server administration routes retain global service-token authentication.
 
 ## CONTRACT-05 — MCP technical authentication
 
@@ -81,6 +81,7 @@ Required claims: `iss`, `aud`, `sub`, `externalSubject`, `projectId`, `connectio
 - Dios Vivo reads the same key from protected `GATEWAY_MCP_ASSERTION_KEY` configuration. It reads `GATEWAY_MCP_AUDIENCE` and `GATEWAY_MCP_CONNECTION_ID` through existing `config/gateway.php`.
 - Audience must exactly match the canonical MCP endpoint used by Gateway. Connection ID must exactly match Gateway's `McpConnection.id`.
 - Dios Vivo verifies the original signed bytes, audience/project/connection/tool/scope/time/argument hash and jti; it atomically claims jti and resolves `externalSubject` to an enabled existing Laravel user.
+- For the two finance writes, Dios Vivo advertises `_meta["gateway/managed-idempotency-key"] = true` on the existing tool descriptors. This opt-in marks the required top-level `idempotency_key` input as Gateway-managed. Gateway binds the operation ID into that field before validating and hashing the confirmed draft, then requires the same value for `executionKey` and the dispatched argument. The original input schema remains authoritative for dispatch. Tools without the metadata keep their existing argument and confirmation behavior.
 - `GatewayIntegration` remains the technical principal and replay parent. Its existing `gateway_project_id` supplies the expected project binding. No HMAC table, new columns, dependent configuration table or separate identity is justified by current code.
 - The HMAC key is independent from the REST token and Sanctum PAT. Existing protected environment/secret-reference mechanisms are retained.
 - No advanced key versioning, multiple-key overlap, retirement protocol or rotation subsystem. If key replacement is required, update the protected secret on both sides as one coordinated configuration change; fail closed when the configured key is absent or invalid.
@@ -113,16 +114,16 @@ PostgreSQL is authoritative for Project registration and lifecycle. YAML must no
 
 | Contract | Decision | Current implementation evidence | Status |
 |---|---|---|---|
-| CONTRACT-01 | Approved | CLI does not yet exist | Design approved; implementation pending |
-| CONTRACT-02 | Approved | Current environment verifier is route-key based; no persisted project credential | Design approved; implementation pending |
-| CONTRACT-03 | Inventory requirement approved | Gateway audit includes current controller-derived routes | Current inventory documented; exact target route paths pending owner review |
-| CONTRACT-04 | Approved | Global token branch and provider-server global routes exist | Design approved; implementation pending |
-| CONTRACT-05 | Approved | Sanctum principal, replay FK and McpConnection encrypted credential exist | Design approved; consumer verification remains in implementation |
-| CONTRACT-06 | Approved | Existing verifier/config exists; Gateway issuer lacks externalSubject/jti | Configuration design resolved; issuer adaptation pending |
-| CONTRACT-07 | Approved | Project credential revocation/state enforcement not implemented | Design approved; implementation pending |
-| CONTRACT-08 | Approved | Current guard/filter does not yet provide the unified matrix | Design approved; implementation pending |
-| CONTRACT-09 | Approved | YAML synchronizer currently creates/updates Project | Design approved; implementation pending |
+| CONTRACT-01 | Approved | GW-04 verified one-time output, hash-only persistence, fail-closed delivery, and compiled CLI provisioning without an MCP server. | Verified locally |
+| CONTRACT-02 | Approved | GW-01 verified hash-only persistence, uniqueness and revocation. GW-02 verified request-time Project lookup and scoped operations. | Verified locally |
+| CONTRACT-03 | Target matrix approved | Gateway audit documents the baseline; GW-02 and DV-01 implement the approved compatibility matrix | Verified locally |
+| CONTRACT-04 | Approved | GW-02 preserved global administration and verified project-token rejection; retired the old global create endpoint. | Verified locally |
+| CONTRACT-05 | Approved | DV-02 verified synthetic PAT issuance, exact abilities and independent revocation. GW-04 verified encrypted PAT storage and endpoint handoff using the existing destination policy. | Verified locally |
+| CONTRACT-06 | Approved | DV-03 and GW-03 verified the envelope and replay protection, the opt-in catalog marker in Redis, and exact draft-to-dispatch binding of `operationId`, `arguments.idempotency_key` and `executionKey`. GW-04 verified the endpoint and connection ID handoff. | Verified locally; live configuration and E2E are owner checks |
+| CONTRACT-07 | Approved | GW-01/GW-02 verified project credential revocation and inactive-project rejection; DV-02/DV-03 verified independent PAT revocation and atomic assertion replay protection. | Verified locally |
+| CONTRACT-08 | Approved | GW-02 and DV-01 verified corresponding 401/403/404, response hardening and redaction. | Verified locally |
+| CONTRACT-09 | Approved | GW-05 verified that YAML can configure existing Projects without creating them or changing their database name/status, and removed the environment-based project authentication map. | Verified locally |
 
 ## Scope
 
-Documentation and planning only. No implementation, migration, database operation, deployment or E2E execution is authorized by this contract revision.
+The contract defines behavior and approval gates. Execution authorization and the owner-run E2E boundary are recorded in the [master plan](README.md#10-authorization-boundary).
