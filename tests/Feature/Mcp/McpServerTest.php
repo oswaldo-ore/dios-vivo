@@ -20,8 +20,6 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->integration = GatewayIntegration::query()->create([
-        'project_key' => 'mcp-server-project',
-        'admin_bearer' => 'synthetic-admin-bearer',
     ]);
 });
 

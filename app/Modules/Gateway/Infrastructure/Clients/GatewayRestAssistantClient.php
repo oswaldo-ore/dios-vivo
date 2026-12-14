@@ -8,6 +8,7 @@ use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException as Failure;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
 use App\Modules\Gateway\Domain\Enums\WhatsAppProvider;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Str;
 use Psr\Http\Message\RequestInterface;
@@ -21,6 +22,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient
         private readonly Factory $http,
         private readonly GatewayEndpoint $endpoint,
         private readonly LoggerInterface $logger,
+        private readonly Repository $config,
     ) {}
 
     public function create(
@@ -69,6 +71,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient
 
         try {
             $create = $operation === 'create';
+            $projectToken = $this->projectToken($correlation);
             $this->validateScope($configuration, $create, $correlation);
 
             if ($create && ($phone === null
@@ -79,7 +82,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient
             }
 
             [$origin, $curl] = $this->endpoint->target($correlation);
-            $url = $origin.'/api/v1/projects/'.$configuration->project_key.'/channels/accounts';
+            $url = $origin.'/api/v1/channels/accounts';
             $options = [];
 
             if ($create) {
@@ -91,7 +94,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient
             try {
                 $pending = $this->http->createPendingRequest()
                     ->acceptJson()
-                    ->withToken($configuration->admin_bearer->getValue())
+                    ->withToken($projectToken)
                     ->withHeaders([
                         'X-Correlation-ID' => $correlation,
                         'Accept-Encoding' => 'identity',
@@ -152,19 +155,25 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient
 
     private function validateScope(GatewayAssistantConfiguration $configuration, bool $create, string $correlation): void
     {
-        $bearer = $configuration->admin_bearer->getValue();
         $project = $configuration->gateway_project_id;
         $account = $configuration->gateway_account_id;
 
-        if (!preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._~-]{0,127}\z/', $configuration->project_key)
-            || WhatsAppProvider::tryFrom($configuration->provider) === null
-            || !is_string($bearer)
-            || strlen($bearer) > 4096
-            || !preg_match('/\A[A-Za-z0-9._~+\/-]+=*\z/', $bearer)
+        if (WhatsAppProvider::tryFrom($configuration->provider) === null
             || ($project !== null && !GatewayAssistantResponse::isProjectId($project))
             || ($account !== null && ($project === null || !GatewayAssistantResponse::isAccountId($account)))
             || (!$create && $account === null)) {
             throw new Failure(Failure::INVALID_CONFIGURATION, $correlation);
         }
+    }
+
+    private function projectToken(string $correlation): string
+    {
+        $token = $this->config->get('gateway.project_token');
+        if (!is_string($token) || strlen($token) < 32 || strlen($token) > 4096
+            || !preg_match('/\A[A-Za-z0-9._~+\/-]+=*\z/', $token)) {
+            throw new Failure(Failure::INVALID_CONFIGURATION, $correlation);
+        }
+
+        return $token;
     }
 }

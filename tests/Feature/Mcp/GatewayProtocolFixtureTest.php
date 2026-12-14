@@ -83,9 +83,7 @@ it('consumes the frozen exchanges through the stateless canonical SDK route', fu
     Category::query()->create(['id' => $values->category_id, 'name' => 'Gateway fixture category']);
     $business = Business::query()->create(['saldo_total' => $values->balance, 'currency' => $values->currency]);
     $integration = GatewayIntegration::query()->create([
-        'project_key' => 'wire-fixture-project-key',
         'gateway_project_id' => $values->project_id,
-        'admin_bearer' => 'synthetic-admin-bearer',
     ]);
     $token = $integration->createToken('synthetic-gateway-wire', [GatewayIntegration::MCP_DISCOVER, GatewayIntegration::MCP_CALL]);
     [, $secret] = explode('|', $token->plainTextToken, 2);

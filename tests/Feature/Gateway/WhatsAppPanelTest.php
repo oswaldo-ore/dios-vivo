@@ -69,18 +69,11 @@ it('renders a read-only unconfigured panel and navigation link with an icon for 
     $this->assertDatabaseCount('businesses', 0);
 });
 
-it('seeds the initial configuration without replacing an existing assistant', function () {
-    config([
-        'gateway.initial_integration.project_key' => 'synthetic-project',
-        'gateway.initial_integration.admin_bearer' => 'synthetic-bearer',
-    ]);
-
+it('seeds the non-human integration singleton without requiring REST credentials', function () {
     $this->seed(GatewayIntegrationSeeder::class);
 
     $integration = GatewayIntegration::query()->findOrFail(1);
-    expect($integration->admin_bearer)->toBe('synthetic-bearer')
-        ->and($integration->getRawOriginal('admin_bearer'))->not->toBe('synthetic-bearer')
-        ->and($integration->provider)->toBeNull()
+    expect($integration->provider)->toBeNull()
         ->and($integration->gateway_account_id)->toBeNull();
 
     $this->actingAs($this->admin)
@@ -93,22 +86,18 @@ it('seeds the initial configuration without replacing an existing assistant', fu
         ->assertViewHas('panel', ['configured' => true, 'account_selected' => false]);
 
     $integration->update(['gateway_account_id' => 'synthetic-account']);
-    config(['gateway.initial_integration.admin_bearer' => 'synthetic-replacement']);
     $this->seed(GatewayIntegrationSeeder::class);
 
-    expect($integration->refresh()->gateway_account_id)->toBe('synthetic-account')
-        ->and($integration->admin_bearer)->toBe('synthetic-bearer');
+    expect($integration->refresh()->gateway_account_id)->toBe('synthetic-account');
     $this->assertDatabaseCount('gateway_integrations', 1);
 });
 
 it('renders only booleans for a configured integration and requires both confirmed identifiers for selection', function (?string $projectId, ?string $accountId, bool $selected) {
     $integration = GatewayIntegration::query()->create([
-        'project_key' => 'synthetic-private-project-key',
         'provider' => $selected ? 'evolution' : null,
         'gateway_project_id' => $projectId,
         'gateway_account_id' => $accountId,
         'assistant_creation_key' => '00000000-0000-4000-8000-000000000001',
-        'admin_bearer' => 'synthetic-private-bearer',
     ]);
 
     $this->actingAs($this->admin)
@@ -119,12 +108,9 @@ it('renders only booleans for a configured integration and requires both confirm
         ->assertSee($selected ? 'Consultando proveedor.' : 'Sin seleccionar')
         ->assertSee('data-operation="qr" hidden disabled', false)
         ->assertDontSee([
-            'synthetic-private-project-key',
             'synthetic-private-project-id',
             'synthetic-private-account-id',
             '00000000-0000-4000-8000-000000000001',
-            'synthetic-private-bearer',
-            $integration->getRawOriginal('admin_bearer'),
         ]);
     $this->assertDatabaseCount('gateway_integrations', 1);
     $this->assertDatabaseCount('businesses', 0);

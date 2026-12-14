@@ -117,9 +117,7 @@ it('serializes overlapping MCP and web writes without lost money or duplicate mo
             ]);
         }
         $integration = GatewayIntegration::query()->create([
-            'project_key' => 'synthetic-concurrent-project-key',
             'gateway_project_id' => 'synthetic-concurrent-project',
-            'admin_bearer' => 'synthetic-concurrent-admin-bearer',
         ]);
         [, $pat] = explode('|', $integration->createToken('synthetic-concurrent-mcp', [GatewayIntegration::MCP_CALL])->plainTextToken, 2);
 

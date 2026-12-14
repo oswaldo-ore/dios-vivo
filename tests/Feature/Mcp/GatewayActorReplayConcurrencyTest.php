@@ -28,7 +28,6 @@ it('allows only one replay claim across competing MySQL sessions', function (): 
     $ownerRepository = new MySqlGatewayActorReplayRepository($owner);
     $contenderRepository = new MySqlGatewayActorReplayRepository($contender);
     $jti = (string) Str::uuid();
-    $marker = 'replay-contention-'.$jti;
     $expiresAt = 1_800_000_000;
 
     try {
@@ -36,10 +35,7 @@ it('allows only one replay claim across competing MySQL sessions', function (): 
             ->not->toBe($owner->selectOne('SELECT CONNECTION_ID() AS id', [], false)->id);
         $contender->statement('SET SESSION innodb_lock_wait_timeout = 1');
 
-        $integration = GatewayIntegration::query()->create([
-            'project_key' => $marker,
-            'admin_bearer' => 'synthetic-replay-contention-bearer',
-        ]);
+        $integration = GatewayIntegration::query()->create([]);
         $id = $integration->getKey();
         $claims = ['integration_id' => $id, 'jti' => $jti];
 
@@ -67,7 +63,7 @@ it('allows only one replay claim across competing MySQL sessions', function (): 
             }
 
             $owner->table('mcp_actor_replays')->where($claims)->delete();
-            $owner->table('gateway_integrations')->where('id', $id)->where('project_key', $marker)->delete();
+            $owner->table('gateway_integrations')->where('id', $id)->delete();
         }
     } finally {
         $contender->disconnect();

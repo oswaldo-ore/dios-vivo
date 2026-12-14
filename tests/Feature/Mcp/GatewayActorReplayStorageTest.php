@@ -15,8 +15,6 @@ it('rehearses the replay migration and preserves its integration while rejecting
 
     $migration = require database_path('migrations/2026_12_13_000001_create_mcp_actor_replays_table.php');
     $integration = GatewayIntegration::query()->create([
-        'project_key' => 'synthetic-project',
-        'admin_bearer' => 'synthetic-admin-bearer',
     ]);
     $replays = new MySqlGatewayActorReplayRepository(DB::connection());
     $uuid = '9a41a89b-590b-46d0-951c-633d3aea8271';
@@ -39,12 +37,11 @@ it('rehearses the replay migration and preserves its integration while rejecting
 
         $migration->down();
         expect(Schema::hasTable('mcp_actor_replays'))->toBeFalse()
-            ->and($integration->fresh()->project_key)->toBe('synthetic-project');
+            ->and($integration->fresh()->getKey())->toBe(1);
 
         $migration->up();
         expect(DB::table('mcp_actor_replays')->count())->toBe(0)
-            ->and($replays->claim(1, $uuid, $expiry))->toBeTrue()
-            ->and($integration->fresh()->admin_bearer)->toBe('synthetic-admin-bearer');
+            ->and($replays->claim(1, $uuid, $expiry))->toBeTrue();
     } finally {
         try {
             $migration->down();

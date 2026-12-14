@@ -17,8 +17,6 @@ uses(RefreshDatabase::class, SeedsRoles::class);
 
 beforeEach(function (): void {
     $this->integration = GatewayIntegration::query()->create([
-        'project_key' => 'mcp-principal-project',
-        'admin_bearer' => 'synthetic-admin-bearer',
     ]);
 });
 

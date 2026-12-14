@@ -169,9 +169,7 @@ beforeEach(function (): void {
     $this->actor = $this->createAdminUser('mcp-http-first@example.test', '111111');
     $this->subject = 'dios-vivo:user:'.$this->actor->gatewayActorId();
     $integration = GatewayIntegration::query()->create([
-        'project_key' => 'different-from-persisted-project-id',
         'gateway_project_id' => 'persisted-project-id',
-        'admin_bearer' => 'synthetic-admin-bearer',
     ]);
     $this->pat = $integration->createToken('synthetic-mcp', [GatewayIntegration::MCP_CALL])->plainTextToken;
 
