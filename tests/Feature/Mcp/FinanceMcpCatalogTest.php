@@ -56,7 +56,7 @@ beforeEach(function (): void {
             'name' => $name,
             'arguments' => (object) $arguments,
         ];
-        if (str_starts_with($name, 'register_')) {
+        if ($name === 'create_category' || str_starts_with($name, 'register_')) {
             $params['_meta'] = ['gateway/managed-idempotency-key' => true];
         }
 
@@ -66,6 +66,42 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     Date::setTestNow();
+});
+
+it('creates an expense category once and rejects a changed replay without writing a movement', function (): void {
+    $business = Business::query()->create(['saldo_total' => '12.00']);
+    Category::query()->create(['id' => 2, 'name' => 'Egreso', 'is_enabled' => true]);
+    $arguments = ['name' => '  Alimentación ', 'type' => 'egreso', 'idempotency_key' => 'category-creation-1'];
+    $post = $this->postFinanceMcp;
+    $call = $this->financeCall;
+
+    $first = $post('tools/call', $call('create_category', $this->incomeActor, $arguments, 1), 1)
+        ->assertOk()->assertJsonPath('result.structuredContent.name', 'Alimentación')
+        ->assertJsonPath('result.structuredContent.type', 'egreso');
+    $id = $first->json('result.structuredContent.category_id');
+    expect($id)->toMatch('/\A[1-9][0-9]*\z/');
+
+    $post('tools/call', $call('create_category', $this->incomeActor, [
+        ...$arguments, 'name' => 'Alimentación',
+    ], 2), 2)->assertOk()->assertJsonPath('result.structuredContent.category_id', $id);
+    $post('tools/call', $call('create_category', $this->incomeActor, [
+        ...$arguments, 'name' => 'Transporte',
+    ], 3), 3)->assertOk()->assertJsonPath('result.content.0.text', 'idempotency_conflict');
+    $post('tools/call', $call('create_category', $this->incomeActor, [
+        ...$arguments, 'idempotency_key' => 'category-creation-2',
+    ], 4), 4)->assertOk()->assertJsonPath('result.structuredContent.category_id', $id);
+    $post('tools/call', $call('create_category', $this->incomeActor, [
+        ...$arguments, 'type' => 'ingreso', 'idempotency_key' => 'category-creation-3',
+    ], 5), 5)->assertOk()->assertJsonPath('result.content.0.text', 'category_parent_unavailable');
+    $post('tools/call', $call('create_category', $this->incomeActor, [
+        ...$arguments, 'actor_id' => 1,
+    ], 6), 6)->assertOk()->assertJsonPath('result.content.0.text', 'invalid_arguments');
+
+    $this->assertDatabaseHas('categories', ['id' => $id, 'name' => 'Alimentación', 'category_id' => 2, 'is_enabled' => true]);
+    $this->assertDatabaseCount('categories', 2);
+    $this->assertDatabaseCount('category_creation_receipts', 2);
+    $this->assertDatabaseCount('books', 0);
+    expect($business->fresh()->getRawOriginal('saldo_total'))->toBe('12.00');
 });
 
 it('reports a failed delegated read without logging the underlying query failure', function (): void {
@@ -117,18 +153,25 @@ it('rolls back a delegated write on the canonical route when its receipt cannot 
     $this->assertDatabaseCount('mcp_idempotency_records', 0);
 });
 
-it('negotiates the legacy profile and discovers exactly the five production finance schemas', function (): void {
+it('negotiates the legacy profile and discovers exactly the six production finance schemas', function (): void {
     ($this->postFinanceMcp)('initialize', [
         'protocolVersion' => '2025-11-25',
         'capabilities' => new stdClass,
         'clientInfo' => ['name' => 'finance-catalog-fixture', 'version' => '1.0.0'],
     ], 1)->assertOk()->assertJsonPath('result.protocolVersion', '2025-11-25');
 
-    $response = ($this->postFinanceMcp)('tools/list', new stdClass, 2)->assertOk()->assertJsonCount(5, 'result.tools');
+    $response = ($this->postFinanceMcp)('tools/list', new stdClass, 2)->assertOk()->assertJsonCount(6, 'result.tools');
     $tools = array_column($response->json('result.tools'), null, 'name');
     expect(array_keys($tools))->toEqualCanonicalizing([
-        'list_categories', 'get_balance', 'list_movements', 'register_income', 'register_expense',
+        'list_categories', 'create_category', 'get_balance', 'list_movements', 'register_income', 'register_expense',
     ]);
+
+    $creation = $tools['create_category'];
+    expect($creation['inputSchema']['required'])->toEqualCanonicalizing(['name', 'type', 'idempotency_key'])
+        ->and($creation['inputSchema']['properties']['type']['enum'])->toBe(['ingreso', 'egreso'])
+        ->and($creation['inputSchema']['additionalProperties'])->toBeFalse()
+        ->and($creation['annotations']['readOnlyHint'] ?? false)->toBeFalse()
+        ->and($creation['_meta']['gateway/managed-idempotency-key'])->toBeTrue();
 
     $categories = $tools['list_categories']['inputSchema'];
     expect(array_keys($categories['properties']))->toBe(['include_disabled'])

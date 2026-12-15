@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Presentation\Servers;
 
+use App\Mcp\Presentation\Tools\Finance\CreateCategoryTool;
 use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
 use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
 use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
@@ -24,6 +25,7 @@ class McpServer extends Server
      */
     protected array $tools = [
         ListCategoriesTool::class,
+        CreateCategoryTool::class,
         GetBalanceTool::class,
         ListMovementsTool::class,
         RegisterIncomeTool::class,

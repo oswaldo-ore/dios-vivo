@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Mcp\Presentation\Middleware\CorrelateMcpErrors;
 use App\Mcp\Presentation\Servers\McpServer;
+use App\Mcp\Presentation\Tools\Finance\CreateCategoryTool;
 use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
 use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
 use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
@@ -51,7 +52,7 @@ test('MCP endpoint rejects guests', function (): void {
         ->assertUnauthorized();
 });
 
-test('dual credentials can initialize and discover exactly the five finance tools', function (): void {
+test('dual credentials can initialize and discover exactly the six finance tools', function (): void {
     $headers = [
         'Authorization' => 'Bearer '.$this->delegatedPat,
         'X-Gateway-MCP-Token' => $this->technicalSecret,
@@ -87,15 +88,16 @@ test('dual credentials can initialize and discover exactly the five finance tool
     $list->assertOk()
         ->assertJsonPath('jsonrpc', '2.0')
         ->assertJsonPath('id', 2)
-        ->assertJsonCount(5, 'result.tools');
+        ->assertJsonCount(6, 'result.tools');
     $names = array_column($list->json('result.tools'), 'name');
     sort($names, SORT_STRING);
-    expect($names)->toBe(['get_balance', 'list_categories', 'list_movements', 'register_expense', 'register_income']);
+    expect($names)->toBe(['create_category', 'get_balance', 'list_categories', 'list_movements', 'register_expense', 'register_income']);
 });
 
 test('the MCP SDK registers each finance tool class', function (): void {
     McpServer::actingAs($this->integration)->tools()->assertRegistered([
         ListCategoriesTool::class,
+        CreateCategoryTool::class,
         GetBalanceTool::class,
         ListMovementsTool::class,
         RegisterIncomeTool::class,

@@ -80,6 +80,7 @@
         "id": 1
       },
       "tool_names": [
+        "create_category",
         "list_categories",
         "get_balance",
         "list_movements",
