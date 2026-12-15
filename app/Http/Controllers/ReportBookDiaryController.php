@@ -6,8 +6,9 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\CloseBox;
+use App\Modules\Finance\Application\Movements\Actions\DeleteMovementAction;
+use App\Modules\Finance\Application\Reports\Actions\ShowYearlyMovementReportAction;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
-use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use SnappyPDF;
@@ -16,7 +17,11 @@ use Carbon\Carbon;
 
 class ReportBookDiaryController extends Controller
 {
-    public function __construct(private readonly BusinessRepositoryInterface $businesses) {}
+    public function __construct(
+        private readonly BusinessRepositoryInterface $businesses,
+        private readonly DeleteMovementAction $deleteMovement,
+        private readonly ShowYearlyMovementReportAction $yearlyReport,
+    ) {}
 
     public function index()
     {
@@ -62,21 +67,7 @@ class ReportBookDiaryController extends Controller
 
     public function deleteBook(Book $book){
         try {
-            $this->businesses->run(function () use ($book): void {
-                $businessId = $this->businesses->lockFirst();
-                $id = (string) $book->getRawOriginal('id');
-                $book = Book::query()
-                    ->whereRaw('books.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$id])
-                    ->lockForUpdate()
-                    ->first();
-                if ($book === null || (string) $book->getRawOriginal('id') !== $id) {
-                    return;
-                }
-
-                $amount = BigDecimal::of((string) $book->getRawOriginal('saldo'));
-                $book->delete();
-                Business::updateSaldoTotal($businessId, $book->type == Book::EGRESO ? $amount : $amount->negated());
-            });
+            $this->deleteMovement->execute((string) $book->getRawOriginal('id'));
             return response()->json(['codigo'=> 0,"message"=>"Registro eliminado con éxito"]);
         } catch (\Throwable $th) {
             return response()->json(['codigo'=> 1,"message"=>"No se pudo elimianr el libro ".$th->getTraceAsString(),"data" => ""]);
@@ -137,7 +128,19 @@ class ReportBookDiaryController extends Controller
                 $previousYear = Carbon::parse($request->year . '-01-01')->subYear()->format('Y');
                 $close = CloseBox::getCloseBoxByYear($previousYear);
             }
-            $view = view('admin.report_yearly.search', compact('books', 'close', 'previousManagement'))->render();
+            $totals = $this->yearlyReport->execute(
+                $books->map(static fn ($book): array => [
+                    'haber_saldo' => $book->haber_saldo,
+                    'debe_saldo' => $book->debe_saldo,
+                    'total_saldo' => $book->total_saldo,
+                ])->all(),
+                $close === null ? null : [
+                    'total_haber' => $close->total_haber,
+                    'total_debe' => $close->total_debe,
+                    'total_saldo' => $close->total_saldo,
+                ],
+            );
+            $view = view('admin.report_yearly.search', compact('books', 'close', 'previousManagement', 'totals'))->render();
             return response()->json(["codigo" => 1, 'mensaje' => "Consulta realizada correctamente", 'view' => $view, 'books' => $books]);
         } catch (\Throwable $th) {
             return response()->json(["codigo" => 0, 'mensaje' => "La consulta no se  realizo " . $th->getTraceAsString() . " " . $th->getMessage()]);
