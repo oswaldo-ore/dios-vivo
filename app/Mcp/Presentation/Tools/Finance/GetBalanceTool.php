@@ -56,7 +56,9 @@ final class GetBalanceTool extends Tool
         }
 
         try {
-            return Response::structured($this->getBalance->execute(new GetBalanceDTO(new FinancialActor($actor->gatewayActorId()))));
+            $result = $this->getBalance->execute(new GetBalanceDTO(new FinancialActor($actor->gatewayActorId())));
+
+            return GatewayMcpReadResult::make($result, "Saldo actual: {$result['balance']} {$result['currency']}");
         } catch (BusinessBalanceUnavailable $failure) {
             return Response::error($failure->reason);
         } catch (Throwable) {
