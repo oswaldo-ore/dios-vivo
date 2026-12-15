@@ -4,6 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Gateway\Application\Login\Actions\CancelGatewayLoginAction;
+use App\Modules\Gateway\Application\Login\Actions\CompleteGatewayLoginAction;
+use App\Modules\Gateway\Application\Login\Actions\ExpireGatewayLoginAction;
+use App\Modules\Gateway\Application\Login\Actions\HasPendingGatewayLoginAction;
+use App\Modules\Gateway\Application\Login\Enums\GatewayLoginOutcome;
+use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayLoginSession;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +29,9 @@ class LoginController extends Controller
     |
     */
 
-    use AuthenticatesUsers;
+    use AuthenticatesUsers {
+        login as protected authenticateGuestLogin;
+    }
 
     /**
      * Where to redirect users after login.
@@ -32,14 +40,53 @@ class LoginController extends Controller
      */
     protected $redirectTo = RouteServiceProvider::HOME;
 
+    public function __construct(
+        private readonly CompleteGatewayLoginAction $completeGatewayLogin,
+        private readonly HasPendingGatewayLoginAction $hasPendingGatewayLogin,
+        private readonly ExpireGatewayLoginAction $expireGatewayLogin,
+        private readonly CancelGatewayLoginAction $cancelGatewayLogin,
+    ) {
+        $this->middleware('guest')->except(['logout', 'showLoginForm', 'login']);
+        $this->middleware(ProtectGatewayLoginSession::class)->only(['showLoginForm', 'login', 'logout']);
+    }
+
     /**
      * Create a new controller instance.
      *
      * @return void
      */
-    public function __construct()
+    public function showLoginForm(Request $request)
     {
-        $this->middleware('guest')->except('logout');
+        $this->expireGatewayLogin->execute();
+        $pending = $this->hasPendingGatewayLogin->execute();
+        if ($request->user() !== null && ! $pending
+            && ! $request->session()->has('gateway_login_result')) {
+            return redirect('/admin');
+        }
+
+        return response()->view('auth.login', [
+            'gatewayLoginMode' => $request->user() !== null
+                ? ($pending ? 'confirm' : 'result')
+                : 'login',
+            'gatewayLoginPending' => $pending,
+        ]);
+    }
+
+    public function login(Request $request)
+    {
+        if ($request->user() !== null) {
+            if (! $request->routeIs('gateway.login')
+                || ! $request->boolean('confirm_gateway_link')
+                || ! $this->hasPendingGatewayLogin->execute()) {
+                return redirect('/admin/login');
+            }
+
+            $response = $this->completeForUser($request->user()->getAuthIdentifier());
+
+            return $response ?? redirect('/admin');
+        }
+
+        return $this->authenticateGuestLogin($request);
     }
 
     public function username()
@@ -78,9 +125,46 @@ class LoginController extends Controller
             ->withErrors($errors);
     }
 
+    protected function authenticated(Request $request, $user)
+    {
+        if (! $request->routeIs('gateway.login') || ! $this->hasPendingGatewayLogin->execute()) {
+            return null;
+        }
+
+        return $this->completeForUser($user->getAuthIdentifier());
+    }
+
+    private function completeForUser(mixed $user_id)
+    {
+        $fresh_user = is_numeric($user_id)
+            ? User::query()->useWritePdo()->find($user_id)
+            : null;
+        if (! $fresh_user instanceof User || $fresh_user->trashed() || (int) $fresh_user->is_enabled !== 1) {
+            $this->cancelGatewayLogin->execute();
+
+            return redirect('/admin/login')->with('gateway_login_result', 'rejected');
+        }
+
+        $outcome = $this->completeGatewayLogin->execute((string) $fresh_user->getKey());
+        if (in_array($outcome, [
+            GatewayLoginOutcome::Transient,
+            GatewayLoginOutcome::Pending,
+            GatewayLoginOutcome::Unavailable,
+        ], true)) {
+            return redirect('/admin/login')
+                ->with('gateway_login_result', 'pending');
+        }
+        if (in_array($outcome, [GatewayLoginOutcome::Rejected, GatewayLoginOutcome::Expired], true)) {
+            return redirect('/admin/login')
+                ->with('gateway_login_result', $outcome === GatewayLoginOutcome::Expired ? 'expired' : 'rejected');
+        }
+
+        return null;
+    }
 
     public function logout(Request $request)
     {
+        $this->cancelGatewayLogin->execute();
         $this->guard()->logout();
 
         $request->session()->invalidate();

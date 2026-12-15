@@ -269,6 +269,47 @@ it('keeps the no-store header on a QR response received through native cURL', fu
     }
 });
 
+it('sends a settings PUT body and retains the ETag through native cURL', function () {
+    $fixture = new Process([PHP_BINARY, '-r', <<<'PHP'
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        echo stream_socket_get_name($server, false), PHP_EOL;
+        $connection = stream_socket_accept($server, 5);
+        stream_set_timeout($connection, 3);
+        $request = rtrim(fgets($connection));
+        $headers = [];
+        while (($line = fgets($connection)) !== false && $line !== "\r\n") {
+            [$name, $value] = explode(':', $line, 2);
+            $headers[strtolower($name)] = trim($value);
+        }
+        $body = stream_get_contents($connection, (int) ($headers['content-length'] ?? 0));
+        $ok = $request === 'PUT /api/v1/authentication/config HTTP/1.1'
+            && ($headers['if-match'] ?? null) === '"login-7"'
+            && $body === '{"loginUrl":"https://consumer.example.test/login"}';
+        fwrite($connection, 'HTTP/1.1 '.($ok ? '200 OK' : '400 Bad Request')."\r\nContent-Type: application/json\r\n"
+            ."ETag: \"login-8\"\r\nConnection: close\r\nContent-Length: ".strlen($body)."\r\n\r\n".$body);
+        fclose($connection);
+        fclose($server);
+        PHP], timeout: 10);
+
+    try {
+        $fixture->start();
+        expect($fixture->waitUntil(fn (string $type, string $output): bool => str_contains($output, "\n")))->toBeTrue();
+        $origin = 'http://'.trim($fixture->getOutput());
+        config(['app.env' => 'local', 'gateway.origin' => $origin]);
+        $endpoint = app(GatewayEndpoint::class);
+        [, $options] = $endpoint->target(ASSISTANT_KEY);
+        $url = $origin.'/api/v1/authentication/config';
+        $request = new WireRequest('PUT', $url, ['Content-Type' => 'application/json', 'If-Match' => '"login-7"'],
+            '{"loginUrl":"https://consumer.example.test/login"}');
+        $response = $endpoint->transfer($request, $url, $options, ASSISTANT_KEY)->wait();
+
+        expect($response->getStatusCode())->toBe(200)
+            ->and($response->getHeader('ETag'))->toBe(['"login-8"']);
+    } finally {
+        $fixture->stop();
+    }
+});
+
 it('rejects unsafe origins and missing/non-exact pins before sending Laravel HTTP', function (array $overrides) {
     Http::fake([]);
     config($overrides);

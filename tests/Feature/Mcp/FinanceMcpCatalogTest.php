@@ -22,22 +22,14 @@ beforeEach(function (): void {
     $this->incomeActor = $this->createAdminUser('mcp-catalog-income@example.test', '911001');
     $this->expenseActor = $this->createAdminUser('mcp-catalog-expense@example.test', '911002');
     $integration = GatewayIntegration::query()->create([
-        'gateway_project_id' => 'mcp-catalog-project-id',
+        'gateway_project_id' => '94d65d33-5ca1-4bd2-9fc2-04ba30f753f0',
     ]);
     $pat = $integration->createToken('synthetic-finance-catalog', [
         GatewayIntegration::MCP_DISCOVER,
         GatewayIntegration::MCP_CALL,
     ])->plainTextToken;
-
-    $key = str_repeat("\x7b", 32);
-    $encode = static fn (string $raw): string => rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
-    $audience = 'https://catalog.example.test/mcp/dios-vivo';
-    $connection = 'mcp-catalog-connection';
-    config([
-        'gateway.mcp.audience' => $audience,
-        'gateway.mcp.connection_id' => $connection,
-        'gateway.mcp.assertion_key' => $encode($key),
-    ]);
+    $this->incomePat = $this->incomeActor->createToken('gateway-mcp', ['mcp:execute'], now()->addHours(23))->plainTextToken;
+    $this->expensePat = $this->expenseActor->createToken('gateway-mcp', ['mcp:execute'], now()->addHours(23))->plainTextToken;
     Date::setTestNow(Carbon::parse('2026-12-13T12:00:00Z'));
 
     $this->postFinanceMcp = function (string $method, object|array $params, int $id): TestResponse {
@@ -49,51 +41,26 @@ beforeEach(function (): void {
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     };
     $this->financeMcpHeaders = [
-        'HTTP_AUTHORIZATION' => 'Bearer '.$pat,
+        'HTTP_X_GATEWAY_MCP_TOKEN' => explode('|', $pat, 2)[1],
+        'HTTP_AUTHORIZATION' => 'Bearer '.$this->incomePat,
         'HTTP_ACCEPT' => 'application/json, text/event-stream',
         'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25',
         'CONTENT_TYPE' => 'application/json',
     ];
-    $this->signedFinanceCall = function (string $name, User $actor, array $arguments, int $sequence) use (
-        $encode, $key, $audience, $connection, $integration,
-    ): array {
-        // These fixtures are flat ASCII-keyed objects with scalar values. Sort independently
-        // of the application canonicalizer, and preserve {} rather than [] for empty args.
-        $sorted = $arguments;
-        ksort($sorted, SORT_STRING);
-        $rawArguments = json_encode((object) $sorted, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES
-            | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS);
-        $hash = hash('sha256', $rawArguments);
-        if ($arguments === ['include_disabled' => false]) {
-            // Golden hash from Node crypto over JSON.stringify({include_disabled:false}).
-            expect($hash)->toBe('369e74b9b6be32d0e1c7736e6d4b8cdc653e8eb2241327493a210629faca98d0');
-        }
+    $this->financeCall = function (string $name, User $actor, array $arguments, int $sequence): array {
+        $this->financeMcpHeaders['HTTP_AUTHORIZATION'] = 'Bearer '.(
+            $actor->is($this->incomeActor) ? $this->incomePat : $this->expensePat
+        );
 
-        $now = Date::now()->getTimestamp();
-        $write = str_starts_with($name, 'register_');
-        $claim = [
-            'argumentsHash' => $hash,
-            'aud' => $audience,
-            'connectionId' => $connection,
-            'executionKey' => $write ? $arguments['idempotency_key'] : 'read-'.$sequence,
-            'exp' => $now + 60,
-            'externalSubject' => 'dios-vivo:user:'.$actor->gatewayActorId(),
-            'iat' => $now,
-            'iss' => 'gateway',
-            'jti' => sprintf('b54668d4-13db-4768-91c7-%012d', $sequence),
-            'projectId' => $integration->gateway_project_id,
-            'scopes' => [$write ? 'finance:write' : 'finance:read'],
-            'sessionId' => 'mcp-catalog-session-'.$actor->gatewayActorId(),
-            'sub' => 'mcp-catalog-subject-'.$actor->gatewayActorId(),
-            'tool' => $name,
-        ];
-        $signed = 'v1.'.$encode(json_encode($claim, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-
-        return [
+        $params = [
             'name' => $name,
             'arguments' => (object) $arguments,
-            '_meta' => ['gateway/actor-assertion' => $signed.'.'.$encode(hash_hmac('sha256', $signed, $key, true))],
         ];
+        if (str_starts_with($name, 'register_')) {
+            $params['_meta'] = ['gateway/managed-idempotency-key' => true];
+        }
+
+        return $params;
     };
 });
 
@@ -101,7 +68,7 @@ afterEach(function (): void {
     Date::setTestNow();
 });
 
-it('reports a failed signed read without logging the underlying query failure', function (): void {
+it('reports a failed delegated read without logging the underlying query failure', function (): void {
     Log::spy();
     DB::connection()->beforeExecuting(static function (string $query): void {
         if (str_contains(strtolower($query), 'from `categories`')) {
@@ -109,7 +76,7 @@ it('reports a failed signed read without logging the underlying query failure', 
         }
     });
 
-    $params = ($this->signedFinanceCall)('list_categories', $this->incomeActor, [], 21);
+    $params = ($this->financeCall)('list_categories', $this->incomeActor, [], 21);
     $response = ($this->postFinanceMcp)('tools/call', $params, 21)
         ->assertOk()->assertJsonPath('result.isError', true)
         ->assertJsonPath('result.content.0.text', 'finance_read_unavailable')
@@ -123,7 +90,7 @@ it('reports a failed signed read without logging the underlying query failure', 
     Log::shouldNotHaveReceived('error');
 });
 
-it('rolls back a signed write on the canonical route when its receipt cannot be persisted', function (): void {
+it('rolls back a delegated write on the canonical route when its receipt cannot be persisted', function (): void {
     $business = Business::query()->create(['saldo_total' => '0.00']);
     $category = Category::query()->create(['name' => 'Synthetic rollback category']);
     $attempted = false;
@@ -134,7 +101,7 @@ it('rolls back a signed write on the canonical route when its receipt cannot be 
         }
     });
 
-    $params = ($this->signedFinanceCall)('register_income', $this->incomeActor, [
+    $params = ($this->financeCall)('register_income', $this->incomeActor, [
         'date' => '2026-12-13', 'amount' => '0.10', 'category_id' => $category->id,
         'description' => 'Synthetic rollback description', 'idempotency_key' => 'wire:rollback',
     ], 20);
@@ -148,7 +115,6 @@ it('rolls back a signed write on the canonical route when its receipt cannot be 
         ->and($business->fresh()->getRawOriginal('saldo_total'))->toBe('0.00');
     $this->assertDatabaseCount('books', 0);
     $this->assertDatabaseCount('mcp_idempotency_records', 0);
-    $this->assertDatabaseCount('mcp_actor_replays', 1);
 });
 
 it('negotiates the legacy profile and discovers exactly the five production finance schemas', function (): void {
@@ -208,7 +174,7 @@ it('negotiates the legacy profile and discovers exactly the five production fina
         ->and($tools['list_movements']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key');
 });
 
-it('executes all five finance tools on the canonical route with one technical PAT and two signed actors', function (): void {
+it('executes all five finance tools on the canonical route with one technical and two user PATs', function (): void {
     $business = Business::query()->create(['currency' => 'Bs.', 'saldo_total' => '0.00']);
     $root = Category::query()->create(['name' => 'Fixture ledger']);
     $child = Category::query()->create(['name' => 'Fixture movements', 'category_id' => $root->id]);
@@ -216,16 +182,16 @@ it('executes all five finance tools on the canonical route with one technical PA
     Category::query()->create(['name' => 'Hidden deleted', 'category_id' => $root->id])->delete();
 
     $post = $this->postFinanceMcp;
-    $sign = $this->signedFinanceCall;
+    $call = $this->financeCall;
     $success = static fn (array $params, int $id): TestResponse => $post('tools/call', $params, $id)
         ->assertOk()->assertJsonPath('id', $id)->assertJsonPath('result.isError', false);
 
-    $success($sign('list_categories', $this->incomeActor, ['include_disabled' => false], 1), 1)
+    $success($call('list_categories', $this->incomeActor, ['include_disabled' => false], 1), 1)
         ->assertJsonCount(1, 'result.structuredContent.items')
         ->assertJsonPath('result.structuredContent.items.0.id', $root->id)
         ->assertJsonCount(1, 'result.structuredContent.items.0.children')
         ->assertJsonPath('result.structuredContent.items.0.children.0.id', $child->id);
-    $success($sign('get_balance', $this->expenseActor, [], 2), 2)
+    $success($call('get_balance', $this->expenseActor, [], 2), 2)
         ->assertJsonPath('result.structuredContent', ['balance' => '0.00', 'currency' => 'Bs.']);
 
     $incomeArgs = [
@@ -235,7 +201,7 @@ it('executes all five finance tools on the canonical route with one technical PA
         'category_id' => $child->id,
         'amount' => '00010.5',
     ];
-    $initialIncome = $sign('register_income', $this->incomeActor, $incomeArgs, 3);
+    $initialIncome = $call('register_income', $this->incomeActor, $incomeArgs, 3);
     $incomeResult = $success($initialIncome, 3)
         ->assertJsonPath('result.structuredContent.type', 'ingreso')
         ->assertJsonPath('result.structuredContent.amount', '10.50')
@@ -250,25 +216,25 @@ it('executes all five finance tools on the canonical route with one technical PA
         'category_id' => $child->id,
         'amount' => '12.25',
     ];
-    $expenseResult = $success($sign('register_expense', $this->expenseActor, $expenseArgs, 4), 4)
+    $expenseResult = $success($call('register_expense', $this->expenseActor, $expenseArgs, 4), 4)
         ->assertJsonPath('result.structuredContent.type', 'egreso')
         ->assertJsonPath('result.structuredContent.amount', '12.25')
         ->assertJsonPath('result.structuredContent.balance', '-1.75')
         ->json('result.structuredContent');
 
-    // A reused signed assertion is blocked; a fresh JTI with the same normalized payload
-    // instead returns the immutable original result, even after the intervening expense.
-    $post('tools/call', $initialIncome, 5)->assertForbidden()->assertJsonPath('error.code', -32602);
+    // The delegated user PAT is reusable; the existing business receipt makes a retry safe.
+    $post('tools/call', $call('register_income', $this->incomeActor, $incomeArgs, 5), 5)
+        ->assertOk()->assertJsonPath('result.structuredContent', $incomeResult);
     $retry = ['amount' => '10.50', 'description' => 'Aporte sintético / válido'] + $incomeArgs;
-    $success($sign('register_income', $this->incomeActor, $retry, 6), 6)
+    $success($call('register_income', $this->incomeActor, $retry, 6), 6)
         ->assertJsonPath('result.structuredContent', $incomeResult);
 
     $injected = ['user_id' => $this->incomeActor->id, 'idempotency_key' => 'wire:injected'] + $expenseArgs;
-    $post('tools/call', $sign('register_expense', $this->expenseActor, $injected, 7), 7)
+    $post('tools/call', $call('register_expense', $this->expenseActor, $injected, 7), 7)
         ->assertOk()->assertJsonPath('result.isError', true)
         ->assertJsonPath('result.content.0.text', 'invalid_arguments');
 
-    $success($sign('list_movements', $this->incomeActor, [], 8), 8)
+    $success($call('list_movements', $this->incomeActor, [], 8), 8)
         ->assertJsonPath('result.structuredContent.page', 1)
         ->assertJsonPath('result.structuredContent.per_page', 25)
         ->assertJsonPath('result.structuredContent.total', 2)
@@ -276,7 +242,7 @@ it('executes all five finance tools on the canonical route with one technical PA
         ->assertJsonPath('result.structuredContent.items.0.amount', '12.25')
         ->assertJsonPath('result.structuredContent.items.1.id', (int) $incomeResult['movement_id'])
         ->assertJsonPath('result.structuredContent.items.1.amount', '10.50');
-    $success($sign('get_balance', $this->expenseActor, [], 9), 9)
+    $success($call('get_balance', $this->expenseActor, [], 9), 9)
         ->assertJsonPath('result.structuredContent', ['balance' => '-1.75', 'currency' => 'Bs.']);
 
     $this->assertDatabaseHas('books', [
@@ -288,6 +254,5 @@ it('executes all five finance tools on the canonical route with one technical PA
     ])->assertDatabaseCount('books', 2)
         ->assertDatabaseCount('mcp_idempotency_records', 2);
     $this->assertDatabaseHas('businesses', ['id' => $business->id, 'saldo_total' => '-1.75']);
-    expect(DB::table('mcp_actor_replays')->count())->toBe(8)
-        ->and(auth()->id())->toBeNull();
+    expect(auth()->id())->toBeNull();
 });

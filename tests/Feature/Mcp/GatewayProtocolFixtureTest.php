@@ -30,14 +30,10 @@ afterEach(function (): void {
     Date::setTestNow();
 });
 
-it('freezes independently signed Node-compatible bytes and the approved SDK version', function (): void {
+it('freezes the approved SDK version and canonical argument bytes', function (): void {
     $fixture = $this->gatewayProtocol;
     expect(ltrim(InstalledVersions::getPrettyVersion('laravel/mcp'), 'v'))->toBe($fixture->sdk)
         ->and($fixture->profile)->toBe($fixture->headers->{'MCP-Protocol-Version'});
-
-    $decode = static fn (string $bytes): string => base64_decode(strtr($bytes, '-_', '+/'), true);
-    $key = $decode($fixture->fixture->synthetic_assertion_key);
-    expect(strlen($key))->toBe(32);
 
     foreach ($fixture->exchanges as $exchange) {
         if (! isset($exchange->canonical_arguments)) {
@@ -49,19 +45,8 @@ it('freezes independently signed Node-compatible bytes and the approved SDK vers
         ksort($arguments, SORT_STRING);
         $actual = json_encode((object) $arguments, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
             | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS);
-        [$version, $payload, $mac] = explode('.', $exchange->request->params->_meta->{'gateway/actor-assertion'});
-        $claim = json_decode($decode($payload), flags: JSON_THROW_ON_ERROR);
-
-        expect($version)->toBe('v1')
-            ->and($actual)->toBe($exchange->canonical_arguments)
-            ->and(hash('sha256', $actual))->toBe($exchange->arguments_sha256)
-            ->and($claim->argumentsHash)->toBe($exchange->arguments_sha256)
-            ->and($claim->tool)->toBe($exchange->request->params->name)
-            ->and($claim->iss)->toBe('gateway')
-            ->and($claim->externalSubject)->toBe('dios-vivo:user:'.$fixture->fixture->user_id)
-            ->and($claim->iat)->toBe($fixture->fixture->unix_time)
-            ->and(Str::isUuid($claim->jti))->toBeTrue()
-            ->and($decode($mac))->toBe(hash_hmac('sha256', $version.'.'.$payload, $key, true));
+        expect($actual)->toBe($exchange->canonical_arguments)
+            ->and(hash('sha256', $actual))->toBe($exchange->arguments_sha256);
     }
 });
 
@@ -94,15 +79,13 @@ it('consumes the frozen exchanges through the stateless canonical SDK route', fu
         ->and(preg_match($grammar, $token->plainTextToken))->toBe(0)
         ->and(strlen($secret))->toBeLessThanOrEqual(8192)
         ->and($token->accessToken->getRawOriginal('token'))->toBe(hash('sha256', $secret));
+    $delegated = User::query()->findOrFail($values->user_id)
+        ->createToken('gateway-mcp', ['mcp:execute'], now()->addHours(23))->plainTextToken;
 
-    config([
-        'gateway.mcp.audience' => $values->audience,
-        'gateway.mcp.connection_id' => $values->connection_id,
-        'gateway.mcp.assertion_key' => $values->synthetic_assertion_key,
-    ]);
     Date::setTestNow(Carbon::createFromTimestampUTC($values->unix_time));
     $headers = [
-        'HTTP_AUTHORIZATION' => 'Bearer '.$secret,
+        'HTTP_AUTHORIZATION' => 'Bearer '.$delegated,
+        'HTTP_X_GATEWAY_MCP_TOKEN' => $secret,
         'HTTP_ACCEPT' => $fixture->headers->Accept,
         'CONTENT_TYPE' => $fixture->headers->{'Content-Type'},
         'HTTP_MCP_PROTOCOL_VERSION' => $fixture->headers->{'MCP-Protocol-Version'},
@@ -138,7 +121,7 @@ it('consumes the frozen exchanges through the stateless canonical SDK route', fu
         $response->assertHeader('Content-Type', 'application/json')
             ->assertJson(json_decode(json_encode($exchange->response, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR))
             ->assertDontSee($secret)
-            ->assertDontSee($values->synthetic_assertion_key);
+            ->assertDontSee($delegated);
 
         if ($name === 'initialize') {
             expect($response->json('result.capabilities.tools'))->toBeArray();
@@ -182,7 +165,6 @@ it('consumes the frozen exchanges through the stateless canonical SDK route', fu
     ])->assertDatabaseHas('businesses', ['id' => $business->id, 'saldo_total' => '9.70'])
         ->assertDatabaseCount('books', 1)
         ->assertDatabaseCount('mcp_idempotency_records', 1);
-    expect(DB::table('mcp_actor_replays')->count())->toBe(3);
 });
 
 it('keeps the stateless endpoint closed to non-POST HTTP transport methods', function (): void {

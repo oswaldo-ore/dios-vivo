@@ -17,6 +17,6 @@ final readonly class ShowWhatsAppPanelController
     {
         $panel = new ShowWhatsAppPanelResource($this->showPanel->execute());
 
-        return view('admin.gateway.whatsapp.index', ['panel' => $panel->resolve($request)]);
+        return view('admin.gateway.whatsapp.index', $panel->resolve($request));
     }
 }

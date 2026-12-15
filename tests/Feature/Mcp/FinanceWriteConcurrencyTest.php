@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 
 function durablyWriteFinanceInChild(
-    string $lane, string $userId, int $categoryId, string $amount, string $key, string $pat,
+    string $lane, string $userId, int $categoryId, string $amount, string $key, string $technical, string $delegated,
 ): Process
 {
     $program = <<<'PHP'
@@ -46,33 +46,16 @@ function durablyWriteFinanceInChild(
             return;
         }
 
-        $encode = static fn (string $data): string => rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
-        $key = str_repeat('dv06', 8);
-        $audience = 'https://dios-vivo.example.test/mcp/dios-vivo';
-        $connection = 'synthetic-concurrent-connection';
-        $app->make('config')->set('gateway.mcp', [
-            'audience' => $audience, 'connection_id' => $connection, 'assertion_key' => $encode($key),
-        ]);
         $args = $bindings + ['idempotency_key' => $argv[5]];
-        ksort($args, SORT_STRING);
-        $now = time();
-        $signed = 'v1.'.$encode(json_encode([
-            'iss' => 'gateway', 'aud' => $audience, 'projectId' => 'synthetic-concurrent-project',
-            'connectionId' => $connection, 'sessionId' => 'synthetic-session', 'sub' => 'synthetic-gateway-user',
-            'externalSubject' => 'dios-vivo:user:'.$actor->gatewayActorId(), 'tool' => 'register_income',
-            'scopes' => ['finance:write'], 'executionKey' => $argv[5], 'iat' => $now, 'exp' => $now + 60,
-            'jti' => (string) Illuminate\Support\Str::uuid(),
-            'argumentsHash' => hash('sha256', json_encode($args, JSON_THROW_ON_ERROR)),
-        ], JSON_THROW_ON_ERROR));
-        $assertion = $signed.'.'.$encode(hash_hmac('sha256', $signed, $key, true));
         $request = Illuminate\Http\Request::create('/mcp/dios-vivo', 'POST', server: [
-            'HTTP_AUTHORIZATION' => 'Bearer '.getenv('DV06_CONCURRENCY_SYNTHETIC_PAT'),
+            'HTTP_AUTHORIZATION' => 'Bearer '.getenv('DV06_CONCURRENCY_DELEGATED_PAT'),
+            'HTTP_X_GATEWAY_MCP_TOKEN' => getenv('DV06_CONCURRENCY_TECHNICAL_SECRET'),
             'HTTP_ACCEPT' => 'application/json, text/event-stream',
             'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25',
             'CONTENT_TYPE' => 'application/json',
         ], content: json_encode([
             'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-            'params' => ['name' => 'register_income', 'arguments' => $args, '_meta' => ['gateway/actor-assertion' => $assertion]],
+            'params' => ['name' => 'register_income', 'arguments' => $args],
         ], JSON_THROW_ON_ERROR));
         $response = $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
         $result = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['result'] ?? null;
@@ -85,7 +68,10 @@ function durablyWriteFinanceInChild(
     return new Process(
         [PHP_BINARY, '-r', $program, '--', $lane, $userId, (string) $categoryId, $amount, $key],
         base_path(),
-        env: ['DV06_CONCURRENCY_SYNTHETIC_PAT' => $pat],
+        env: [
+            'DV06_CONCURRENCY_DELEGATED_PAT' => $delegated,
+            'DV06_CONCURRENCY_TECHNICAL_SECRET' => $technical,
+        ],
         timeout: 20,
     );
 }
@@ -96,7 +82,7 @@ it('serializes overlapping MCP and web writes without lost money or duplicate mo
         ->and($db->getDriverName())->toBe('mysql')
         ->and($db->transactionLevel())->toBe(0);
 
-    foreach (['businesses', 'books', 'users', 'categories', 'mcp_idempotency_records', 'gateway_integrations', 'mcp_actor_replays'] as $table) {
+    foreach (['businesses', 'books', 'users', 'categories', 'mcp_idempotency_records', 'gateway_integrations'] as $table) {
         if ($db->table($table)->exists()) {
             $this->fail('Concurrent writes require the exclusively reserved, empty MySQL test ledger.');
         }
@@ -117,15 +103,22 @@ it('serializes overlapping MCP and web writes without lost money or duplicate mo
             ]);
         }
         $integration = GatewayIntegration::query()->create([
-            'gateway_project_id' => 'synthetic-concurrent-project',
+            'gateway_project_id' => 'dab22691-9834-4da0-9995-081f504ef434',
         ]);
-        [, $pat] = explode('|', $integration->createToken('synthetic-concurrent-mcp', [GatewayIntegration::MCP_CALL])->plainTextToken, 2);
+        [, $technical] = explode('|', $integration->createToken('synthetic-concurrent-mcp', [
+            GatewayIntegration::MCP_CALL,
+        ])->plainTextToken, 2);
+        $delegated = [];
+        foreach ($actors as $actorId) {
+            $delegated[] = App\Models\User::query()->findOrFail($actorId)
+                ->createToken('gateway-mcp', ['mcp:execute'], now()->addHours(23))->plainTextToken;
+        }
 
         $processes = [
-            durablyWriteFinanceInChild('mcp', (string) $actors[0], $categoryId, '0.10', 'first-key', $pat),
+            durablyWriteFinanceInChild('mcp', (string) $actors[0], $categoryId, '0.10', 'first-key', $technical, $delegated[0]),
             $scenario === 'same-key'
-                ? durablyWriteFinanceInChild('mcp', (string) $actors[0], $categoryId, '0.10', 'first-key', $pat)
-                : durablyWriteFinanceInChild($scenario === 'legacy' ? 'web' : 'mcp', (string) $actors[1], $categoryId, '0.20', 'second-key', $pat),
+                ? durablyWriteFinanceInChild('mcp', (string) $actors[0], $categoryId, '0.10', 'first-key', $technical, $delegated[0])
+                : durablyWriteFinanceInChild($scenario === 'legacy' ? 'web' : 'mcp', (string) $actors[1], $categoryId, '0.20', 'second-key', $technical, $delegated[1]),
         ];
 
         // Both children enter real independent transactions and reach the same row lock.
@@ -173,7 +166,6 @@ it('serializes overlapping MCP and web writes without lost money or duplicate mo
         }
         if ($integration !== null) {
             $integration->tokens()->delete();
-            $db->table('mcp_actor_replays')->where('integration_id', $integration->getKey())->delete();
             $integration->delete();
         }
         if ($businessId !== null) {
