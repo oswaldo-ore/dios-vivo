@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Infrastructure\Repositories;
 
 use App\Models\Business;
-use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
-use App\Modules\Finance\Domain\Exceptions\BusinessBalanceUnavailable;
+use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;use App\Modules\Finance\Domain\Exceptions\BusinessBalanceUnavailable;
 use App\Modules\Finance\Domain\Exceptions\MovementWriteRejected;
 use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use App\Modules\Finance\Domain\ValueObjects\MovementAmount;
 use App\Shared\Infrastructure\Repositories\BaseRepository;
+use Brick\Math\BigDecimal;
 use Illuminate\Database\QueryException;
 
 final class BusinessRepository extends BaseRepository implements BusinessRepositoryInterface
@@ -92,5 +92,16 @@ final class BusinessRepository extends BaseRepository implements BusinessReposit
         }
 
         return $balance;
+    }
+
+    public function reverseSaldo(string $businessId, string $type, string $saldo): void
+    {
+        $amount = BigDecimal::of($saldo);
+        Business::updateSaldoTotal($businessId, $type === 'egreso' ? $amount : $amount->negated());
+    }
+
+    public function applyNetBalance(string $businessId, string $net): void
+    {
+        Business::updateSaldoTotal($businessId, BigDecimal::of($net));
     }
 }

@@ -22,6 +22,13 @@ class UserRequest extends FormRequest
      *
      * @return array
      */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('rol_id')) {
+            $this->merge(['rol_id' => (int) $this->input('rol_id')]);
+        }
+    }
+
     public function rules()
     {
         return CreateUserDTO::rules();

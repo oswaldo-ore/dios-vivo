@@ -9,7 +9,7 @@
 - **Allowed:** Schema, transport validation, trusted actor mapping and response adaptation.
 - **Forbidden:** Queries, business rules, direct persistence, caller-supplied actor identity or operation enum.
 - **Consumers:** MCP client; same Action/DTO may be used by other transport adapters.
-- **Special:** Respect SDK lifecycle/parent-constructor exceptions; Gateway actor assertion is verified by middleware before Tool dispatch.
+- **Special:** Respect SDK lifecycle/parent-constructor exceptions; MCP middleware authenticates both credentials before Tool dispatch.
 - **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
@@ -100,4 +100,4 @@ Test discovery, schema, identity, errors and execution.
 
 See the [Dios Vivo/Gateway integration plan](../../../plans/mcp-gateway/README.md) and [actor-authentication contract](../../../plans/mcp-gateway/CONTRACT.md).
 
-For Gateway-originated `tools/call` requests, DV02 middleware verifies the signed actor assertion before SDK dispatch and resolves its `externalSubject` to an existing enabled Laravel User. The Tool obtains the verified actor from the current HTTP request and passes it explicitly through its DTO to its single Action. Tool arguments and the Gateway technical principal are not actor sources. Actor state must never persist across requests. DV04 verifies client compatibility after the five Tools are registered.
+For Gateway-originated `tools/call` requests, MCP middleware validates the technical credential and resolves the delegated PAT through Sanctum to an existing enabled Laravel User. The Tool obtains the verified actor from the current HTTP request and passes it explicitly through its DTO to its single Action. Tool arguments and the Gateway technical principal are not actor sources. Actor state must never persist across requests.

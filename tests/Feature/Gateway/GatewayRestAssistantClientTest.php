@@ -17,19 +17,17 @@ use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Process\Process;
 
-const ASSISTANT_API = 'https://gateway.example.test/api/v1/projects/dios-vivo/channels/accounts';
+const ASSISTANT_API = 'https://gateway.example.test/api/v1/channels/accounts';
 const ASSISTANT_ACCOUNT = 'e86720bb-c7b7-40ff-8e0d-bea4994d5680';
 const ASSISTANT_KEY = '21d1ffc6-2fd7-4aca-8520-aa4775e1d4ef';
-const ASSISTANT_SECRET = 'synthetic-admin-token';
+const ASSISTANT_SECRET = 'synthetic-project-token-0123456789abcdef';
 
 function assistantConfig(
     ?string $project = 'project-1',
     ?string $account = ASSISTANT_ACCOUNT,
-    string $key = 'dios-vivo',
     string $provider = 'evolution',
-    string $bearer = ASSISTANT_SECRET,
 ): GatewayAssistantConfiguration {
-    return new GatewayAssistantConfiguration($key, $provider, new SensitiveParameterValue($bearer), $project, $account);
+    return new GatewayAssistantConfiguration($provider, $project, $account);
 }
 
 function assistantUrl(string $suffix): string
@@ -88,6 +86,7 @@ function expectAssistantRestAttempt(array $context, string $operation, string $o
 
 beforeEach(function () {
     config([
+        'gateway.project_token' => ASSISTANT_SECRET,
         'gateway.origin' => 'https://gateway.example.test',
         'gateway.allowed_hosts' => ['gateway.example.test'],
         'gateway.allowed_ips' => ['192.0.2.17'],
@@ -167,19 +166,14 @@ it('resolves its DI port and sends exactly the six generic account requests', fu
         ->not->toContain(ASSISTANT_API, ASSISTANT_ACCOUNT, ASSISTANT_KEY, ASSISTANT_SECRET, '+12025550123', $qr['qr'], $renewed['qr'], 'project-1', 'evolution-1', 'assistant-1');
 });
 
-it('round-trips exact configuration fields and defaults while keeping the bearer opaque', function () {
-    $bearer = new SensitiveParameterValue(ASSISTANT_SECRET);
+it('round-trips the REST configuration while keeping project identity for response binding', function () {
     $configuration = GatewayAssistantConfiguration::from([
         'provider' => 'evolution',
-        'admin_bearer' => $bearer,
-        'project_key' => 'dios-vivo',
     ]);
     $data = $configuration->toArray();
 
     expect($data)->toBe([
-        'project_key' => 'dios-vivo',
         'provider' => 'evolution',
-        'admin_bearer' => $bearer,
         'gateway_project_id' => null,
         'gateway_account_id' => null,
     ])->and(GatewayAssistantConfiguration::from($data)->toArray())->toBe($data);
@@ -190,9 +184,7 @@ it('round-trips exact configuration fields and defaults while keeping the bearer
 
 it('rejects unknown names, missing keys and values of the wrong DTO type', function (Closure $modify, string $exception) {
     $data = [
-        'project_key' => 'dios-vivo',
         'provider' => 'evolution',
-        'admin_bearer' => new SensitiveParameterValue(ASSISTANT_SECRET),
     ];
 
     expect(fn () => GatewayAssistantConfiguration::from($modify($data)))->toThrow($exception);
@@ -202,7 +194,6 @@ it('rejects unknown names, missing keys and values of the wrong DTO type', funct
     'missing required key' => [fn (array $data) => array_diff_key($data, ['provider' => true]), InvalidArgumentException::class],
     'wrong required type' => [fn (array $data) => array_replace($data, ['provider' => 123]), TypeError::class],
     'wrong optional type' => [fn (array $data) => $data + ['gateway_project_id' => false], TypeError::class],
-    'raw bearer' => [fn (array $data) => array_replace($data, ['admin_bearer' => ASSISTANT_SECRET]), TypeError::class],
 ]);
 
 it('uses only configured IPv4 and IPv6 pins while verifying TLS and disabling proxies and redirects', function () {
@@ -226,7 +217,7 @@ it('uses only configured IPv4 and IPv6 pins while verifying TLS and disabling pr
 
 it('sends local loopback HTTP requests without DNS pins or redirects', function () {
     $origin = 'http://127.0.0.1:3001';
-    $url = $origin.'/api/v1/projects/dios-vivo/channels/accounts/'.ASSISTANT_ACCOUNT.'/status';
+    $url = $origin.'/api/v1/channels/accounts/'.ASSISTANT_ACCOUNT.'/status';
     config([
         'app.env' => 'local',
         'gateway.origin' => $origin,
@@ -278,6 +269,47 @@ it('keeps the no-store header on a QR response received through native cURL', fu
     }
 });
 
+it('sends a settings PUT body and retains the ETag through native cURL', function () {
+    $fixture = new Process([PHP_BINARY, '-r', <<<'PHP'
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        echo stream_socket_get_name($server, false), PHP_EOL;
+        $connection = stream_socket_accept($server, 5);
+        stream_set_timeout($connection, 3);
+        $request = rtrim(fgets($connection));
+        $headers = [];
+        while (($line = fgets($connection)) !== false && $line !== "\r\n") {
+            [$name, $value] = explode(':', $line, 2);
+            $headers[strtolower($name)] = trim($value);
+        }
+        $body = stream_get_contents($connection, (int) ($headers['content-length'] ?? 0));
+        $ok = $request === 'PUT /api/v1/authentication/config HTTP/1.1'
+            && ($headers['if-match'] ?? null) === '"login-7"'
+            && $body === '{"loginUrl":"https://consumer.example.test/login"}';
+        fwrite($connection, 'HTTP/1.1 '.($ok ? '200 OK' : '400 Bad Request')."\r\nContent-Type: application/json\r\n"
+            ."ETag: \"login-8\"\r\nConnection: close\r\nContent-Length: ".strlen($body)."\r\n\r\n".$body);
+        fclose($connection);
+        fclose($server);
+        PHP], timeout: 10);
+
+    try {
+        $fixture->start();
+        expect($fixture->waitUntil(fn (string $type, string $output): bool => str_contains($output, "\n")))->toBeTrue();
+        $origin = 'http://'.trim($fixture->getOutput());
+        config(['app.env' => 'local', 'gateway.origin' => $origin]);
+        $endpoint = app(GatewayEndpoint::class);
+        [, $options] = $endpoint->target(ASSISTANT_KEY);
+        $url = $origin.'/api/v1/authentication/config';
+        $request = new WireRequest('PUT', $url, ['Content-Type' => 'application/json', 'If-Match' => '"login-7"'],
+            '{"loginUrl":"https://consumer.example.test/login"}');
+        $response = $endpoint->transfer($request, $url, $options, ASSISTANT_KEY)->wait();
+
+        expect($response->getStatusCode())->toBe(200)
+            ->and($response->getHeader('ETag'))->toBe(['"login-8"']);
+    } finally {
+        $fixture->stop();
+    }
+});
+
 it('rejects unsafe origins and missing/non-exact pins before sending Laravel HTTP', function (array $overrides) {
     Http::fake([]);
     config($overrides);
@@ -313,17 +345,29 @@ it('rejects unsafe scope, headers, and creation inputs before sending HTTP', fun
     expectAssistantFailure(fn () => app(GatewayAssistantClient::class)->{$method}(...$args), $reason);
     Http::assertNothingSent();
 })->with([
-    'path traversal' => ['status', [assistantConfig(key: '../other')], Failure::INVALID_CONFIGURATION],
     'account traversal' => ['requestQr', [assistantConfig(account: 'other/qr')], Failure::INVALID_CONFIGURATION],
     'no selected account' => ['reconnect', [assistantConfig(account: null)], Failure::INVALID_CONFIGURATION],
     'unbound account' => ['disconnect', [assistantConfig(project: null)], Failure::INVALID_CONFIGURATION],
     'oversized stored project ID' => ['status', [assistantConfig(project: str_repeat('🌱', 256))], Failure::INVALID_CONFIGURATION],
     'invalid provider' => ['status', [assistantConfig(provider: 'meta')], Failure::INVALID_CONFIGURATION],
     'encoded account traversal' => ['status', [assistantConfig(account: '%2e%2e')], Failure::INVALID_CONFIGURATION],
-    'injected Bearer header' => ['status', [assistantConfig(bearer: ASSISTANT_SECRET."\r\nX-Injected: yes")], Failure::INVALID_CONFIGURATION],
     'invalid phone' => ['create', [assistantConfig(null, null), '2025550123', ASSISTANT_KEY], Failure::INVALID_REQUEST],
     'too-short phone' => ['create', [assistantConfig(null, null), '+1234567', ASSISTANT_KEY], Failure::INVALID_REQUEST],
     'invalid idempotency key' => ['create', [assistantConfig(null, null), '+12025550123', 'bad'], Failure::INVALID_REQUEST],
+]);
+
+it('rejects missing or malformed project tokens before any network request', function (?string $token) {
+    Http::fake([]);
+    config(['gateway.project_token' => $token]);
+    expectAssistantFailure(fn () => app(GatewayAssistantClient::class)->status(assistantConfig()), Failure::INVALID_CONFIGURATION);
+    Http::assertNothingSent();
+})->with([
+    'missing' => [null],
+    'empty' => [''],
+    'below hashable minimum' => ['synthetic-token-too-short'],
+    'header injection' => ["bad\r\nX-Injected: yes"],
+    'invalid characters' => ['token with spaces'],
+    'too long' => [str_repeat('a', 4097)],
 ]);
 
 it('validates confirmed project/account scope on every selected assistant endpoint', function (string $method, string $suffix, array $override) {

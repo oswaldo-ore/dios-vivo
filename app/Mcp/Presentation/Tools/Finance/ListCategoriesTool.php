@@ -11,6 +11,7 @@ use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use App\Modules\Finance\Domain\Exceptions\CategoryResultLimit;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -57,7 +58,28 @@ final class ListCategoriesTool extends Tool
         try {
             $items = $this->action->execute(CategorySearchDTO::fromValidated(new FinancialActor($actor->gatewayActorId()), $data));
 
-            return GatewayMcpReadResult::make(['items' => $items]);
+            $groups = [];
+            foreach ($items as $category) {
+                $name = Str::limit($category['name'], 60);
+                $children = array_slice($category['children'], 0, 8);
+                $labels = array_map(
+                    static fn (array $child): string => Str::limit($child['name'], 60)." (#{$child['id']})",
+                    $children,
+                );
+                if (count($category['children']) > count($children)) {
+                    $labels[] = '…';
+                }
+                $groups[] = $labels === [] ? $name : $name.': '.implode(', ', $labels);
+                if (count($groups) === 5) {
+                    break;
+                }
+            }
+            $summary = $groups === [] ? 'No encontré categorías.' : "Categorías:\n- ".implode("\n- ", $groups);
+            if (count($items) > count($groups)) {
+                $summary .= "\nHay más categorías disponibles.";
+            }
+
+            return GatewayMcpReadResult::make(['items' => $items], $summary);
         } catch (CategoryResultLimit) {
             return Response::error('result_limit');
         } catch (Throwable) {

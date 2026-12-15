@@ -10,7 +10,6 @@ use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use App\Shared\Infrastructure\Repositories\BaseRepository;
 use Illuminate\Support\Str;
 use RuntimeException;
-use SensitiveParameterValue;
 
 final class GatewayIntegrationRepository extends BaseRepository implements GatewayIntegrationRepositoryInterface
 {
@@ -66,7 +65,6 @@ final class GatewayIntegrationRepository extends BaseRepository implements Gatew
             $integration = $this->newQuery()->lockForUpdate()->find(1);
             if ($integration === null
                 || $reservation->creation_key === null
-                || $integration->project_key !== $reservation->project_key
                 || $integration->provider !== $reservation->provider
                 || $integration->assistant_creation_key !== $reservation->creation_key
                 || ($integration->gateway_project_id !== null && $integration->gateway_project_id !== $project_id)
@@ -94,9 +92,7 @@ final class GatewayIntegrationRepository extends BaseRepository implements Gatew
     private function registration(GatewayIntegration $integration): GatewayAssistantRegistration
     {
         return new GatewayAssistantRegistration(
-            project_key: $integration->project_key,
             provider: $integration->provider,
-            admin_bearer: new SensitiveParameterValue($integration->admin_bearer),
             project_id: $integration->gateway_project_id,
             account_id: $integration->gateway_account_id,
             creation_key: $integration->assistant_creation_key,

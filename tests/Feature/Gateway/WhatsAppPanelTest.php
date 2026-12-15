@@ -53,62 +53,59 @@ it('denies panel access and hides the menu item for ineligible authenticated use
     'deleted super admin' => [1, true, true],
 ]);
 
-it('renders a read-only unconfigured panel and navigation link with an icon for the enabled admin', function () {
-    $this->actingAs($this->admin)
+it('renders the five-tab panel with WhatsApp selected and navigation for the enabled admin', function () {
+    $response = $this->actingAs($this->admin)
         ->get(route('admin.gateway.whatsapp.index', ['project_key' => 'ignore-browser-value']))
         ->assertOk()
         ->assertViewIs('admin.gateway.whatsapp.index')
         ->assertViewHas('panel', ['configured' => false, 'account_selected' => false])
+        ->assertSee('id="gateway-login-tab"', false)
+        ->assertSee('id="whatsapp-integration-tab"', false)
+        ->assertSee('id="gateway-mcp-tab"', false)
+        ->assertSee('id="gateway-catalog-tab"', false)
+        ->assertSee('id="gateway-agent-tab"', false)
+        ->assertSee('id="whatsapp-integration-tab"', false)
+        ->assertSee('aria-selected="true">WhatsApp</button>', false)
+        ->assertSee('Configuración de WhatsApp no disponible.')
         ->assertSee('Sin configurar')
         ->assertSee('Sin seleccionar')
         ->assertSee('href="'.route('admin.gateway.whatsapp.index').'"', false)
         ->assertSee('fab fa-whatsapp', false)
         ->assertDontSee('ignore-browser-value');
 
+    $this->assertSame(1, substr_count($response->getContent(), 'id="whatsapp-integration-panel"'));
     $this->assertDatabaseCount('gateway_integrations', 0);
     $this->assertDatabaseCount('businesses', 0);
 });
 
-it('seeds the initial configuration without replacing an existing assistant', function () {
-    config([
-        'gateway.initial_integration.project_key' => 'synthetic-project',
-        'gateway.initial_integration.admin_bearer' => 'synthetic-bearer',
-    ]);
-
+it('seeds the non-human integration singleton without requiring REST credentials', function () {
     $this->seed(GatewayIntegrationSeeder::class);
 
     $integration = GatewayIntegration::query()->findOrFail(1);
-    expect($integration->admin_bearer)->toBe('synthetic-bearer')
-        ->and($integration->getRawOriginal('admin_bearer'))->not->toBe('synthetic-bearer')
-        ->and($integration->provider)->toBeNull()
+    expect($integration->provider)->toBeNull()
         ->and($integration->gateway_account_id)->toBeNull();
 
     $this->actingAs($this->admin)
         ->get(route('admin.gateway.whatsapp.index'))
         ->assertOk()
-        ->assertSee('name="provider"', false)
-        ->assertSee('value="" selected disabled', false)
+        ->assertDontSee('<select id="gateway-whatsapp-provider"', false)
         ->assertSee('value="evolution"', false)
         ->assertDontSee('name="server_id"', false)
         ->assertViewHas('panel', ['configured' => true, 'account_selected' => false]);
 
     $integration->update(['gateway_account_id' => 'synthetic-account']);
-    config(['gateway.initial_integration.admin_bearer' => 'synthetic-replacement']);
     $this->seed(GatewayIntegrationSeeder::class);
 
-    expect($integration->refresh()->gateway_account_id)->toBe('synthetic-account')
-        ->and($integration->admin_bearer)->toBe('synthetic-bearer');
+    expect($integration->refresh()->gateway_account_id)->toBe('synthetic-account');
     $this->assertDatabaseCount('gateway_integrations', 1);
 });
 
 it('renders only booleans for a configured integration and requires both confirmed identifiers for selection', function (?string $projectId, ?string $accountId, bool $selected) {
     $integration = GatewayIntegration::query()->create([
-        'project_key' => 'synthetic-private-project-key',
         'provider' => $selected ? 'evolution' : null,
         'gateway_project_id' => $projectId,
         'gateway_account_id' => $accountId,
         'assistant_creation_key' => '00000000-0000-4000-8000-000000000001',
-        'admin_bearer' => 'synthetic-private-bearer',
     ]);
 
     $this->actingAs($this->admin)
@@ -119,12 +116,9 @@ it('renders only booleans for a configured integration and requires both confirm
         ->assertSee($selected ? 'Consultando proveedor.' : 'Sin seleccionar')
         ->assertSee('data-operation="qr" hidden disabled', false)
         ->assertDontSee([
-            'synthetic-private-project-key',
             'synthetic-private-project-id',
             'synthetic-private-account-id',
             '00000000-0000-4000-8000-000000000001',
-            'synthetic-private-bearer',
-            $integration->getRawOriginal('admin_bearer'),
         ]);
     $this->assertDatabaseCount('gateway_integrations', 1);
     $this->assertDatabaseCount('businesses', 0);
@@ -134,6 +128,26 @@ it('renders only booleans for a configured integration and requires both confirm
     'only project confirmed' => ['synthetic-private-project-id', null, false],
     'both confirmed' => ['synthetic-private-project-id', 'synthetic-private-account-id', true],
 ]);
+
+it('renders safe editable settings values, write-only credentials, and fixed feedback without restoring old input', function () {
+    $this->actingAs($this->admin)
+        ->withSession([
+            'gateway_settings_status' => 'conflict',
+            'gateway_settings_tab' => 'mcp',
+            '_old_input' => [
+                'url' => 'https://untrusted-old.example',
+                'technical_credential' => 'synthetic-secret',
+            ],
+        ])
+        ->withViewErrors([])
+        ->get(route('admin.gateway.whatsapp.index'))
+        ->assertOk()
+        ->assertSee('id="whatsapp-integration-tab"', false)
+        ->assertSee('role="alert"', false)
+        ->assertSee('La configuración cambió. Revisa los valores actuales y vuelve a intentarlo.')
+        ->assertDontSee('synthetic-secret')
+        ->assertDontSee('https://untrusted-old.example');
+});
 
 it('renders Laravel’s confirmation form with a session CSRF token', function () {
     $url = route('password.confirm');

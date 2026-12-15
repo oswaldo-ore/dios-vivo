@@ -12,13 +12,17 @@ use App\Http\Controllers\ReportBookDiaryController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WhatsappController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Modules\Gateway\Presentation\Http\Controllers\DisconnectWhatsAppController;
 use App\Modules\Gateway\Presentation\Http\Controllers\GetWhatsAppStatusController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ReconnectWhatsAppController;
 use App\Modules\Gateway\Presentation\Http\Controllers\RenewWhatsAppQrController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppPanelController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppQrController;
+use App\Modules\Gateway\Presentation\Http\Controllers\ReceiveGatewayLinkController;
 use App\Modules\Gateway\Presentation\Http\Controllers\StartWhatsAppConnectionController;
+use App\Modules\Gateway\Presentation\Http\Controllers\UpdateGatewayProjectSettingsController;
+use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayLoginSession;
 use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayWhatsAppResponse;
 use App\Modules\Gateway\Presentation\Http\Middleware\RequireEnabledGatewayAdministrator;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +41,14 @@ use Illuminate\Support\Facades\Route;
 Route::get('/',function(){
     return redirect('admin/');
 });
+Route::get('/gateway/link', ReceiveGatewayLinkController::class)
+    ->middleware([ProtectGatewayLoginSession::class, 'throttle:10,1'])
+    ->name('gateway.link')
+    ->block(10, 5);
+Route::post('/gateway/login', [LoginController::class, 'login'])
+    ->middleware(ProtectGatewayLoginSession::class)
+    ->name('gateway.login')
+    ->block(10, 5);
 Route::prefix('reporte')->group(function(){
     Route::get('/',[BusinessController::class,"showReportPublic"])->name('report.public');
 });
@@ -120,6 +132,16 @@ Route::prefix('admin')->group(function(){
                 });
             });
 
+        Route::prefix('gateway/settings')->name('admin.gateway.settings.')
+            ->middleware([
+                ProtectGatewayWhatsAppResponse::class,
+                RequireEnabledGatewayAdministrator::class,
+            ])->group(function () {
+                Route::put('login', UpdateGatewayProjectSettingsController::class)->defaults('section', 'login')->name('login.update');
+                Route::put('mcp', UpdateGatewayProjectSettingsController::class)->defaults('section', 'mcp')->name('mcp.update');
+                Route::put('agent', UpdateGatewayProjectSettingsController::class)->defaults('section', 'agent')->name('agent.update');
+            });
+
         Route::get('whatsapp/start-session',[WhatsappController::class,'startSession'])->name('admin.business.whatsapp.startSession');
         Route::get('whatsapp/status-session',[WhatsappController::class,'statusSession'])->name('admin.business.whatsapp.statusSession');
         Route::get('whatsapp/get-image-qr-base64',[WhatsappController::class,'getImageQrBase64'])->name('admin.business.whatsapp.getImageQrBase64');
@@ -132,5 +154,7 @@ Route::prefix('admin')->group(function(){
         Route::get('whatsapp/close-session',[WhatsappController::class,'terminateSession'])->name('admin.business.whatsapp.terminateSession');
 
     });
-    Auth::routes();
+    Auth::routes(['login' => false]);
+    Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('login', [LoginController::class, 'login'])->middleware('guest');
 });

@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RegisterMovementBatchRequest;
 use App\Models\Book;
-use App\Models\Business;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Modules\Finance\Application\Movements\Actions\RegisterMovementBatchAction;
+use App\Modules\Finance\Application\Movements\DTOs\RegisterMovementBatchDTO;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
-use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    public function __construct(private readonly BusinessRepositoryInterface $businesses) {}
+    public function __construct(
+        private readonly BusinessRepositoryInterface $businesses,
+        private readonly RegisterMovementBatchAction $registerBatch,
+    ) {}
 
     public function index()
     {
@@ -29,18 +33,15 @@ class BookController extends Controller
     }
 
 
-    public function store(Request $request)
+    public function store(RegisterMovementBatchRequest $request)
     {
         try {
-            $saldo = $this->businesses->run(function () use ($request): BigDecimal {
-                $businessId = $this->businesses->lockFirst();
-                $saldo = Book::addDebeHaberBooks($request);
-                Business::updateSaldoTotal($businessId, $saldo);
-
-                return $saldo;
-            });
+            $saldo = $this->registerBatch->execute(
+                RegisterMovementBatchDTO::from($request->validated()),
+                (string) $request->user()->getRawOriginal('id'),
+            );
             if($request->ajax()){
-                return response()->json(['message'=> "Registros agregados correctamente.",'data' => (float) (string) $saldo]);
+                return response()->json(['message'=> "Registros agregados correctamente.",'data' => (float) $saldo]);
             }
             return back()->with("success", "Registros agregados correctamente.");
         } catch (\Throwable $th) {

@@ -155,6 +155,7 @@ final class CorrelateMcpErrors
         $payload = json_decode($request->getContent(), true);
         $tool = match ($payload['params']['name'] ?? null) {
             'list_categories' => 'list_categories',
+            'create_category' => 'create_category',
             'get_balance' => 'get_balance',
             'list_movements' => 'list_movements',
             'register_income' => 'register_income',
@@ -164,7 +165,11 @@ final class CorrelateMcpErrors
         $block = $result['content'][0] ?? [];
         $text = ($block['type'] ?? null) === 'text' ? ($block['text'] ?? null) : null;
         $reason = match ($text) {
-            'idempotency_conflict', 'movement_write_unavailable', 'balance_out_of_range', 'category_not_found' =>
+            'idempotency_conflict' =>
+                in_array($tool, ['create_category', 'register_income', 'register_expense'], true) ? $text : 'unknown',
+            'category_parent_unavailable', 'category_disabled', 'category_write_unavailable' =>
+                $tool === 'create_category' ? $text : 'unknown',
+            'movement_write_unavailable', 'balance_out_of_range', 'category_not_found' =>
                 in_array($tool, ['register_income', 'register_expense'], true) ? $text : 'unknown',
             'actor_required', 'invalid_arguments', 'invalid_period', 'result_limit', 'finance_read_unavailable',
             'business_uninitialized', 'business_balance_unavailable' => $text,

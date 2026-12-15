@@ -1,5 +1,7 @@
 # Dios Vivo schema and verification plan
 
+> **Supersession note:** The staged DV01–DV03 schema notes below preserve the historical finance/MCP delivery plan. For the new Gateway project REST token and HMAC configuration, the [project integration master plan](../../gateway-project-integration/README.md) is authoritative. That plan does not add an HMAC configuration table or columns; it reuses the existing protected deployment configuration. Do not infer new schema work from this historical table.
+
 Companion to [CONTRACT.md](../CONTRACT.md). This file describes Dios Vivo schema only. It does not authorize DDL, production changes or any Gateway migration.
 
 ## Staged schema changes
@@ -37,7 +39,7 @@ Companion to [CONTRACT.md](../CONTRACT.md). This file describes Dios Vivo schema
 
 ### DV02
 - Technical PAT principal/abilities and expiry/revocation.
-- Valid/invalid HMAC, issuer/audience/project/connection/tool/scope/arguments hash, time bounds and key version.
+- Valid/invalid HMAC using the configured v1 key, issuer/audience/project/connection/tool/scope/arguments hash and time bounds; no separate key-version subsystem.
 - Canonical subject parsing and existing enabled-user resolution; reject deleted/disabled/missing users.
 - Atomic duplicate `jti` rejection, database failure closed, and concurrent requests for different users without actor leakage.
 - Tests must use synthetic signed assertions and never call live Gateway.

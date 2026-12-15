@@ -14,4 +14,10 @@ interface IdempotencyRepositoryInterface
     public function findReceipt(string $businessId, string $userId, FinanceOperation $operation, #[SensitiveParameter] string $key): ?array;
     /** @param MovementResult $result */
     public function storeReceipt(string $businessId, string $userId, FinanceOperation $operation, #[SensitiveParameter] string $key, string $hash, array $result): void;
+
+    /** @return array{payload_hash: string, result: array{category_id: string, name: string, type: string}}|null */
+    public function findCategoryReceipt(string $userId, #[SensitiveParameter] string $key): ?array;
+
+    /** @param array{category_id: string, name: string, type: string} $result */
+    public function storeCategoryReceipt(string $userId, #[SensitiveParameter] string $key, string $hash, array $result): void;
 }

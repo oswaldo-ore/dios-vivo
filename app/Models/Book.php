@@ -39,46 +39,6 @@ class Book extends Model
         return $this->hasMany(MoreDescriptionBook::class);
     }
 
-    public static function addDebeHaberBooks($request): BigDecimal
-    {
-        $datas = json_decode($request->books, flags: JSON_BIGINT_AS_STRING | JSON_THROW_ON_ERROR);
-        $net = BigDecimal::zero();
-
-        foreach ($datas as $data) {
-            //activo y gasto => debe --> pasivo e ingresos --> haber
-            $amount = self::ledgerAmount($data->amount);
-            $debe = $data->type == "egreso" ? $amount : BigDecimal::zero();
-            $haber = $data->type == "ingreso" ? $amount : BigDecimal::zero();
-            $book = new Book([
-                "date" => $data->date,
-                "debe" => (string) $debe,
-                "haber" => (string) $haber,
-                'saldo' => (string) ($debe->isPositive() ? $debe : $haber),
-                "description" => $data->description,
-                "type" => $data->type,
-                "category_id" => $data->category_id,
-                "user_id" => Auth::user()->id,
-            ]);
-            $book->save();
-            $moreDescription = [];
-            $dataMore = json_decode(json_encode($data->more_description),true);
-            foreach ($dataMore as $dataM) {
-                $moreDescription[] = [
-                    'nombre' => $dataM['name'],
-                    'precio' => $dataM['price'],
-                    "created_at" => Carbon::now(),
-                    "updated_at" => Carbon::now(),
-                    'book_id' => $book->id,
-                ];
-            }
-            MoreDescriptionBook::insert($moreDescription);
-
-            $net = $net->plus($haber)->minus($debe);
-        }
-
-        return $net;
-    }
-
     private static function ledgerAmount(mixed $value): BigDecimal
     {
         if (is_float($value)) {

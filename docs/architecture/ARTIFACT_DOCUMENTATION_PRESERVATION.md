@@ -69,7 +69,7 @@ The 40 artifact specifications now contain a `## Naming Convention` section in t
 
 ### Existing conventions reused
 
-The source of truth remains [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md). No general naming standard was copied into a new document or changed by this task. Artifact sections refer to it for common casing and preserve its existing rules for:
+At the time of this update, a separate naming document was the source of truth for common rules. The update preserved its existing conventions for:
 - PascalCase PHP class/file names, camelCase PHP methods/variables/properties and UPPER_SNAKE_CASE constants.
 - snake_case DTO properties and matching constructor parameters, transport keys and database columns.
 - The `Interface` suffix for new interfaces and compatibility for established external/legacy names.
@@ -88,7 +88,7 @@ The source of truth remains [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md). No
 
 ### Consistency findings
 
-- General casing rules remain centralized in `NAMING_CONVENTIONS.md`; artifact sections state only the artefact-specific names, method/API names, paths, exceptions and cross-references.
+- In that revision, common casing rules were centralized while artifact sections recorded artifact-specific names, method/API names, paths, exceptions and cross-references. Current naming rules live in each specification's [Naming Convention](artifacts/README.md#reading-policy).
 - DTO snake_case is a deliberate exception; it is not generalized to Job properties. The illustrative Job payload property was corrected from `server_owned_context_reference` to `serverOwnedContextReference`, and its example filename was aligned to the declared `RegisterIncomeJob` class (`RegisterIncomeJob.php`). to match the general PHP property convention.
 - `McpServer` and `Laravel\Mcp\Server` retain their exact, distinct application/SDK identities. Repository search naming and the MySQL technical repository prefix reuse the existing standard.
 - No conflicting naming rule was found that required changing the general standard. No separate naming-conventions directory or per-artifact naming file was created.

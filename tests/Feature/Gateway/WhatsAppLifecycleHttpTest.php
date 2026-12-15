@@ -13,7 +13,7 @@ use Tests\Concerns\SeedsRoles;
 
 uses(RefreshDatabase::class, SeedsRoles::class);
 
-const WHATSAPP_TEST_BASE = 'https://gateway.example.test/api/v1/projects/test-project/channels/accounts';
+const WHATSAPP_TEST_BASE = 'https://gateway.example.test/api/v1/channels/accounts';
 const WHATSAPP_TEST_ACCOUNT = '8f8b2d3f-e10a-4cd6-99cd-f1f6bbba1dc1';
 const WHATSAPP_TEST_CSRF = 'csrf-token-for-gateway-feature';
 
@@ -33,11 +33,9 @@ function whatsAppGatewayScope(): array
 function whatsAppTestIntegration(bool $selected = true): GatewayIntegration
 {
     return GatewayIntegration::query()->create([
-        'project_key' => 'test-project',
         'provider' => $selected ? 'evolution' : null,
         'gateway_project_id' => $selected ? whatsAppGatewayScope()['projectId'] : null,
         'gateway_account_id' => $selected ? WHATSAPP_TEST_ACCOUNT : null,
-        'admin_bearer' => 'synthetic-project-admin-bearer',
     ]);
 }
 
@@ -47,6 +45,7 @@ beforeEach(function (): void {
     $this->lifecyclePath = storage_path('framework/testing/whatsapp-http-'.Str::uuid());
     config([
         'gateway.origin' => 'https://gateway.example.test',
+        'gateway.project_token' => 'synthetic-dios-vivo-project-token-32chars',
         'gateway.allowed_hosts' => ['gateway.example.test'],
         'gateway.allowed_ips' => ['192.0.2.17'],
         'gateway.lifecycle_path' => $this->lifecyclePath,

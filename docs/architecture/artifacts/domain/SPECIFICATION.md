@@ -18,7 +18,7 @@ domain. `app/Modules/{Module}/Domain/Specifications/`
 
 - **File / class:** `{BusinessPredicate}.php` / `{BusinessPredicate}` (for example, `ExpenseWithinLimit.php` / `ExpenseWithinLimit`).
 - **Namespace:** `App\Modules\{Module}\Domain\Specifications`.
-- **Evaluation method:** Use `isSatisfiedBy()` for the predicate check; other methods follow the general naming standard.
+- **Evaluation method:** Use `isSatisfiedBy()` for the predicate check; use camelCase for other methods.
 
 ## Rules
 - Encapsulate reusable business predicate only when needed.

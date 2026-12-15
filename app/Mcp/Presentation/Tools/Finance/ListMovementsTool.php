@@ -14,6 +14,7 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -69,7 +70,18 @@ final class ListMovementsTool extends Tool
         $now = Date::now($this->config->get('app.timezone', 'UTC'))->toDateTimeImmutable();
 
         try {
-            return GatewayMcpReadResult::make($this->action->execute($input, $now));
+            $result = $this->action->execute($input, $now);
+            $lines = array_map(static function (array $item): string {
+                $description = Str::limit($item['description'], 80);
+
+                return "{$item['date']} · {$item['type']} · {$item['amount']} · {$description}";
+            }, array_slice($result['items'], 0, 5));
+            $summary = $lines === [] ? 'No encontré movimientos en esta página.' : "Movimientos:\n- ".implode("\n- ", $lines);
+            if ($result['total'] > count($lines)) {
+                $summary .= "\nCoincidencias en total: {$result['total']}.";
+            }
+
+            return GatewayMcpReadResult::make($result, $summary);
         } catch (InvalidMovementPeriod) {
             return Response::error('invalid_period');
         } catch (MovementResultLimit) {

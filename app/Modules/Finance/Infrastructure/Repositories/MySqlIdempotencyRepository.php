@@ -6,6 +6,7 @@ namespace App\Modules\Finance\Infrastructure\Repositories;
 
 use App\Modules\Finance\Domain\Contracts\IdempotencyRepositoryInterface;
 use App\Modules\Finance\Domain\Enums\FinanceOperation;
+use App\Modules\Finance\Domain\Exceptions\CategoryCreationRejected;
 use App\Modules\Finance\Domain\Exceptions\MovementWriteRejected;
 use Illuminate\Database\ConnectionInterface;
 use SensitiveParameter;
@@ -67,6 +68,36 @@ final readonly class MySqlIdempotencyRepository implements IdempotencyRepository
             'stored_result' => json_encode($result, JSON_THROW_ON_ERROR),
         ])) {
             throw MovementWriteRejected::unavailable();
+        }
+    }
+
+    public function findCategoryReceipt(string $userId, #[SensitiveParameter] string $key): ?array
+    {
+        $row = $this->database->table('category_creation_receipts')
+            ->whereRaw('user_id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$userId])
+            ->where('idempotency_key', $key)->lockForUpdate()->first(['payload_hash', 'stored_result']);
+        if ($row === null) {
+            return null;
+        }
+
+        $result = json_decode($row->stored_result, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($result) || ! is_string($result['category_id'] ?? null)
+            || ! is_string($result['name'] ?? null) || ! is_string($result['type'] ?? null)) {
+            throw new CategoryCreationRejected('category_write_unavailable');
+        }
+
+        return ['payload_hash' => $row->payload_hash, 'result' => $result];
+    }
+
+    public function storeCategoryReceipt(string $userId, #[SensitiveParameter] string $key, string $hash, array $result): void
+    {
+        if (! $this->database->table('category_creation_receipts')->insert([
+            'user_id' => $userId,
+            'idempotency_key' => $key,
+            'payload_hash' => $hash,
+            'stored_result' => json_encode($result, JSON_THROW_ON_ERROR),
+        ])) {
+            throw new CategoryCreationRejected('category_write_unavailable');
         }
     }
 

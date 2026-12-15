@@ -15,4 +15,10 @@ interface BusinessRepositoryInterface
     public function lockFirst(): ?string;
 
     public function changeBalance(string $businessId, string $type, MovementAmount $amount): string;
+
+    /** Reverse a deleted movement using its historical signed ledger effect. */
+    public function reverseSaldo(string $businessId, string $type, string $saldo): void;
+
+    /** Apply the exact net effect of a legacy debit/credit batch. */
+    public function applyNetBalance(string $businessId, string $net): void;
 }

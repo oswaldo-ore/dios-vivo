@@ -48,9 +48,7 @@ beforeEach(function () {
     $this->instance(GatewayAssistantClient::class, $this->client);
     $this->seedAssistant = function (bool $selected = true, array $overrides = []): GatewayIntegration {
         $this->fixture = GatewayIntegration::query()->create([
-            'project_key' => 'synthetic-project-key',
             'provider' => $selected ? 'evolution' : null,
-            'admin_bearer' => 'synthetic-bearer',
             'gateway_project_id' => $selected ? DV01_PROJECT : null,
             'gateway_account_id' => $selected ? DV01_ACCOUNT : null,
             ...$overrides,
@@ -116,9 +114,7 @@ it('uses stored project and provider, persists the creation key before transport
     $key = null;
     $this->client->shouldReceive('create')->once()->ordered()->andReturnUsing(
         function (GatewayAssistantConfiguration $scope, string $phone, string $sentKey) use (&$key, $row): array {
-            expect($scope->project_key)->toBe('synthetic-project-key')
-                ->and($scope->provider)->toBe('evolution')
-                ->and($scope->admin_bearer->getValue())->toBe('synthetic-bearer')
+            expect($scope->provider)->toBe('evolution')
                 ->and($scope->gateway_project_id)->toBeNull()
                 ->and($scope->gateway_account_id)->toBeNull()
                 ->and($phone)->toBe(DV01_PHONE)
@@ -175,14 +171,14 @@ it('does not overwrite a configuration change while a create request is in fligh
     $row = ($this->seedAssistant)(false);
     $this->client->shouldReceive('create')->once()->andReturnUsing(function () use ($row): array {
         expect(DB::transactionLevel())->toBe(0);
-        $row->update(['project_key' => 'other-authoritative-project']);
+        $row->update(['provider' => 'other-provider']);
 
         return dv01Created();
     });
     $action = $this->app->make(StartWhatsAppConnectionAction::class);
     dv01ExpectFailure(fn () => $action->execute(new StartWhatsAppConnectionDTO(DV01_PHONE, 'evolution')), Failure::OUTCOME_UNKNOWN);
     expect($row->fresh()->gateway_account_id)->toBeNull()
-        ->and($row->fresh()->project_key)->toBe('other-authoritative-project')
+        ->and($row->fresh()->provider)->toBe('other-provider')
         ->and(Str::isUuid($row->fresh()->assistant_creation_key))->toBeTrue();
 });
 

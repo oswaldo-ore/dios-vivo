@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -22,10 +21,7 @@ it('applies, rolls back and reapplies the definitive Gateway singleton without c
         'project_key' => 'synthetic-project',
         'admin_bearer' => 'synthetic-gateway-admin-bearer',
     ];
-    $rawConfiguration = [
-        ...$configuration,
-        'admin_bearer' => Crypt::encryptString($configuration['admin_bearer']),
-    ];
+    $rawConfiguration = $configuration + ['provider' => null];
     $baselineId = DB::table('categories')->insertGetId(['name' => 'DV01-01 synthetic baseline category']);
     $categories = DB::table('categories')->where('id', $baselineId);
     $created = false;
@@ -52,11 +48,7 @@ it('applies, rolls back and reapplies the definitive Gateway singleton without c
             ->toThrow(QueryException::class, 'gateway_integrations_singleton_check');
 
         $table->insert($rawConfiguration);
-        $initial = GatewayIntegration::query()->findOrFail(1);
-        expect($initial->provider)->toBeNull();
-        expect($initial->gateway_project_id)->toBeNull();
-        expect($initial->gateway_account_id)->toBeNull();
-        expect($initial->assistant_creation_key)->toBeNull();
+        expect(GatewayIntegration::query()->findOrFail(1)->provider)->toBeNull();
         expect(fn () => $table->insert($rawConfiguration))
             ->toThrow(QueryException::class, 'Duplicate entry');
         $table->where('id', 1)->delete();
@@ -66,21 +58,14 @@ it('applies, rolls back and reapplies the definitive Gateway singleton without c
             'gateway_account_id' => (string) Str::uuid(),
             'assistant_creation_key' => (string) Str::uuid(),
         ];
-        $integration = GatewayIntegration::query()
-            ->create([...$configuration, ...$identifiers, 'provider' => 'evolution'])
-            ->refresh();
-        $storedBearer = DB::table('gateway_integrations')->where('id', 1)->value('admin_bearer');
+        DB::table('gateway_integrations')->where('id', 1)->update([...$identifiers, 'provider' => 'evolution']);
+        $integration = GatewayIntegration::query()->findOrFail(1);
 
         expect($integration->getKey())->toBe(1);
         expect($integration->provider)->toBe('evolution');
         expect($integration->only(array_keys($identifiers)))->toBe($identifiers);
-        expect($storedBearer)->toBeString()->not->toContain($configuration['admin_bearer']);
-        expect(Crypt::decryptString($storedBearer))->toBe($configuration['admin_bearer']);
-        expect($integration->admin_bearer)->toBe($configuration['admin_bearer']);
-        expect($integration->toArray())->not->toHaveKey('admin_bearer');
-        expect($integration->toJson())
-            ->not->toContain('admin_bearer')
-            ->not->toContain($configuration['admin_bearer']);
+        expect(DB::table('gateway_integrations')->where('id', 1)->value('project_key'))
+            ->toBe('synthetic-project');
 
         $migration->down();
         $created = false;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Mcp\Presentation\Middleware\CorrelateMcpErrors;
 use App\Mcp\Presentation\Servers\McpServer;
+use App\Mcp\Presentation\Tools\Finance\CreateCategoryTool;
 use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
 use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
 use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
@@ -15,14 +16,21 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Tests\Concerns\SeedsRoles;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabase::class, SeedsRoles::class);
 
 beforeEach(function (): void {
+    $this->seedRoles();
     $this->integration = GatewayIntegration::query()->create([
-        'project_key' => 'mcp-server-project',
-        'admin_bearer' => 'synthetic-admin-bearer',
+        'gateway_project_id' => '7c6428cc-7e33-4e72-9e9d-a5386a9a7b33',
     ]);
+    $this->financeUser = $this->createAdminUser('mcp-server@example.test');
+    $this->technicalSecret = explode('|', $this->integration->createToken('mcp-feature-test', [
+        GatewayIntegration::MCP_DISCOVER,
+        GatewayIntegration::MCP_CALL,
+    ])->plainTextToken, 2)[1];
+    $this->delegatedPat = $this->financeUser->createToken('gateway-mcp', ['mcp:execute'], now()->addHours(23))->plainTextToken;
 });
 
 function mcpRequest(string $method, int $id, ?array $params = null): array
@@ -44,12 +52,10 @@ test('MCP endpoint rejects guests', function (): void {
         ->assertUnauthorized();
 });
 
-test('Gateway discovery bearer can initialize and discover exactly the five finance tools', function (): void {
-    $token = $this->integration->createToken('mcp-feature-test', [
-        GatewayIntegration::MCP_DISCOVER,
-    ])->plainTextToken;
+test('dual credentials can initialize and discover exactly the six finance tools', function (): void {
     $headers = [
-        'Authorization' => 'Bearer '.$token,
+        'Authorization' => 'Bearer '.$this->delegatedPat,
+        'X-Gateway-MCP-Token' => $this->technicalSecret,
         'Accept' => 'application/json, text/event-stream',
         'Content-Type' => 'application/json',
         'MCP-Protocol-Version' => '2025-11-25',
@@ -57,6 +63,7 @@ test('Gateway discovery bearer can initialize and discover exactly the five fina
 
     $initialize = $this->call('POST', '/mcp/dios-vivo', [], [], [], [
         'HTTP_AUTHORIZATION' => $headers['Authorization'],
+        'HTTP_X_GATEWAY_MCP_TOKEN' => $headers['X-Gateway-MCP-Token'],
         'HTTP_ACCEPT' => $headers['Accept'],
         'CONTENT_TYPE' => $headers['Content-Type'],
         'HTTP_MCP_PROTOCOL_VERSION' => $headers['MCP-Protocol-Version'],
@@ -72,6 +79,7 @@ test('Gateway discovery bearer can initialize and discover exactly the five fina
 
     $list = $this->call('POST', '/mcp/dios-vivo', [], [], [], [
         'HTTP_AUTHORIZATION' => $headers['Authorization'],
+        'HTTP_X_GATEWAY_MCP_TOKEN' => $headers['X-Gateway-MCP-Token'],
         'HTTP_ACCEPT' => $headers['Accept'],
         'CONTENT_TYPE' => $headers['Content-Type'],
         'HTTP_MCP_PROTOCOL_VERSION' => $headers['MCP-Protocol-Version'],
@@ -80,15 +88,16 @@ test('Gateway discovery bearer can initialize and discover exactly the five fina
     $list->assertOk()
         ->assertJsonPath('jsonrpc', '2.0')
         ->assertJsonPath('id', 2)
-        ->assertJsonCount(5, 'result.tools');
+        ->assertJsonCount(6, 'result.tools');
     $names = array_column($list->json('result.tools'), 'name');
     sort($names, SORT_STRING);
-    expect($names)->toBe(['get_balance', 'list_categories', 'list_movements', 'register_expense', 'register_income']);
+    expect($names)->toBe(['create_category', 'get_balance', 'list_categories', 'list_movements', 'register_expense', 'register_income']);
 });
 
 test('the MCP SDK registers each finance tool class', function (): void {
     McpServer::actingAs($this->integration)->tools()->assertRegistered([
         ListCategoriesTool::class,
+        CreateCategoryTool::class,
         GetBalanceTool::class,
         ListMovementsTool::class,
         RegisterIncomeTool::class,
@@ -98,10 +107,9 @@ test('the MCP SDK registers each finance tool class', function (): void {
 
 test('an unknown MCP method returns a correlated protocol error without internals', function (): void {
     $logs = captureMcpLogs();
-    $token = $this->integration->createToken('mcp-feature-test', [GatewayIntegration::MCP_DISCOVER])->plainTextToken;
-
     $response = $this->call('POST', '/mcp/dios-vivo', [], [], [], [
-        'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+        'HTTP_AUTHORIZATION' => 'Bearer '.$this->delegatedPat,
+        'HTTP_X_GATEWAY_MCP_TOKEN' => $this->technicalSecret,
         'HTTP_ACCEPT' => 'application/json, text/event-stream',
         'CONTENT_TYPE' => 'application/json',
         'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25',
@@ -116,8 +124,8 @@ test('an unknown MCP method returns a correlated protocol error without internal
     expect(Str::isUuid($response->json('error.data.correlation_id')))->toBeTrue()
         ->and($response->json('error.message'))->toBe('The method [server/does-not-exist] was not found.');
 
-    expectNoExposedInternals($response->getContent(), $token);
-    expectRedactedMcpFailureLog($logs, $token, 'unknown', -32601);
+    expectNoExposedInternals($response->getContent(), $this->delegatedPat);
+    expectRedactedMcpFailureLog($logs, $this->delegatedPat, 'unknown', -32601);
 });
 
 test('an escaped MCP exception returns a generic correlated error', function (): void {

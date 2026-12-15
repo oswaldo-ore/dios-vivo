@@ -17,9 +17,9 @@ Deliver in Dios Vivo, in this order:
 - WhatsApp administration in Dios Vivo is exactly: panel, start connection, show QR, show connection status, renew QR, disconnect and reconnect.
 - Gateway owns Evolution, provider sessions, webhooks, WhatsApp conversation, Gemini, user linking/challenge/code and the fixed 24-hour WhatsApp session. Those are external Gateway responsibilities and are assumed to work according to the shared contract. Do not implement or modify them in this repository.
 - Dios Vivo owns its Laravel admin panel, Gateway REST client, MCP endpoint, technical service authentication, verification of Gateway's signed actor assertion, resolution of the existing Laravel user, finance Tools, financial rules and persistence.
-- The identity foundation required before Tools is not the WhatsApp login flow. It is the Laravel-side trust boundary that validates Gateway's already-authenticated actor assertion and resolves its canonical `externalSubject` to an enabled `users.id`.
-- Implement all five Tools as complete use cases: `list_categories`, `get_balance`, `list_movements`, `register_income`, `register_expense`. Both write Tools persist to the existing ledger and attribute every movement to the resolved existing user.
-- `books.user_id` remains non-nullable. Do not change it to nullable, use a fake/default user, or attribute operations to the technical Gateway principal.
+- The identity foundation required before Tools is not the WhatsApp login flow. It is the Laravel-side trust boundary that validates Gateway's already-authenticated actor assertion and resolves its canonical externalSubject to an enabled users.id.
+- Implement all five Tools as complete use cases: list_categories, get_balance, list_movements, register_income, register_expense. Both write Tools persist to the existing ledger and attribute every movement to the resolved existing user.
+- books.user_id remains non-nullable. Do not change it to nullable, use a fake/default user, or attribute operations to the technical Gateway principal.
 - No Gemini runtime, WhatsApp conversation orchestration, QR provider logic, user challenge/code/session implementation, Gateway code, Gateway plan execution, or direct Gateway database access in Dios Vivo.
 - The external Gateway authentication is assumed to provide a valid signed identity. Dios Vivo must verify it; it must not trust unsigned user IDs, Gemini arguments, or the Sanctum technical token owner.
 - No broad legacy refactor. Migrate only directly affected files and preserve existing HTTP behavior.
@@ -48,14 +48,20 @@ Applicable original DV task IDs are retained for traceability. Original DV03 lin
 - [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): read-only evidence about the external Gateway implementation.
 - [HISTORY.md](HISTORY.md) and [audits/](audits/): retained evidence. Do not repeat completed audits unless new evidence invalidates them.
 
+## Cross-repository project provisioning
+
+The [Gateway project integration plan](../gateway-project-integration/README.md) records the earlier project token, keyless REST and authentication work. The [delegated Sanctum PAT master plan](../gateway-delegated-authentication/README.md) defines the next refactoring and supersedes the former human callback and actor authentication contracts. DV01–DV05 checklists remain historical acceptance for the earlier delivery.
+
+The updated [Gateway integration audit](audits/DV00_GATEWAY_CONTRACT.md) is the current-main evidence baseline. The older Gateway-specific statements in the v1.0 contract and historical reference docs must be treated as superseded for the project REST authentication/provisioning topics covered by the new master plan until their final implementation contract is approved.
+
 ## Architecture constraints
 
 - Laravel 13 / PHP 8.3; preserve accepted upgrade and MCP infrastructure.
-- One native MCP server and one canonical endpoint: `/mcp/dios-vivo`.
+- One native MCP server and one canonical endpoint: /mcp/dios-vivo.
 - Tool → validated DTO → Action → repository contract → infrastructure. Tools contain no Eloquent, direct DB, or finance rules. Actions depend on contracts, repositories own Eloquent, and clients own HTTP.
 - Controllers invoke one Action. One file per Action, DTO, Request, Resource and Job responsibility. Split complex Actions into focused private methods/use-case collaborators; no giant integration service.
 - Keep the Gateway technical principal separate from the per-request financial user. Never mutate global Laravel Auth or cache actor identity in a singleton.
-- Existing ledger and `books.user_id` remain authoritative. No per-user ledger, new role system, duplicate finance ACL or manual per-tool approval catalog.
+- Existing ledger and books.user_id remain authoritative. No per-user ledger, new role system, duplicate finance ACL or manual per-tool approval catalog.
 - Unit and Feature tests are performed during implementation using isolated DBs, synthetic identities and mocked external services. The owner performs real E2E tests.
 - No merge, deployment, production data access or live WhatsApp test is implied.
 

@@ -1,16 +1,5 @@
 @if (count($books) > 0)
-    @php
-        $total_ingreso = 0;
-        $total_egreso = 0;
-        $saldo_anual = 0;
-    @endphp
-
     @if (!is_null($close))
-        @php
-            $total_ingreso = $close->total_haber;
-            $total_egreso = $close->total_debe;
-            $saldo_anual = $close->total_saldo;
-        @endphp
         <tr>
             <td class="fw-bolder fs-6">{{ $close->year }}</td>
             <td class="fw-bolder text-uppercase">GESTION {{$close->year}}</td>
@@ -47,11 +36,6 @@
     </tr>
     @endif
     @foreach ($books as $book)
-        @php
-            $total_ingreso += $book->haber_saldo;
-            $total_egreso += $book->debe_saldo;
-            $saldo_anual += $book->total_saldo;
-        @endphp
         <tr>
             <td class="fw-bolder fs-6">{{ ucwords(\Carbon\Carbon::parse($book->new_date . '-01')->locale('es')->translatedFormat('Y - F ')) }}</td>
             <td class="fw-bolder text-uppercase">{{ !isset($book->category_id) ? 'Todos' : $book->category->name }}</td>
@@ -77,7 +61,7 @@
         <td class="fw-bold fs-6">Total haber:</td>
         <td>
             <span class="badge badge-light-primary fs-6  ">
-                {{ $business->currency }} {{ number_format($total_ingreso, 2, ',', '.') }}
+                {{ $business->currency }} {{ number_format($totals['total_ingreso'], 2, ',', '.') }}
             </span>
         </td>
     </tr>
@@ -86,7 +70,7 @@
         <td class="fw-bold fs-6">Total Egreso: </td>
         <td>
             <span class="badge badge-light-danger fs-6 ">
-                {{ $business->currency }} - {{ number_format($total_egreso, 2, ',', '.') }}
+                {{ $business->currency }} - {{ number_format($totals['total_egreso'], 2, ',', '.') }}
             </span>
         </td>
     </tr>
@@ -94,8 +78,8 @@
         <td colspan="3"></td>
         <td class="fw-bold fs-6"> Saldo total anual: </td>
         <td>
-            <span class="fw-bold fs-6 badge badge-light-{{ $saldo_anual < 0 ? 'danger' : 'primary' }}">
-                {{ $business->currency }} {{ number_format($saldo_anual, 2, ',', '.') }}
+            <span class="fw-bold fs-6 badge badge-light-{{ $totals['saldo_anual'] < 0 ? 'danger' : 'primary' }}">
+                {{ $business->currency }} {{ number_format($totals['saldo_anual'], 2, ',', '.') }}
             </span>
         </td>
     </tr>

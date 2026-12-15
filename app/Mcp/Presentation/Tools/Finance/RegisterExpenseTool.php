@@ -26,6 +26,8 @@ use Throwable;
 #[IsIdempotent]
 final class RegisterExpenseTool extends Tool
 {
+    protected ?array $meta = ['gateway/managed-idempotency-key' => true];
+
     public function __construct(private readonly RegisterExpenseAction $action) {}
 
     public function schema(JsonSchema $schema): array

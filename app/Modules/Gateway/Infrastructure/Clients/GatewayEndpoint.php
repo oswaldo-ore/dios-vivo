@@ -121,7 +121,7 @@ final class GatewayEndpoint
             } elseif (str_contains($line, ':')) {
                 [$name, $value] = explode(':', $line, 2);
                 $name = strtolower($name);
-                if (in_array($name, ['cache-control', 'content-length', 'content-type', 'content-encoding'], true)) {
+                if (in_array($name, ['cache-control', 'content-length', 'content-type', 'content-encoding', 'etag'], true)) {
                     $headers[$name][] = trim($value, " \t\r\n");
                 }
             }
@@ -151,7 +151,7 @@ final class GatewayEndpoint
             CURLOPT_WRITEFUNCTION => $response_body,
         ];
 
-        if ($request->getMethod() === 'POST') {
+        if (in_array($request->getMethod(), ['POST', 'PUT'], true)) {
             $curl_options[CURLOPT_POSTFIELDS] = (string) $request->getBody();
             if (!$request->hasHeader('Content-Type')) {
                 $request_headers[] = 'Content-Type:'; // No default form Content-Type on bodyless POST.

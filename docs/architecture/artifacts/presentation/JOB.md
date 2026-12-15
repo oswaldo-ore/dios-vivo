@@ -18,7 +18,7 @@ presentation. `app/Modules/{Module}/Presentation/Jobs/`
 
 - **File / class:** `{Purpose}Job.php` / `{Purpose}Job` (for example, `RegisterIncomeJob`).
 - **Namespace:** `App\Modules\{Module}\Presentation\Jobs`.
-- **Payload properties:** Do not apply the DTO snake_case exception to Job properties; use the general PHP property naming standard (for example, `$serverOwnedContextReference`).
+- **Payload properties:** Use camelCase (for example, `$serverOwnedContextReference`).
 - **Lifecycle:** Preserve Laravel's `__construct()` and `handle()` method names; inject runtime services into `handle()` as required.
 
 ## Rules

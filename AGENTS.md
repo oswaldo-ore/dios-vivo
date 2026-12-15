@@ -13,7 +13,7 @@
 | Active MCP/Gateway plan | docs/plans/mcp-gateway/README.md; docs/plans/mcp-gateway/EXECUTION.md; docs/plans/mcp-gateway/CONTRACT.md |
 | Architecture / directories | docs/architecture/DIRECTORY_STRUCTURE.md |
 | Dependencies / DI | docs/architecture/DEPENDENCY_RULES.md; docs/architecture/DEPENDENCY_INJECTION.md |
-| Naming | docs/architecture/NAMING_CONVENTIONS.md |
+| Naming | [Naming Convention in the relevant artifact specification](docs/architecture/artifacts/README.md#reading-policy) |
 | Action / DTO | docs/architecture/artifacts/application/ACTION.md; docs/architecture/artifacts/application/DTO.md; docs/architecture/artifacts/shared/BASE_DTO.md |
 | Repository | docs/architecture/artifacts/domain/REPOSITORY_CONTRACT.md; docs/architecture/artifacts/infrastructure/REPOSITORY.md |
 | HTTP | docs/architecture/artifacts/presentation/CONTROLLER.md; REQUEST.md and RESOURCE.md in the same directory |
@@ -22,6 +22,7 @@
 | Testing policy | docs/architecture/TESTING_STRATEGY.md |
 | Legacy / tests | docs/architecture/LEGACY_MIGRATION.md; docs/architecture/artifacts/testing/TEST.md |
 | Audit | .opencode/skills/audit/SKILL.md |
+| Exhaustive source compliance audit | [.opencode/skills/audit-code/SKILL.md](.opencode/skills/audit-code/SKILL.md) |
 | Plan creation | .opencode/skills/create-plan/SKILL.md |
 | Plan execution | .opencode/skills/execute-plan/SKILL.md |
 | Resume | .opencode/skills/resume-plan/SKILL.md |
@@ -45,7 +46,7 @@ Read AGENTS.md once per session if not already loaded. Follow the active plan in
 
 ### Artifact documentation lookup
 - **Existing artifact:** Locate it in [the artifact index](docs/architecture/artifacts/README.md) and read its `## Quick Contract` and `## Naming Convention` sections. Read the complete specification when implementation details, technical decisions, exceptions, dependencies, integration behavior or testing nuances are relevant.
-- **New artifact:** Do not look for a Quick Contract or Naming Convention section that does not exist. First consult the applicable architecture standards (including general naming conventions) and the closest existing artifact specifications/patterns. Use those rules to design the new artifact; add its own specification/Quick Contract/Naming Convention only through the normal documentation process when required.
+- **New artifact:** Do not look for a Quick Contract or Naming Convention section that does not exist. Consult the applicable architecture standards and the closest artifact specifications, including their Naming Convention sections. Add a specification for a distinct artifact only when the existing specifications do not cover it.
 - Do not read every artifact document by default. Use the index and task scope to select only relevant documents.
 - A Quick Contract is a compact presentation of its detailed specification, not an independent normative source. Architecture standards remain authoritative; artifact specifications specialize them.
 - If a Quick Contract conflicts with its detailed specification or an architecture standard, stop and report the exact conflict for approval. Do not choose one silently.

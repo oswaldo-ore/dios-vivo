@@ -51,9 +51,7 @@ final readonly class GatewayAssistantContext
     public static function configuration(GatewayAssistantRegistration $registration): GatewayAssistantConfiguration
     {
         return new GatewayAssistantConfiguration(
-            project_key: $registration->project_key,
             provider: $registration->provider ?? throw new Failure(GatewayAssistantException::INVALID_CONFIGURATION),
-            admin_bearer: $registration->admin_bearer,
             gateway_project_id: $registration->project_id,
             gateway_account_id: $registration->account_id,
         );
