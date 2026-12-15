@@ -96,11 +96,11 @@ it('isolates invalid ETags and invalid JSON while retaining the read-only cached
     Http::assertSentCount(4);
 });
 
-it('writes the exact allowed payload and quoted If-Match once', function (string $tab, string $path, array $fields, array $wire, array $saved) {
+it('writes the exact allowed payload once without asking the administrator to confirm their password', function (string $tab, string $path, array $fields, array $wire, array $saved) {
     Http::fake([SETTINGS_API.$path => Http::response($saved, 200, ['ETag' => '"'.$tab.'-18"'])]);
 
     $response = $this->actingAs($this->admin)
-        ->withSession(['_token' => SETTINGS_CSRF, 'auth.password_confirmed_at' => time()])
+        ->withSession(['_token' => SETTINGS_CSRF])
         ->post(route('admin.gateway.settings.'.$tab.'.update'), [
             '_method' => 'PUT', '_token' => SETTINGS_CSRF, 'etag' => '"'.$tab.'-17"', ...$fields,
         ])
@@ -259,7 +259,7 @@ it('rejects invalid technical credentials without trimming, silently omitting or
     'over 8192 bytes' => [SETTINGS_TECHNICAL_TOKEN.str_repeat('a', 8193 - strlen(SETTINGS_TECHNICAL_TOKEN))],
 ]);
 
-it('requires authentication, enabled administration, CSRF and recent password confirmation for each write', function (string $tab) {
+it('requires authentication, enabled administration and CSRF for each write', function (string $tab) {
     $url = route('admin.gateway.settings.'.$tab.'.update');
     $this->withSession(['_token' => SETTINGS_CSRF])->put($url, ['_token' => SETTINGS_CSRF])->assertRedirect(route('login'));
     $this->admin->forceFill(['is_enabled' => false]);
@@ -267,9 +267,5 @@ it('requires authentication, enabled administration, CSRF and recent password co
     expect($denied->headers->hasCacheControlDirective('no-store'))->toBeTrue();
     $this->admin->forceFill(['is_enabled' => true]);
     $this->actingAs($this->admin)->put($url)->assertStatus(419);
-    $response = $this->withSession(['auth.password_confirmed_at' => time() - 301])
-        ->from(route('admin.gateway.whatsapp.index'))->put($url, ['_token' => SETTINGS_CSRF])
-        ->assertRedirect(route('password.confirm'));
-    expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
     Http::assertNothingSent();
 })->with(['login', 'mcp', 'agent']);

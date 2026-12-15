@@ -136,7 +136,6 @@ Route::prefix('admin')->group(function(){
             ->middleware([
                 ProtectGatewayWhatsAppResponse::class,
                 RequireEnabledGatewayAdministrator::class,
-                'password.confirm:password.confirm,300',
             ])->group(function () {
                 Route::put('login', UpdateGatewayProjectSettingsController::class)->defaults('section', 'login')->name('login.update');
                 Route::put('mcp', UpdateGatewayProjectSettingsController::class)->defaults('section', 'mcp')->name('mcp.update');
