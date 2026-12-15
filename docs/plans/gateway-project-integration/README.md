@@ -1,5 +1,7 @@
 # Gateway ↔ Dios Vivo — project integration and authentication plan
 
+> **Historical authentication baseline.** For the next refactoring use the [delegated Sanctum PAT master plan](../gateway-delegated-authentication/README.md). Its contract supersedes the signed human callback and MCP actor-assertion model. The project-token and keyless REST evidence below remains historical and is reused where the new contract explicitly references it.
+
 **Status:** GW-01–GW-05, DV-01–DV-04 and INT-01–INT-03 verified locally. Live configuration and cross-repository E2E remain owner checks.
 
 **Execution mode:** Two delegated implementers; orchestrator verifies and records acceptance. Local automated checks only. Cross-repository E2E is owner-run.
@@ -12,7 +14,7 @@
 
 ## 1. Authority
 
-This is the single master plan for the cross-repository integration.
+This was the master plan for the recorded provisioning work.
 
 - [Current-main Gateway audit and complete REST endpoint inventory](../mcp-gateway/audits/DV00_GATEWAY_CONTRACT.md) — Dios Vivo-side source baseline.
 - [Shared contracts](CONTRACTS.md) — approved architecture and evidence/decision status.

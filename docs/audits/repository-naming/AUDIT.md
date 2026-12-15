@@ -2,7 +2,7 @@
 
 ## Objective and scope
 
-Verify that repository artifacts across `app/Modules` and `app/Shared` follow the naming rules in [NAMING_CONVENTIONS](../../architecture/NAMING_CONVENTIONS.md), [REPOSITORY_CONTRACT](../../architecture/artifacts/domain/REPOSITORY_CONTRACT.md), [REPOSITORY](../../architecture/artifacts/infrastructure/REPOSITORY.md) and [DIRECTORY_STRUCTURE](../../architecture/DIRECTORY_STRUCTURE.md).
+Verify that repository artifacts across `app/Modules` and `app/Shared` follow [repository contract naming](../../architecture/artifacts/domain/REPOSITORY_CONTRACT.md#naming-convention), [repository implementation naming](../../architecture/artifacts/infrastructure/REPOSITORY.md#naming-convention) and [directory structure](../../architecture/DIRECTORY_STRUCTURE.md).
 
 In scope: files under `app/**/Repositories/` and `app/**/Domain/Contracts/` related to persistence. Out of scope: non-repository contracts and runtime behavior; no application code was modified by this audit.
 
@@ -90,7 +90,7 @@ Static inspection is the primary evidence; the suite confirms wiring and class r
 
 - Severity: informational
 - Status: resolved
-- File and line: `docs/architecture/NAMING_CONVENTIONS.md:10`
+- Current rule: [Repository § Naming Convention](../../architecture/artifacts/infrastructure/REPOSITORY.md#naming-convention).
 - Affected flows: container wiring, Finance and Gateway persistence.
 - Observed: implementations were previously named `Eloquent{Resource}Repository`.
 - Expected: `{Resource}Repository` (or `MySql{Resource}Repository` for technical tables).
@@ -121,7 +121,7 @@ Static inspection is the primary evidence; the suite confirms wiring and class r
 - File and line: `app/Modules/Accounts/Domain/Contracts/GatewayFinancialActor.php`; `app/Modules/Gateway/Application/Contracts/{GatewayAssistantClient,GatewayLifecycleLock,GatewayQrEncoder}.php`
 - Affected flows: actor binding, Gateway assistant/lifecycle/QR ports.
 - Observed: these interfaces do not use the `Interface` suffix.
-- Expected: `NAMING_CONVENTIONS.md:9` requires the `Interface` suffix for new interfaces; established legacy names are preserved until migrated.
+- Expected: [Application Contract § Naming Convention](../../architecture/artifacts/application/APPLICATION_CONTRACT.md#naming-convention) and [Domain Contract § Naming Convention](../../architecture/artifacts/domain/DOMAIN_CONTRACT.md#naming-convention) require the `Interface` suffix for new interfaces; established legacy names are preserved until migrated.
 - Root cause: role-named ports introduced before or alongside the naming rule.
 - Impact: naming inconsistency only; no dependency or runtime effect.
 - Evidence: declarations are `interface` types without the suffix.

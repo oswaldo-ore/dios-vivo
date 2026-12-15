@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Clients/`
 
 - **File / class:** `{ExternalServiceOrCapability}Client.php` / matching class (for example, `ExchangeRateClient`).
 - **Namespace:** `App\Modules\{Module}\Infrastructure\Clients`.
-- **Methods and properties:** Describe remote operations, not business use cases; follow the general naming standard.
+- **Methods and properties:** Use camelCase names that describe remote operations, not business use cases.
 
 ## Rules
 - Use trusted configured endpoints, timeouts and validated responses.

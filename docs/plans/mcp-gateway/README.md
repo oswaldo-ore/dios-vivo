@@ -50,7 +50,7 @@ Applicable original DV task IDs are retained for traceability. Original DV03 lin
 
 ## Cross-repository project provisioning
 
-The next project-provisioning and authentication work is coordinated by the [Gateway ↔ Dios Vivo project integration master plan](../gateway-project-integration/README.md). Its shared contracts and Gateway/Dios Vivo subplans are authoritative for the new project token, keyless REST routes, Sanctum PAT provisioning, HMAC configuration and legacy cleanup. This work is separate from the already accepted DV01–DV05 finance/MCP delivery checklists; do not duplicate those checklists or reinterpret their historical acceptance.
+The [Gateway project integration plan](../gateway-project-integration/README.md) records the earlier project token, keyless REST and authentication work. The [delegated Sanctum PAT master plan](../gateway-delegated-authentication/README.md) defines the next refactoring and supersedes the former human callback and actor authentication contracts. DV01–DV05 checklists remain historical acceptance for the earlier delivery.
 
 The updated [Gateway integration audit](audits/DV00_GATEWAY_CONTRACT.md) is the current-main evidence baseline. The older Gateway-specific statements in the v1.0 contract and historical reference docs must be treated as superseded for the project REST authentication/provisioning topics covered by the new master plan until their final implementation contract is approved.
 

@@ -1,5 +1,7 @@
 # Shared contracts — Gateway ↔ Dios Vivo
 
+> **Historical baseline for authentication.** Follow the [delegated Sanctum PAT contract](../gateway-delegated-authentication/CONTRACTS.md) for the next implementation. The prior MCP actor claims, signing configuration and authentication flows below describe the earlier plan; only explicitly referenced REST behavior carries forward.
+
 Parent: [Project integration master plan](README.md)
 
 **Decision status:** The architectural decisions below are approved by the owner. Runtime implementation and route-path choices explicitly marked pending are not claimed complete.

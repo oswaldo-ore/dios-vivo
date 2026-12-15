@@ -21,7 +21,7 @@ application. `app/Modules/{Module}/Application/{Context}/Actions/`
 - **File / class:** `{Feature}Action.php` / `{Feature}Action`.
 - **Public method:** Exactly `execute()`; keep helper methods private.
 - **Namespace:** `App\Modules\{Module}\Application\{Context}\Actions`.
-- **Variables and parameters:** Follow the general PHP naming standard.
+- **Variables and parameters:** Use camelCase for Action variables and parameters.
 
 ## Rules
 - One Action file per feature; one public execute method.
