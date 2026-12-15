@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Accounts\Domain\Enums\UserRole;
 use App\Modules\Accounts\Application\Users\DTOs\CreateUserDTO;
+use App\Modules\Accounts\Application\Users\DTOs\UpdateUserDTO;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -112,14 +113,14 @@ class User extends Authenticatable implements GatewayFinancialActor
     }
 
     //update user administrador
-    public static function updateUser($request, $user)
+    public static function updateUser(UpdateUserDTO $dto, User $user): bool
     {
         return $user->update([
-            'name' => $request->name,
-            'last_name' => $request->last_name,
-            'email' => $request->email,
-            'telephone' => $request->telephone,
-            'rol_id' => $request->rol_id,
+            'name' => $dto->name,
+            'last_name' => $dto->last_name,
+            'email' => $dto->email,
+            'telephone' => $dto->telephone,
+            'rol_id' => $dto->rol_id,
         ]);
     }
 

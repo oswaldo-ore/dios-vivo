@@ -10,14 +10,14 @@ use SensitiveParameter;
 final readonly class CreateUserDTO extends BaseDTO
 {
     public function __construct(
-        public mixed $ci,
-        public mixed $name,
-        public mixed $last_name,
-        public mixed $complement,
-        public mixed $email,
-        #[SensitiveParameter] public mixed $password,
-        public mixed $rol_id,
-        public mixed $telephone = null,
+        public string $ci,
+        public string $name,
+        public string $last_name,
+        public string $complement,
+        public string $email,
+        #[SensitiveParameter] public string $password,
+        public int $rol_id,
+        public ?string $telephone = null,
     ) {}
 
     public static function messages(): array
@@ -35,6 +35,7 @@ final readonly class CreateUserDTO extends BaseDTO
             'email' => 'required|email',
             'password' => 'required|min:6|max:20',
             'rol_id' => 'required|integer|exists:rols,id,deleted_at,NULL',
+            'telephone' => 'nullable|string',
         ];
     }
 }
