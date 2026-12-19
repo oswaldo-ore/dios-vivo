@@ -88,3 +88,11 @@ final class ExpenseRepository implements ExpenseRepositoryInterface {
 ## Testing
 Test isolated persistence, ownership filters and concurrency as needed.
 See [search test coverage](../../TESTING_STRATEGY.md).
+
+## Persistence and data naming clarification
+Use snake_case for plural table names, columns, persisted Eloquent attributes, DTO fields, validated request fields and owned API resource keys. Use camelCase for methods and local variables; preserve external contracts and map explicitly. Use Eloquent ORM and Laravel Schema Builder for models, relationships, queries, transactions and migrations. Repositories own persistence; Actions and Controllers must not query models directly. Prefer Eloquent/query builder; raw SQL requires a documented technical reason and parameter binding. Never concatenate untrusted input into SQL.
+
+```php
+return ChannelAccount::query()->where('project_id', $projectId)->get();
+```
+Illustrative naming example, not authorization to add a table or feature.
