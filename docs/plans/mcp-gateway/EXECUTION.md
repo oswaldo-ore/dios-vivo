@@ -1,5 +1,7 @@
 # Execution instructions — Dios Vivo only
 
+> **WHATSAPP DEPRECATION:** DV01/WPO below are historical acceptance/evidence only. Future WhatsApp assistant work must follow [the new WhatsApp integration plan](../whatsapp-integration/README.md). This execution document remains for the MCP/finance scope.
+
 Read `AGENTS.md`, `.opencode/skills/create-plan/SKILL.md` for plan changes, `.opencode/skills/execute-plan/SKILL.md` for execution, the current phase, `CONTRACT.md` and only the architecture artifacts required by the task. Reuse DV00 audits and existing test evidence; do not repeat completed audits.
 
 ## Project boundary

@@ -23,7 +23,7 @@ This was the master plan for the recorded provisioning work.
 - [Dios Vivo subplan](dios-vivo/README.md) — DV-01–DV-04.
 - [Cross-repository compatibility checklist](integration/README.md) — INT-01–INT-03 are documentation alignment checks, not an independent acceptance phase.
 
-The older [MCP/Gateway plan](../mcp-gateway/README.md) remains the accepted record for DV01–DV05. This master plan owns project provisioning and the REST/Sanctum/HMAC integration changes. Do not reopen completed finance work without direct regression evidence.
+The older [MCP/Gateway plan](../mcp-gateway/README.md) remains the historical record for MCP finance delivery. Its former WhatsApp administration scope is deprecated for future work; the new [WhatsApp integration plan](../whatsapp-integration/README.md) is authoritative for the Dios Vivo assistant panel/lifecycle. This master plan records earlier project provisioning and REST integration; the [delegated authentication plan](../gateway-delegated-authentication/README.md) supersedes its former human-authentication and actor-assertion contract. Do not reopen completed finance work without direct regression evidence.
 
 ## 2. Objective
 

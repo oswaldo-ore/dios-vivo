@@ -1,5 +1,7 @@
 # WhatsApp provider ownership
 
+> **DEPRECATED FOR FUTURE EXECUTION.** Retained as historical evidence for WPO-01–WPO-03 and the former provider contract. The authoritative plan for future Dios Vivo WhatsApp assistant work is [docs/plans/whatsapp-integration/README.md](../whatsapp-integration/README.md). Do not treat this document as an active checklist or modify legacy WhatsApp Business under the new plan.
+
 The owner authorized local implementation in both repositories on December 13, 2026. This joint change assigns separate Gateway and Dios Vivo tasks; it does not authorize either repository's agent to write the other's files. The owner approved the exact Dios Vivo migration hash below for disposable MySQL only. No working database changes, live traffic, commit, push, merge, or deployment are authorized.
 
 ## Tasks

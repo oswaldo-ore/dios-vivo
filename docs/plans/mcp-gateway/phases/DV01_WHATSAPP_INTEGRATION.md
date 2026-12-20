@@ -1,5 +1,7 @@
 # DV01 — WhatsApp administration in Dios Vivo
 
+> **HISTORICAL / COMPLETED — NOT THE ACTIVE WHATSAPP PLAN.** DV01 records accepted prior implementation and test evidence. Future WhatsApp assistant changes must use [the new WhatsApp integration plan](../../whatsapp-integration/README.md). Do not copy this checklist or claim its historical tests were rerun.
+
 Scope: Dios Vivo Laravel only. Gateway provides the external REST API and manages Evolution. Do not modify Gateway.
 Objective: deliver exactly the six administrator functions below. This phase does not implement MCP configuration, finance Tools, Gemini, WhatsApp user login or user sessions.
 

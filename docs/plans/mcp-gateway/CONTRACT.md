@@ -1,5 +1,7 @@
 > **Historical MVP contract.** The [project integration plan](../gateway-project-integration/README.md) records the move to a hash-only project REST token and keyless routes. The [delegated Sanctum PAT contract](../gateway-delegated-authentication/CONTRACTS.md) now specifies the next refactoring's login, handoff and MCP authentication. Link/code, signed callback and actor assertion instructions below are historical, not the target.
 
+> **WHATSAPP PORTION DEPRECATED.** Any former WhatsApp administration/provider lifecycle contract in this document is historical; use [the new WhatsApp integration plan](../whatsapp-integration/README.md) and the current Gateway source contract. Unrelated MCP/finance contracts remain historical evidence.
+
 # Dios Vivo ↔ Gateway — CONTRACT v1.0
 
 **Dios Vivo implementation contract.** This document defines the Laravel side and the external Gateway boundary. It is not authorization to modify the Gateway repository. Gateway is assumed to implement its responsibilities according to this contract; Dios Vivo implements only its own REST client, MCP endpoint, identity verification, finance Tools and persistence.

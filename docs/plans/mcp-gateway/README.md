@@ -1,27 +1,24 @@
-# Dios Vivo — WhatsApp and MCP finance integration
+# Dios Vivo — MCP finance integration (WhatsApp plan deprecated)
+
+> **DEPRECATED — WHATSAPP SCOPE ONLY.** This folder remains the historical/active record for its MCP finance delivery. Its former WhatsApp administration checklist is no longer authoritative for future WhatsApp work. Use [the new WhatsApp integration plan](../whatsapp-integration/README.md). Do not deprecate or reopen the MCP/finance work recorded here.
 
 Status: **DV01–DV05 accepted locally.** Live Gateway parity, owner-run E2E and release authorization remain open. Task acceptance is recorded in the phase checklists.
 Owner: Dios Vivo (Laravel). Gateway (NestJS) is an external dependency; this repository does not implement or modify Gateway.
 
 ## Objective
 
-Deliver in Dios Vivo, in this order:
-1. Administrator management of the WhatsApp assistant through Gateway REST.
-2. The minimum trusted Gateway identity adapter needed to resolve the real existing Dios Vivo user for each MCP request.
-3. All five finance MCP Tools fully functional, including real ledger persistence for income and expense.
-4. A stable, tested Dios Vivo MCP endpoint and compatibility fixtures for the external Gateway/Gemini client.
-5. Final acceptance and operational readiness.
+Historical delivery included WhatsApp assistant administration recorded in DV01. Future WhatsApp assistant changes are owned by [the new plan](../whatsapp-integration/README.md). This folder remains the record for the MCP finance delivery: identity adapter, finance Tools, MCP compatibility and operational acceptance.
 
 ## Confirmed scope and exclusions
 
-- WhatsApp administration in Dios Vivo is exactly: panel, start connection, show QR, show connection status, renew QR, disconnect and reconnect.
+- Historical WhatsApp administration was delivered under DV01. Do not use this historical scope for new implementation; follow [the new WhatsApp integration plan](../whatsapp-integration/README.md).
 - Gateway owns Evolution, provider sessions, webhooks, WhatsApp conversation, Gemini, user linking/challenge/code and the fixed 24-hour WhatsApp session. Those are external Gateway responsibilities and are assumed to work according to the shared contract. Do not implement or modify them in this repository.
-- Dios Vivo owns its Laravel admin panel, Gateway REST client, MCP endpoint, technical service authentication, verification of Gateway's signed actor assertion, resolution of the existing Laravel user, finance Tools, financial rules and persistence.
-- The identity foundation required before Tools is not the WhatsApp login flow. It is the Laravel-side trust boundary that validates Gateway's already-authenticated actor assertion and resolves its canonical externalSubject to an enabled users.id.
+- Historical DV01–DV05 delivery included the Laravel admin panel, Gateway REST client, MCP endpoint, technical service authentication and the former signed actor assertion. The current login/PAT handoff and MCP credential contract are owned by the [delegated authentication plan](../gateway-delegated-authentication/README.md). Dios Vivo continues to own finance Tools, financial rules and ledger persistence.
+- Historical identity implementation used a Laravel-side signed-assertion verifier and externalSubject lookup. That mechanism is superseded; do not extend it. Follow the delegated PAT plan for current request identity and keep finance authorization/business rules in the existing Finance Actions.
 - Implement all five Tools as complete use cases: list_categories, get_balance, list_movements, register_income, register_expense. Both write Tools persist to the existing ledger and attribute every movement to the resolved existing user.
 - books.user_id remains non-nullable. Do not change it to nullable, use a fake/default user, or attribute operations to the technical Gateway principal.
 - No Gemini runtime, WhatsApp conversation orchestration, QR provider logic, user challenge/code/session implementation, Gateway code, Gateway plan execution, or direct Gateway database access in Dios Vivo.
-- The external Gateway authentication is assumed to provide a valid signed identity. Dios Vivo must verify it; it must not trust unsigned user IDs, Gemini arguments, or the Sanctum technical token owner.
+- The signed-identity statement above is historical and superseded by the delegated PAT contract. Never trust unsigned user IDs, Gemini arguments or the Sanctum technical token owner as a financial actor.
 - No broad legacy refactor. Migrate only directly affected files and preserve existing HTTP behavior.
 
 ## Delivery sections — one authoritative checklist each
@@ -29,7 +26,7 @@ Deliver in Dios Vivo, in this order:
 | Order | Authoritative phase | Scope | Original task IDs retained |
 | --- | --- | --- | --- |
 | 0 | [Discovery and contract closure](phases/DV00_DISCOVERY.md) | Reuse completed audits; align contract and scope. No new audit. | DV00-01–04 |
-| 1 | [WhatsApp administration](phases/DV01_WHATSAPP_INTEGRATION.md) | Only the six Dios Vivo admin functions through Gateway REST. | DV01-01–04, DV02-01–02 |
+| 1 | [Historical WhatsApp administration](phases/DV01_WHATSAPP_INTEGRATION.md) | Accepted historical delivery only; new work is in [the new WhatsApp plan](../whatsapp-integration/README.md). | DV01-01–04, DV02-01–02 |
 | 2 | [Gateway identity adapter](phases/DV02_GATEWAY_IDENTITY.md) | Technical MCP principal, signed actor verification, externalSubject resolution, replay protection and request-scoped user. No WhatsApp login flow. | DV01-02, DV04-01–05 |
 | 3 | [Five finance Tools](phases/DV03_FINANCIAL_WRITES.md) | All three reads and both writes fully implemented and registered; writes persist to the real existing ledger. | DV05-01–04, DV06-01–05 |
 | 4 | [MCP client compatibility](phases/DV04_MCP_COMPATIBILITY.md) | Dios Vivo endpoint/protocol/tool compatibility fixtures for the external Gateway/Gemini client. No Gemini implementation or Gateway changes. | DV02-05, relevant DV07-01/04 |
@@ -39,7 +36,7 @@ Applicable original DV task IDs are retained for traceability. Original DV03 lin
 
 ## Normative documents
 
-- [WhatsApp provider ownership](WHATSAPP_PROVIDER_OWNERSHIP.md): separately authorized joint implementation and its account-based contract; tracked independently of the original DV01 acceptance.
+- [WhatsApp provider ownership](WHATSAPP_PROVIDER_OWNERSHIP.md): deprecated historical evidence and account-based contract; not an active execution plan.
 
 - [CONTRACT.md](CONTRACT.md): Dios Vivo implementation contract and external Gateway boundary.
 - [EXECUTION.md](EXECUTION.md): execution authorization, read-only Gateway preflight, test and safety rules.

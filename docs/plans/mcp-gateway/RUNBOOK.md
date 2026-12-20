@@ -1,5 +1,7 @@
 # Dios Vivo — WhatsApp and MCP operations
 
+> **WHATSAPP PORTION HISTORICAL.** Do not use this runbook as the active plan for future assistant integration changes. Use [the new WhatsApp integration plan](../whatsapp-integration/README.md). Keep unrelated MCP/finance operational evidence.
+
 > **Project REST flow:** Dios Vivo uses one `GATEWAY_PROJECT_TOKEN` through its centralized REST client for all [approved account routes](../gateway-project-integration/integration/README.md#approved-exact-rest-cutover). Gateway stores only its hash. Sanctum and HMAC below apply to inbound MCP calls.
 
 This runbook applies to Dios Vivo only. Live checks, production changes and release require separate owner authorization.
