@@ -1,7 +1,7 @@
 # Agent instructions
 
 ## Start or resume
-1. Select [WhatsApp integration](docs/plans/whatsapp-integration/README.md) for all new Gateway-backed WhatsApp assistant work. Select [MCP/Gateway finance integration](docs/plans/mcp-gateway/README.md) for its remaining MCP/finance scope. Select [delegated authentication](docs/plans/gateway-delegated-authentication/README.md) for login/PAT/MCP credential work. Use the [completed Laravel upgrade plan](docs/plans/update-laravel/README.md) only for historical upgrade evidence.
+1. Select [WhatsApp integration](docs/plans/whatsapp-integration/README.md) for all new Gateway-backed WhatsApp assistant work. Select [MCP cleanup](docs/plans/mcp-cleanup/README.md) for obsolete MCP artifacts and audit corrections. Select [MCP/Gateway finance integration](docs/plans/mcp-gateway/README.md) for its remaining MCP/finance scope. Select [delegated authentication](docs/plans/gateway-delegated-authentication/README.md) for login/PAT/MCP credential work. Use the [completed Laravel upgrade plan](docs/plans/update-laravel/README.md) only for historical upgrade evidence.
 2. Open only the current section, phase or subplan; select eligible authorized unchecked tasks with satisfied dependencies.
 3. Load the relevant skill and task Required reading. Use the navigation table below for additional artifact rules only when needed. Do not read all artifacts by default.
 4. Inspect existing code, execute within scope, verify acceptance and immediately record evidence/check the task. Leave blocked tasks unchecked with reason and next action.
@@ -11,6 +11,7 @@
 | Work | Read (repository-relative) |
 | --- | --- |
 | WhatsApp assistant integration | docs/plans/whatsapp-integration/README.md; docs/plans/whatsapp-integration/INVENTORY.md; active phase under docs/plans/whatsapp-integration/phases/ |
+| MCP cleanup | docs/plans/mcp-cleanup/README.md; docs/audits/2026-12-20-mcp-integration/CLEANUP_INVENTORY.md |
 | MCP / finance integration | docs/plans/mcp-gateway/README.md; docs/plans/mcp-gateway/EXECUTION.md; docs/plans/mcp-gateway/CONTRACT.md |
 | Delegated login and MCP credentials | docs/plans/gateway-delegated-authentication/README.md; docs/plans/gateway-delegated-authentication/CONTRACTS.md |
 | Architecture / directories | docs/architecture/DIRECTORY_STRUCTURE.md |
