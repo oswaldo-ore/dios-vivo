@@ -18,7 +18,7 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
 
 ## Tasks
 
-- [ ] **WHI00-01 — Pin current source and plan baselines.**
+- [x] **WHI00-01 — Pin current source and plan baselines.**
   - Objective: identify exact Dios Vivo branch/head, current PR diff and source state.
   - Depends on: none
   - Complexity: low
@@ -31,9 +31,9 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
   - Expected files / shared resources: Git refs, PR diff and audit references.
   - Acceptance: exact branch/head and audit baselines recorded; source drift listed with evidence.
   - Required tests: none.
-  - Evidence: pending.
+  - Evidence: pinned static verification in CONTRACT.md and INVENTORY.md; see handoff below.
 
-- [ ] **WHI00-02 — Complete direct-consumer inventory.**
+- [x] **WHI00-02 — Complete direct-consumer inventory.**
   - Objective: search every new-integration file and its direct/indirect consumers; finalize KEEP / MODIFY / REPLACE / REMOVE / BLOCKED for each exact path.
   - Depends on: WHI00-01
   - Complexity: high
@@ -46,9 +46,9 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
   - Expected files / shared resources: `app/Modules/Gateway/**`, `routes/web.php`, `app/Providers/AppServiceProvider.php`, Gateway Blade/JS, tests, `app/Utils/Whatsapp*`, legacy controllers and their views.
   - Acceptance: every candidate has exact references, flow impact, replacement (if any), risk and test coverage; protected Business WhatsApp consumers are mapped; no unsupported REMOVE status remains.
   - Required tests: none; static search evidence only.
-  - Evidence: pending.
+  - Evidence: pinned static verification in CONTRACT.md and INVENTORY.md; see handoff below.
 
-- [ ] **WHI00-03 — Reconcile current Gateway REST contract.**
+- [x] **WHI00-03 — Reconcile current Gateway REST contract.**
   - Objective: compare each Laravel operation with actual Gateway route, method, auth, body, response DTO, status mapping, idempotency and QR cache behavior.
   - Depends on: WHI00-01
   - Complexity: high
@@ -61,7 +61,7 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
   - Expected files / shared resources: `GatewayRestAssistantClient.php`, `GatewayAssistantResponse.php`, `GatewayEndpoint.php` and Gateway route/controller/request/resource sources.
   - Acceptance: exact route/DTO matrix has source references; every mismatch is recorded before client changes.
   - Required tests: none.
-  - Evidence: pending.
+  - Evidence: pinned static verification in CONTRACT.md and INVENTORY.md; see handoff below.
 
 ## Phase Acceptance
 - Baseline pinned and reproducible.
@@ -76,3 +76,6 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
 
 ## New Gateway alignment
 Use [current contract](../CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.
+
+## Static verification handoff
+Pinned Dios Vivo bc035e61fbc3586c8fb9f4165dc772fbc87af022 and AI Gateway 71e0e862c411e7c333953cc9ac6dee50ae37fef0. Auth, identity, response wrapper, enums and direct renewal/shared-service consumers verified in CONTRACT and INVENTORY. WHI00-01 and WHI00-03 complete for static planning. WHI00-02 targeted disposition complete; exhaustive reverse-reference proof is deferred to WHI02 before deletion. No runtime tests executed. Proceed to WHI01 without repeating broad audit.

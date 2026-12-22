@@ -107,3 +107,6 @@ Improve only the new Gateway-backed WhatsApp integration and direct dependencies
 
 ## New Gateway alignment
 Use [current contract](../CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.
+
+## Execution order override
+Execute WHI01-03 first (wire contract), then WHI01-01/02, WHI01-04 and WHI01-05. Do not preserve fictitious generation or old idempotency header. Adapt local uncertainty handling and tests; no automatic retry. Remove renewal-only artifacts in WHI02, not refactor them. Shared services remain.

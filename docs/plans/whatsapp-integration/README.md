@@ -79,7 +79,7 @@ Primary risks are accidental deletion of shared legacy WhatsApp dependencies, ro
 
 ## Phase index
 
-- [ ] [WHI00 — Baseline and inventory](phases/WHI00_BASELINE.md) — exact source baseline, Gateway contract and file dispositions reconciled.
+- [x] [WHI00 — Baseline and inventory](phases/WHI00_BASELINE.md) — exact source baseline, Gateway contract and file dispositions reconciled.
 - [ ] [WHI01 — Modernize new integration](phases/WHI01_MODERNIZE.md) — architecture and six lifecycle flows accepted.
 - [ ] [WHI02 — Replace and remove obsolete code](phases/WHI02_CLEANUP.md) — only proven obsolete files removed/replaced; Business WhatsApp unchanged.
 - [ ] [WHI03 — Regression and acceptance](phases/WHI03_ACCEPTANCE.md) — automated regressions and owner-authorized real acceptance evidenced.
@@ -103,7 +103,7 @@ Primary risks are accidental deletion of shared legacy WhatsApp dependencies, ro
 
 ## Current status and resume
 
-- Active phase: WHI00 — Baseline and inventory.
+- Active phase: WHI01 — implementation pending authorization.
 - Authorized execution scope: planning only; implementation awaits explicit approval.
 - Resume from the first unchecked task and recorded evidence.
 
@@ -111,3 +111,6 @@ History: [HISTORY.md](HISTORY.md)
 
 ## New Gateway alignment
 Use [current contract](CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.
+
+## Execution handoff
+Start WHI01 with REST contract alignment before architectural changes; do not repeat WHI00 contract investigation. Targeted inventory is ready for implementation; WHI02 retains final reverse-reference safety check. No protected MCP/login integration or schema retirement in this scope.

@@ -47,9 +47,9 @@ Every runtime deletion requires reverse search across PHP references, DI, routes
 | `app/Modules/Gateway/Application/WhatsApp/DTOs/ReconnectWhatsAppDTO.php` | **KEEP / MODIFY** | Typed reconnect input. |
 | `app/Modules/Gateway/Application/WhatsApp/DTOs/ShowWhatsAppPanelDTO.php` | **KEEP / MODIFY** | Panel output contract. |
 | `app/Modules/Gateway/Application/WhatsApp/DTOs/StartWhatsAppConnectionDTO.php` | **KEEP / MODIFY** | Typed start input. |
-| `app/Modules/Gateway/Application/WhatsApp/Services/ChangeWhatsAppConnection.php` | **BLOCKED pending WHI00** | Trace whether it coordinates lifecycle or duplicates Actions; no deletion by name. |
+| `app/Modules/Gateway/Application/WhatsApp/Services/ChangeWhatsAppConnection.php` | **KEEP / MODIFY** | Shared disconnect/reconnect service; adapt reconciliation. |
 | `app/Modules/Gateway/Application/WhatsApp/Services/GatewayAssistantContext.php` | **KEEP / MODIFY** | Resolve server-side context through repository/port; no direct model query. |
-| `app/Modules/Gateway/Application/WhatsApp/Services/RequestWhatsAppQr.php` | **BLOCKED pending WHI00** | Trace whether required QR adapter or duplicate behavior before disposition. |
+| `app/Modules/Gateway/Application/WhatsApp/Services/RequestWhatsAppQr.php` | **KEEP / MODIFY** | Shared normal QR service; remove renewal branch. |
 | `app/Modules/Gateway/Infrastructure/Adapters/FileGatewayLifecycleLock.php` | **KEEP** | Preserve durable cross-worker lock and private persistent storage. |
 | `app/Modules/Gateway/Infrastructure/Adapters/GatewayQrImageEncoder.php` | **KEEP / MODIFY** | Preserve raw/base64/image QR support and bounded decoding. |
 | `app/Modules/Gateway/Infrastructure/Clients/GatewayAssistantResponse.php` | **KEEP / MODIFY** | Central response validation and error mapping. |
@@ -112,8 +112,8 @@ Every runtime deletion requires reverse search across PHP references, DI, routes
 | `app/Utils/WhatsappNodeJs.php` | **NOT OBSOLETE — KEEP** | `WhatsappBussines.php` depends on it. Never remove under this plan. |
 | `app/Utils/WhatsappBussines.php` | **NOT OBSOLETE — KEEP** | Active consumers: `WhatsappController`, `BusinessController`, `MonthlyClosureController`. |
 | `app/Http/Controllers/WhatsappController.php` | **NOT OBSOLETE — KEEP** | Existing legacy business routes call it. |
-| `app/Modules/Gateway/Application/WhatsApp/Services/ChangeWhatsAppConnection.php` | **BLOCKED** | Remove/replace only if all call sites are superseded by focused Actions and equivalent tests pass. |
-| `app/Modules/Gateway/Application/WhatsApp/Services/RequestWhatsAppQr.php` | **BLOCKED** | Prove whether required adapter or duplicate before any change. |
+| `app/Modules/Gateway/Application/WhatsApp/Services/ChangeWhatsAppConnection.php` | **KEEP / MODIFY** | Both lifecycle Actions consume it. |
+| `app/Modules/Gateway/Application/WhatsApp/Services/RequestWhatsAppQr.php` | **KEEP / MODIFY** | ShowWhatsAppQrAction consumes it. |
 | Any additional assistant-only file discovered by WHI00 | **CANDIDATE REMOVE** | Add exact path, references, replacement and test proof before WHI02 removes it. No wildcard deletion. |
 | Old WhatsApp plan documents under `docs/plans/mcp-gateway/` | **HISTORICAL / DEPRECATED** | Keep accepted evidence; future execution uses this plan. Do not deprecate MCP/finance phases. |
 
@@ -146,3 +146,12 @@ WHI00 verifies each path against the current branch, adds missing direct depende
 
 ## New Gateway contract removal set
 The four exact RenewWhatsAppQr paths above are removal targets, not modernization targets. Remove their exclusive route registration, client/port renewal method, browser control and renewal-only test cases; preserve ordinary QR retrieval and shared services. Start request/DTO must no longer require a phone or instance name for Gateway provisioning. Other shared candidates remain BLOCKED until targeted consumer verification. See [CONTRACT.md](CONTRACT.md).
+
+## Targeted consumer verification
+- RequestWhatsAppQr.php: KEEP/MODIFY; ShowWhatsAppQrAction calls execute(renew:false). Remove boolean and renewQr branch; retain lock and adapt pending logic.
+- ChangeWhatsAppConnection.php: KEEP/MODIFY; DisconnectWhatsAppAction and ReconnectWhatsAppAction both call it. Replace old generation-based reconciliation with verified status/acknowledgement and conservative pending handling. Do not delete shared service blindly.
+- GatewayAssistantClient.php and GatewayRestAssistantClient.php: remove renewQr; replace old /api/v1/channels/accounts paths, POST QR, provider/phone body, idempotency header and old response assumptions. Shared login/settings methods are not WhatsApp deletion targets; their endpoints are unsupported in new Gateway and require separate scope.
+- routes/web.php: remove RenewWhatsAppQrController import and POST qr/renew route. Blade index: remove data-renew and Renovar QR button. public/js/gateway-whatsapp.js: remove renew branch and generation-dependent UI gating; preserve confirmation and ordinary QR.
+- WhatsAppLifecycleBackendTest.php, WhatsAppLifecycleHttpTest.php, GatewayRestAssistantClientTest.php: remove renewal-only cases and update mixed cases; replace old generation fixtures with actual account/connection response and uncertainty regressions. Do not delete whole suites.
+- Start DTO/request/action and GatewayAssistantContext, GatewayAssistantResponse, lifecycle lock contract/adapter, disconnect/reconnect DTOs/requests/resources: MODIFY old phone/idempotency/generation assumptions only as necessary; no schema deletion.
+Targeted direct consumers inspected; full reverse-reference sweep remains a deletion-time safety check, not a new broad planning audit.
