@@ -55,7 +55,7 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
   - Recommended agent: orchestrator
   - Parallelizable: no; contract is shared by client and panel.
   - Required reading: historical provider contract, delegated-authentication contract and retained Gateway audit.
-  - Affected flows: start, QR, renew QR, status, disconnect and reconnect.
+  - Affected flows: create, account, QR, status, disconnect and reconnect.
   - Allowed scope: read-only Gateway inspection when authorized; local contract mapping/documentation.
   - Out of scope: Gateway changes or guessed paths.
   - Expected files / shared resources: `GatewayRestAssistantClient.php`, `GatewayAssistantResponse.php`, `GatewayEndpoint.php` and Gateway route/controller/request/resource sources.
@@ -73,3 +73,6 @@ Reuse existing audits and accepted evidence to pin the Dios Vivo baseline, recon
 ## Blockers
 - Gateway read-only inspection requires authorization if retained evidence is insufficient.
 - Unknown consumers remain BLOCKED.
+
+## New Gateway alignment
+Use [current contract](../CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.

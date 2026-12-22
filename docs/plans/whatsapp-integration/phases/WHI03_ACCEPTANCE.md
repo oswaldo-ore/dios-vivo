@@ -28,7 +28,7 @@ Prove the new WhatsApp integration works and existing WhatsApp Business workflow
   - Allowed scope: Unit/Feature tests, isolated MySQL and fake HTTP only.
   - Out of scope: production data, unexpected external calls and Gateway writes.
   - Expected files / shared resources: Gateway Feature/Unit suites and focused new tests.
-  - Acceptance: start, QR, renew, status, disconnect, reconnect, retries, authorization, CSRF, no-store, errors, idempotency and recovery pass; unexpected network requests fail.
+  - Acceptance: create, account, QR, status, disconnect, reconnect, retries, authorization, CSRF, no-store, errors, idempotency and recovery pass; unexpected network requests fail.
   - Required tests: targeted Pest suites and affected integration regression.
   - Evidence: pending.
 
@@ -54,7 +54,7 @@ Prove the new WhatsApp integration works and existing WhatsApp Business workflow
   - Recommended agent: owner
   - Parallelizable: no; requires owner-controlled external session.
   - Required reading: operational runbook and verified Gateway contract.
-  - Affected flows: real QR, connection, status, renewal, disconnect and reconnect.
+  - Affected flows: real account creation, QR, connection status, disconnect and reconnect.
   - Allowed scope: explicitly authorized test account/environment only.
   - Out of scope: production traffic, unapproved accounts or Gateway changes.
   - Expected files / shared resources: no source writes; evidence in HISTORY.
@@ -85,3 +85,6 @@ Prove the new WhatsApp integration works and existing WhatsApp Business workflow
 ## Blockers
 - Real E2E requires explicit owner authorization.
 - Failed legacy regression blocks release and requires reverting only the conflicting new-integration change.
+
+## New Gateway alignment
+Use [current contract](../CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.

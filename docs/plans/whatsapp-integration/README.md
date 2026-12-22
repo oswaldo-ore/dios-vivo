@@ -9,7 +9,7 @@ Consolidate the new Gateway-backed WhatsApp assistant integration in Dios Vivo a
 ## Scope
 
 - New Dios Vivo integration under `app/Modules/Gateway`: WhatsApp administration, its Gateway REST client, configuration, routes, panel, JS and direct tests.
-- Six operations: start connection, show QR, show status, renew QR, disconnect and reconnect.
+- Six operations: create account, show account, show QR, show status, disconnect and reconnect.
 - Correct Action/Repository/DTO/Request/Resource/Controller boundaries, client transport, security, error handling and UI state.
 - File-by-file disposition inventory for every candidate.
 - Compatibility with actual Gateway routes, DTOs, authentication and errors. Gateway is external and read-only; this plan never changes its repository.
@@ -42,8 +42,8 @@ Do not repeat these audits unless current source or verified Gateway contract co
 | Flow | Scope / risk |
 |---|---|
 | Administrator opens assistant panel | Panel data must come from the current Gateway REST contract; no secret or provider state is mirrored into browser storage. |
-| Start connection and QR | Stable creation idempotency, transient QR, bounded decoding and no-store responses must remain. |
-| Status and QR renewal | Show authoritative Gateway state; clear stale QR after expiry, failure or generation change. |
+| Start connection and QR | Conflict reconciliation, transient QR, bounded decoding and no-store responses must remain. |
+| Status and QR retrieval | Show authoritative Gateway state; clear stale QR after expiry, failure or generation change. |
 | Disconnect and reconnect | Require existing administrator confirmation; reconcile uncertain mutations before another attempt. |
 | Gateway transport | Endpoint/path/DTO drift, TLS/IP pinning, redirects, timeouts and redaction are integration risks. |
 | Legacy WhatsApp Business | Protected regression boundary: business session, notifications and monthly-closure media must not change. |
@@ -108,3 +108,6 @@ Primary risks are accidental deletion of shared legacy WhatsApp dependencies, ro
 - Resume from the first unchecked task and recorded evidence.
 
 History: [HISTORY.md](HISTORY.md)
+
+## New Gateway alignment
+Use [current contract](CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.

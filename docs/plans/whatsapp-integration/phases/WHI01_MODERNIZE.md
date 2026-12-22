@@ -27,7 +27,7 @@ Improve only the new Gateway-backed WhatsApp integration and direct dependencies
   - Recommended agent: worker-medium
   - Parallelizable: no; lifecycle services, locks and persistence are shared.
   - Required reading: Action, repository contract, Repository artifact specs and source audit.
-  - Affected flows: start, QR, renew, status, disconnect, reconnect and recovery.
+  - Affected flows: create, account, QR, status, disconnect, reconnect and recovery.
   - Allowed scope: exact WhatsApp integration files marked MODIFY in INVENTORY.
   - Out of scope: Business WhatsApp, finance Actions, unrelated repositories and global transaction refactor.
   - Expected files / shared resources: `app/Modules/Gateway/Application/WhatsApp/**`, direct contracts and repositories.
@@ -72,7 +72,7 @@ Improve only the new Gateway-backed WhatsApp integration and direct dependencies
   - Recommended agent: worker-medium
   - Parallelizable: no; Blade, JS and server response contract are one write set.
   - Required reading: panel-scope audit, existing WhatsApp view/JS and UI tests.
-  - Affected flows: panel, start, QR, renewal, status, disconnect and reconnect.
+  - Affected flows: panel, create, account, QR, status, disconnect and reconnect.
   - Allowed scope: new Gateway WhatsApp Blade/JS and direct presentation code.
   - Out of scope: legacy Business views/assets and unrelated admin redesign.
   - Expected files / shared resources: `resources/views/admin/gateway/whatsapp/index.blade.php`, `public/js/gateway-whatsapp.js` and direct tests.
@@ -104,3 +104,6 @@ Improve only the new Gateway-backed WhatsApp integration and direct dependencies
 ## Blockers
 - Gateway contract mismatch blocks only dependent client task.
 - Storage/DDL requires separate approval and isolated rehearsal.
+
+## New Gateway alignment
+Use [current contract](../CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.

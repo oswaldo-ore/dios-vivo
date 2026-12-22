@@ -73,3 +73,6 @@ Remove only assistant-specific code proven obsolete after WHI01 replacements. Do
 - Unknown consumer blocks deletion.
 - Shared dependency requires narrower change or separate approval.
 - Data/schema removal requires separate forward-migration approval.
+
+## Mandatory removal targets
+Delete the four exact RenewWhatsAppQr Action/Controller/Request/Resource paths marked REMOVE in INVENTORY, plus exclusive route, client/port method and UI references. No replacement renewal endpoint. Verify zero references and ordinary QR regression. Do not modernize these files in WHI01.

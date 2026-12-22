@@ -38,7 +38,7 @@ Every runtime deletion requires reverse search across PHP references, DI, routes
 | `app/Modules/Gateway/Application/WhatsApp/Actions/DisconnectWhatsAppAction.php` | **KEEP / MODIFY** | Focused disconnect use case. |
 | `app/Modules/Gateway/Application/WhatsApp/Actions/GetWhatsAppStatusAction.php` | **KEEP / MODIFY** | Focused status-read use case. |
 | `app/Modules/Gateway/Application/WhatsApp/Actions/ReconnectWhatsAppAction.php` | **KEEP / MODIFY** | Focused reconnect; no blind retry. |
-| `app/Modules/Gateway/Application/WhatsApp/Actions/RenewWhatsAppQrAction.php` | **KEEP / MODIFY** | Focused QR-renewal use case. |
+| `app/Modules/Gateway/Application/WhatsApp/Actions/RenewWhatsAppQrAction.php` | **REMOVE** | Independent renewal is absent in new Gateway; remove after normal QR route/UI cutover and zero-reference check.
 | `app/Modules/Gateway/Application/WhatsApp/Actions/ShowWhatsAppPanelAction.php` | **KEEP / MODIFY** | Panel read; remove unrelated settings orchestration if present. |
 | `app/Modules/Gateway/Application/WhatsApp/Actions/ShowWhatsAppQrAction.php` | **KEEP / MODIFY** | Focused transient QR read. |
 | `app/Modules/Gateway/Application/WhatsApp/Actions/StartWhatsAppConnectionAction.php` | **KEEP / MODIFY** | Start use case; preserve stable idempotency and reconciliation. |
@@ -60,7 +60,7 @@ Every runtime deletion requires reverse search across PHP references, DI, routes
 | `app/Modules/Gateway/Presentation/Http/Controllers/DisconnectWhatsAppController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
 | `app/Modules/Gateway/Presentation/Http/Controllers/GetWhatsAppStatusController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
 | `app/Modules/Gateway/Presentation/Http/Controllers/ReconnectWhatsAppController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
-| `app/Modules/Gateway/Presentation/Http/Controllers/RenewWhatsAppQrController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
+| `app/Modules/Gateway/Presentation/Http/Controllers/RenewWhatsAppQrController.php` | **REMOVE** | Independent renewal is absent in new Gateway; remove after normal QR route/UI cutover and zero-reference check.
 | `app/Modules/Gateway/Presentation/Http/Controllers/ShowWhatsAppPanelController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
 | `app/Modules/Gateway/Presentation/Http/Controllers/ShowWhatsAppQrController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
 | `app/Modules/Gateway/Presentation/Http/Controllers/StartWhatsAppConnectionController.php` | **KEEP / MODIFY** | Thin adapter to one Action. |
@@ -70,7 +70,7 @@ Every runtime deletion requires reverse search across PHP references, DI, routes
 | `app/Modules/Gateway/Presentation/Http/Requests/GatewayWhatsAppRequest.php` | **KEEP / MODIFY** | Shared input validation only if cohesive. |
 | `app/Modules/Gateway/Presentation/Http/Requests/GetWhatsAppStatusRequest.php` | **KEEP / MODIFY** | Validate status request. |
 | `app/Modules/Gateway/Presentation/Http/Requests/ReconnectWhatsAppRequest.php` | **KEEP / MODIFY** | Validate reconnect request. |
-| `app/Modules/Gateway/Presentation/Http/Requests/RenewWhatsAppQrRequest.php` | **KEEP / MODIFY** | Validate QR renewal. |
+| `app/Modules/Gateway/Presentation/Http/Requests/RenewWhatsAppQrRequest.php` | **REMOVE** | Independent renewal is absent in new Gateway; remove after normal QR route/UI cutover and zero-reference check.
 | `app/Modules/Gateway/Presentation/Http/Requests/ShowWhatsAppPanelRequest.php` | **KEEP / MODIFY** | Validate panel request. |
 | `app/Modules/Gateway/Presentation/Http/Requests/ShowWhatsAppQrRequest.php` | **KEEP / MODIFY** | Validate QR request. |
 | `app/Modules/Gateway/Presentation/Http/Requests/StartWhatsAppConnectionRequest.php` | **KEEP / MODIFY** | Validate E.164/start input. |
@@ -78,7 +78,7 @@ Every runtime deletion requires reverse search across PHP references, DI, routes
 | `app/Modules/Gateway/Presentation/Http/Resources/GatewayWhatsAppErrorResponse.php` | **KEEP / MODIFY** | Safe error envelope; no credential/QR leakage. |
 | `app/Modules/Gateway/Presentation/Http/Resources/GetWhatsAppStatusResource.php` | **KEEP / MODIFY** | Stable status mapping. |
 | `app/Modules/Gateway/Presentation/Http/Resources/ReconnectWhatsAppResource.php` | **KEEP / MODIFY** | Stable lifecycle mapping. |
-| `app/Modules/Gateway/Presentation/Http/Resources/RenewWhatsAppQrResource.php` | **KEEP / MODIFY** | Transient QR response with no-store. |
+| `app/Modules/Gateway/Presentation/Http/Resources/RenewWhatsAppQrResource.php` | **REMOVE** | Independent renewal is absent in new Gateway; remove after normal QR route/UI cutover and zero-reference check.
 | `app/Modules/Gateway/Presentation/Http/Resources/ShowWhatsAppPanelResource.php` | **KEEP / MODIFY** | Panel resource without secrets. |
 | `app/Modules/Gateway/Presentation/Http/Resources/ShowWhatsAppQrResource.php` | **KEEP / MODIFY** | Transient QR resource. |
 | `app/Modules/Gateway/Presentation/Http/Resources/StartWhatsAppConnectionResource.php` | **KEEP / MODIFY** | Stable start response. |
@@ -143,3 +143,6 @@ These documents are not physically deleted. Their WhatsApp execution authority i
 ## Inventory completion
 
 WHI00 verifies each path against the current branch, adds missing direct dependencies and records final disposition. Until WHI00 is accepted, this is a source-backed starting inventory, not blanket deletion authorization.
+
+## New Gateway contract removal set
+The four exact RenewWhatsAppQr paths above are removal targets, not modernization targets. Remove their exclusive route registration, client/port renewal method, browser control and renewal-only test cases; preserve ordinary QR retrieval and shared services. Start request/DTO must no longer require a phone or instance name for Gateway provisioning. Other shared candidates remain BLOCKED until targeted consumer verification. See [CONTRACT.md](CONTRACT.md).
