@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Mcp\Presentation\Support\StrictMcpJson;
 use App\Models\User;
+use App\Modules\Gateway\Application\TechnicalTokens\DTOs\GatewayTechnicalPrincipalDTO;
 use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Concerns\SeedsRoles;
 
@@ -48,8 +53,10 @@ function gatewayDualHeaders(string $technical, string $delegated): array
     ];
 }
 
-test('both independent credentials authorize MCP discovery and bind the request-local financial user', function (): void {
+test('both credentials authorize discovery and bind only request-local principals', function (): void {
     $captured = null;
+    $project = 'legacy project key';
+    $this->integration->forceFill(['gateway_project_id' => $project])->save();
     $resolved = PersonalAccessToken::findToken($this->delegated);
     expect($resolved instanceof PersonalAccessToken)->toBeTrue()
         ->and($resolved?->name)->toBe('gateway-mcp')
@@ -60,7 +67,12 @@ test('both independent credentials authorize MCP discovery and bind the request-
         'HTTP_X_GATEWAY_MCP_TOKEN' => explode('|', $this->technical, 2)[1],
         'HTTP_AUTHORIZATION' => 'Bearer '.$this->delegated,
     ], content: json_encode(gatewayDualRequest(), JSON_THROW_ON_ERROR));
-    $response = app(App\Mcp\Presentation\Middleware\RequireGatewayMcpPrincipal::class)->handle($request, function ($request) use (&$captured) {
+    $originalResolver = static fn () => null;
+    $request->setUserResolver($originalResolver);
+    $technical = null;
+    $response = app(App\Mcp\Presentation\Middleware\RequireGatewayMcpPrincipal::class)->handle($request, function ($request) use (&$captured, &$technical) {
+        $technical = $request->attributes->get(GatewayTechnicalPrincipalDTO::class);
+        expect($request->attributes->has(GatewayIntegration::class))->toBeFalse();
         $captured = [
             $request->attributes->get(User::class),
             $request->attributes->get(App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor::class),
@@ -71,11 +83,18 @@ test('both independent credentials authorize MCP discovery and bind the request-
     });
 
     expect($response->getStatusCode())->toBe(200)
+        ->and($technical)->toBeInstanceOf(GatewayTechnicalPrincipalDTO::class)
+        ->and($technical->toArray())->toBe([
+            'project_id' => $project,
+            'abilities' => [GatewayIntegration::MCP_DISCOVER, GatewayIntegration::MCP_CALL],
+        ])
         ->and(array_map(static fn ($model) => $model?->getKey(), $captured))->toBe([
             $this->user->getKey(), $this->user->getKey(), $this->user->getKey(),
         ])
+        ->and($request->attributes->has(GatewayTechnicalPrincipalDTO::class))->toBeFalse()
         ->and($request->attributes->has(User::class))->toBeFalse()
-        ->and($request->attributes->has(App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor::class))->toBeFalse();
+        ->and($request->attributes->has(App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor::class))->toBeFalse()
+        ->and($request->getUserResolver())->toBe($originalResolver);
 });
 
 test('technical credential is checked first and returns the exact pre-dispatch contract', function (): void {
@@ -96,7 +115,7 @@ test('technical credential is checked first and returns the exact pre-dispatch c
         ->assertExactJson(['code' => 'delegated_token_invalid', 'message' => 'Delegated credential is invalid.']);
 });
 
-test('unbound or noncanonical technical project scope is denied before delegated lookup', function (): void {
+test('unbound or invalid technical project scope is denied before delegated lookup', function (): void {
     foreach ([null, '', "invalid\nproject"] as $projectId) {
         $this->integration->forceFill(['gateway_project_id' => $projectId])->save();
 
@@ -108,6 +127,41 @@ test('unbound or noncanonical technical project scope is denied before delegated
                 'message' => 'Technical credential is not authorized.',
             ]);
     }
+});
+
+test('technical credentials reject the full Sanctum token and a user-owned secret', function (): void {
+    $userToken = $this->user->createToken('wrong-technical-owner', [GatewayIntegration::MCP_DISCOVER])->plainTextToken;
+    foreach ([$this->technical, explode('|', $userToken, 2)[1]] as $credential) {
+        $this->postJson('/mcp/dios-vivo', gatewayDualRequest(), [
+            'X-Gateway-MCP-Token' => $credential,
+            'Authorization' => 'Bearer '.$this->delegated,
+        ])->assertUnauthorized()
+            ->assertExactJson(['code' => 'technical_credential_invalid', 'message' => 'Technical credential is invalid.']);
+    }
+});
+
+test('technical ability gates precede protocol and delegated credential errors', function (): void {
+    $callOnly = $this->integration->createToken('call-only', [GatewayIntegration::MCP_CALL])->plainTextToken;
+    $headers = [
+        'HTTP_X_GATEWAY_MCP_TOKEN' => explode('|', $callOnly, 2)[1],
+        'HTTP_AUTHORIZATION' => 'Bearer invalid',
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json, text/event-stream',
+    ];
+    $malformed = '{"jsonrpc":';
+
+    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $malformed)
+        ->assertForbidden()
+        ->assertJsonPath('code', 'technical_access_denied');
+
+    $headers['HTTP_X_GATEWAY_MCP_TOKEN'] = explode('|', $this->technical, 2)[1];
+    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $malformed)
+        ->assertBadRequest()
+        ->assertJsonPath('error.code', -32700);
+
+    $this->postJson('/mcp/dios-vivo', gatewayDualRequest('resources/list'), gatewayDualHeaders($this->technical, 'invalid'))
+        ->assertForbidden()
+        ->assertJsonPath('code', 'technical_access_denied');
 });
 
 test('delegated credential requires the complete exact Sanctum wire token', function (): void {
@@ -212,7 +266,7 @@ test('delegated PAT requires its exact persisted purpose abilities expiry and el
 });
 
 test('technical token rejects wrong abilities and expired or revoked persisted credentials', function (): void {
-    $wrong = $this->integration->createToken('technical', ['*'])->plainTextToken;
+    $wrong = $this->integration->createToken('technical', ['*', GatewayIntegration::MCP_DISCOVER])->plainTextToken;
     $this->withHeaders(gatewayDualHeaders($wrong, $this->delegated))
         ->postJson('/mcp/dios-vivo', gatewayDualRequest())
         ->assertForbidden()
@@ -247,6 +301,13 @@ test('cookie and transient user authentication do not replace either persisted c
 
 test('database authentication failures return only the C06 unavailable code and safe message', function (): void {
     $sentinel = 'synthetic-secret-must-not-leak';
+    $logged = [];
+    Log::listen(static function (MessageLogged $event) use (&$logged): void {
+        if (str_starts_with($event->message, 'mcp.')) {
+            $logged[] = [$event->message, $event->context];
+        }
+    });
+
     DB::connection()->beforeExecuting(static function (string $query) use ($sentinel): void {
         if (str_contains($query, 'personal_access_tokens')) {
             throw new RuntimeException($sentinel);
@@ -264,7 +325,13 @@ test('database authentication failures return only the C06 unavailable code and 
         ->assertDontSee($this->technical)
         ->assertDontSee($this->delegated);
 
-    expect($response->headers->has('X-Correlation-ID'))->toBeTrue();
+    $correlationId = $response->headers->get('X-Correlation-ID');
+    expect($correlationId)->toBeString()
+        ->and(Str::isUuid($correlationId))->toBeTrue()
+        ->and($logged)->toBe([['mcp.gateway_authentication_failed', [
+            'mcp_correlation_id' => $correlationId,
+            'code' => 'authentication_unavailable',
+        ]]]);
 });
 
 test('MCP body limit rejects oversized bytes and accepts exactly the configured maximum', function (): void {
@@ -281,7 +348,7 @@ test('MCP body limit rejects oversized bytes and accepts exactly the configured 
         [],
         [],
         $headers,
-        str_repeat(' ', App\Modules\Gateway\Application\McpIdentity\Services\StrictGatewayJson::MAX_REQUEST_BYTES + 1),
+        str_repeat(' ', StrictMcpJson::MAX_REQUEST_BYTES + 1),
     );
     $oversized->assertStatus(413)
         ->assertJsonPath('jsonrpc', '2.0')
@@ -290,24 +357,66 @@ test('MCP body limit rejects oversized bytes and accepts exactly the configured 
     $body = json_encode(gatewayDualRequest(), JSON_THROW_ON_ERROR);
     $body .= str_repeat(
         ' ',
-        App\Modules\Gateway\Application\McpIdentity\Services\StrictGatewayJson::MAX_REQUEST_BYTES - strlen($body),
+        StrictMcpJson::MAX_REQUEST_BYTES - strlen($body),
     );
     $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $body)->assertOk();
 });
 
-test('strict request parsing rejects duplicate method members and preserves JSON-RPC parse codes', function (): void {
+test('strict request parsing rejects invalid bodies with the exact pre-dispatch JSON-RPC error', function (string $body, int $code): void {
     $headers = [
         'HTTP_X_GATEWAY_MCP_TOKEN' => explode('|', $this->technical, 2)[1],
         'HTTP_AUTHORIZATION' => 'Bearer '.$this->delegated,
         'CONTENT_TYPE' => 'application/json',
         'HTTP_ACCEPT' => 'application/json, text/event-stream',
     ];
-    $duplicate = '{"jsonrpc":"2.0","method":"tools/list","method":"tools/call","id":1,"params":{}}';
-    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $duplicate)
-        ->assertStatus(400)
-        ->assertJsonPath('error.code', -32600);
+    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $body)
+        ->assertBadRequest()
+        ->assertExactJson([
+            'jsonrpc' => '2.0',
+            'id' => null,
+            'error' => [
+                'code' => $code,
+                'message' => $code === -32700
+                    ? 'Parse error: Invalid JSON was received by the server.'
+                    : 'Invalid Request: The request is not a unique JSON object.',
+            ],
+        ]);
+})->with([
+    'duplicate root method' => [
+        '{"jsonrpc":"2.0","method":"tools/list","method":"private-method-sentinel","id":1,"params":{}}',
+        -32600,
+    ],
+    'duplicate nested member' => [
+        '{"jsonrpc":"2.0","method":"tools/list","id":1,"params":{"_meta":[{"name":"one","name":"two"}]}}',
+        -32600,
+    ],
+    'escaped-equivalent key' => [
+        '{"jsonrpc":"2.0","method":"tools/list","id":1,"params":{"name":"one","na\u006de":"two"}}',
+        -32600,
+    ],
+    'malformed JSON' => ['{"jsonrpc":', -32700],
+    'scalar root' => ['42', -32600],
+    'array root' => ['[]', -32600],
+]);
 
-    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, '{"jsonrpc":')
-        ->assertStatus(400)
-        ->assertJsonPath('error.code', -32700);
+test('strict request parsing accepts the deepest supported request and rejects one additional level', function (): void {
+    $headers = [
+        'HTTP_X_GATEWAY_MCP_TOKEN' => explode('|', $this->technical, 2)[1],
+        'HTTP_AUTHORIZATION' => 'Bearer '.$this->delegated,
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json, text/event-stream',
+    ];
+    $body = static fn (int $arrays): string => '{"jsonrpc":"2.0","method":"tools/list","id":1,"params":{"_meta":'
+        .str_repeat('[', $arrays).'0'.str_repeat(']', $arrays).'}}';
+    // PHP's decode limit must exceed the nesting depth; the root and params add two containers.
+    $maxArrays = StrictMcpJson::MAX_DEPTH - 3;
+
+    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $body($maxArrays))
+        ->assertOk()
+        ->assertJsonPath('id', 1)
+        ->assertJsonStructure(['result' => ['tools']]);
+
+    $this->call('POST', '/mcp/dios-vivo', [], [], [], $headers, $body($maxArrays + 1))
+        ->assertBadRequest()
+        ->assertJsonPath('error.code', -32600);
 });

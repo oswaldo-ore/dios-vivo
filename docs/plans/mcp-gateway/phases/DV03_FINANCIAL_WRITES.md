@@ -1,7 +1,8 @@
-# DV03 — All five finance MCP Tools
+# DV03 — Historical five-tool MCP delivery
 
-Scope: Dios Vivo Laravel only. Implement all five Tools completely in this phase, after DV02 actor resolution. Do not defer write Tools to a later authentication phase.
-Objective: expose the existing finance capabilities through the native MCP server, preserving the current ledger and attributing every operation to the verified existing Laravel user.
+> **Historical delivery and acceptance.** DV03 delivered five Tools after the original DV02 identity work. The [current catalog](../../../architecture/MCP.md#current-tool-catalog) has six: `list_categories`, `create_category`, `get_balance`, `list_movements`, `register_income`, and `register_expense`. `create_category` was added separately and does not register a ledger movement.
+
+The original Dios Vivo scope exposed existing finance capabilities through the native MCP server, preserved the existing ledger, and attributed operations to the verified existing Laravel user.
 
 ## Tasks
 
@@ -20,7 +21,7 @@ Objective: expose the existing finance capabilities through the native MCP serve
 - Do not use null, fake, fixed administrator, technical-principal owner or Gemini-selected user attribution.
 - Keep the existing shared business ledger; no per-user ledger, tenant model or new finance ACL.
 - Write Tools must persist to the same authoritative records as the web application. Do not create a separate MCP ledger.
-- Preserve category semantics and existing negative-balance behavior unless CONTRACT explicitly changes them.
+- Preserve category semantics and existing negative-balance behavior.
 - Use isolated MySQL for true concurrency, migration and rollback tests. Unit and Feature tests are mandatory; no real WhatsApp/Gateway traffic in automated tests.
 
 ### Write schema preflight
@@ -61,9 +62,9 @@ See the [repository model usage audit](../audits/REPOSITORY_MODEL_USAGE.md) for 
 
 ## Exit criteria
 
-All five Tools are discoverable and callable through the secured Dios Vivo MCP route. Reads return bounded correct data; writes create real ledger records with exact amounts, correct user attribution, atomic balance updates and durable idempotency. Existing Laravel finance Feature tests remain green.
+The original exit criteria required discovery and invocation of all five Tools on the secured MCP route, bounded reads, and ledger writes with exact amounts, correct attribution, atomic balance updates and durable idempotency. The existing Laravel finance Feature tests had to remain green.
 
-**Accepted locally.** The offline Linux MCP auth/protocol regression passed 47 tests / 358 assertions with the final catalog; native isolated Finance/Reports passed 56 tests / 193 assertions and the canonical five-tool wire suite passed 2 tests / 96 assertions. The money and idempotency migrations are verified and recorded in the isolated local schema. Next phase: DV04 compatibility.
+**Accepted locally at the time.** The offline Linux MCP auth/protocol regression passed 47 tests / 358 assertions with the original catalog; native isolated Finance/Reports passed 56 tests / 193 assertions and the five-tool wire suite passed 2 tests / 96 assertions. The money and idempotency migrations were verified and recorded in the isolated local schema. The original delivery continued with DV04 compatibility.
 
 ## Action responsibility follow-up
 

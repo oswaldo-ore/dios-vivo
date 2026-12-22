@@ -32,7 +32,6 @@ final class ListMovementsTool extends Tool
 {
     public function __construct(
         private readonly SearchMovementsAction $action,
-        private readonly HttpRequest $httpRequest,
         private readonly Config $config,
     ) {}
 
@@ -48,9 +47,9 @@ final class ListMovementsTool extends Tool
         ];
     }
 
-    public function handle(Request $request): Response|ResponseFactory
+    public function handle(Request $request, HttpRequest $httpRequest): Response|ResponseFactory
     {
-        $actor = $this->httpRequest->attributes->get(GatewayFinancialActor::class);
+        $actor = $httpRequest->attributes->get(GatewayFinancialActor::class);
         if (!$actor instanceof GatewayFinancialActor) {
             return Response::error('actor_required');
         }

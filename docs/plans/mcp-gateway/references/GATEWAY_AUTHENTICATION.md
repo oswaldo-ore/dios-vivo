@@ -1,6 +1,6 @@
-# Gateway authentication reference — Dios Vivo integration
+# Gateway authentication reference — historical
 
-This records the link + code decision and earlier Gateway observations. For current project REST authentication, HMAC actor claims and configuration, use the [Gateway ↔ Dios Vivo project integration master plan](../../gateway-project-integration/README.md) and [shared contracts](../../gateway-project-integration/CONTRACTS.md). This file remains the reference for the separate WhatsApp link + code challenge and signed channel-authorization callback. Runtime implementation of those Gateway-owned flows remains subject to its existing plan.
+> **Superseded reference, not implementation instructions.** This records the earlier link + code proposal, signed callback, and retired MCP HMAC assertion wire contract. Use the [delegated authentication plan](../../gateway-delegated-authentication/README.md) for current login and handoff, and [C05](../../gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials) and [C06](../../gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery) for both MCP PATs and protocol behavior. Do not implement the actor assertion or its replay path from this reference.
 
 ## Ownership
 
@@ -24,17 +24,17 @@ This records the link + code decision and earlier Gateway observations. For curr
 
 ## MCP service identity and per-call actor identity
 
-- The project-scoped MCP technical Bearer authenticates the Gateway integration. It may authorize initialize/tools/list, but never identifies the financial actor.
-- Each user tools/call includes the short-lived HMAC actor assertion in tools/call.params._meta["gateway/actor-assertion"]. The existing v1 assertion lifetime is 60 seconds and binds issuer, canonical audience, project, connection, session, Gateway internal sub, verified externalSubject, tool, effective scopes, execution key, canonical argument hash, iat, exp and unique UUID jti. Gateway's current issuer still needs the externalSubject/jti adaptation; Dios Vivo's verifier already requires both.
-- The existing sub remains Gateway's internal user UUID. Add a separate signed externalSubject claim, e.g. dios-vivo:user:<stable-user-id>, derived only from Gateway's verified external identity, and a unique UUID jti for the existing replay store. Do not interpret Gateway's internal UUID as a Laravel user ID.
-- Dios Vivo verifies the assertion and resolves (issuer, externalSubject) to its existing Laravel User, checks is_enabled on every tools/call, and establishes request-scoped actor context. No actor ID from Gemini/tool arguments is trusted; no actor context is shared across concurrent requests.
-- The actor-assertion HMAC key is separate from both the project REST token and Sanctum technical PAT, and also distinct from the Dios Vivo-to-Gateway callback HMAC key. Use the existing Gateway assertion_secret_ref/environment resolver and Dios Vivo GATEWAY_MCP_ASSERTION_KEY protected deployment configuration. A basic coordinated replacement of the configured actor key is sufficient if required; do not introduce key versions, multiple-key overlap or a retirement subsystem. Do not add X-DV-Delegated-Session or an opaque per-user grant unless a documented SDK interoperability failure and explicit owner approval justify it.
+- In the former design, the project-scoped MCP technical Bearer authenticated the Gateway integration and could authorize initialize/tools/list, but did not identify the financial actor.
+- The former contract put a 60-second `v1` HMAC actor assertion in `tools/call.params._meta["gateway/actor-assertion"]`. It bound issuer, canonical audience, project, connection, session, Gateway internal `sub`, verified `externalSubject`, tool, effective scopes, execution key, canonical argument hash, `iat`, `exp` and unique UUID `jti`.
+- `sub` was Gateway's internal user UUID, not a Laravel user ID. The old verifier required a separate signed `externalSubject` derived from Gateway's verified external identity and a unique `jti` for the replay store. At the time, Gateway's issuer still lacked those claims.
+- Dios Vivo verified the assertion, resolved `(issuer, externalSubject)` to its existing Laravel user, checked `is_enabled` on each call and established request-scoped actor context.
+- The previous configuration kept the actor key separate from the project REST token, technical PAT and callback HMAC key. The plan named Gateway's `assertion_secret_ref` and Dios Vivo's `GATEWAY_MCP_ASSERTION_KEY`, and proposed coordinated single-key replacement. It did not plan an `X-DV-Delegated-Session` header or opaque user grant without further approval.
 
-## Current observed Gateway baseline and gaps
+## Gateway baseline and gaps observed at the time
 
-Static source inspection recorded: the Gateway already generates and hashes a 32-byte URL challenge, sends its link, exposes POST /internal/v1/auth/authorize-channel with signed HMAC callback guard, consumes the URL challenge transactionally, creates a Gateway external identity, and creates sessions using authentication.session.duration_minutes. The current accounting/project.yaml session duration is 240 minutes; the current callback does not accept verification_code; no six-digit code is generated or stored; the confirmation message is hardcoded to four hours; and the current MCP assertion's sub is the Gateway internal user UUID without the additional externalSubject claim.
+Static source inspection recorded that Gateway generated and hashed a 32-byte URL challenge, sent its link, exposed POST /internal/v1/auth/authorize-channel with a signed HMAC callback guard, consumed the challenge transactionally, created an external identity, and configured sessions through authentication.session.duration_minutes. At the time, accounting/project.yaml set 240 minutes, the callback did not accept verification_code, there was no six-digit code, the confirmation message was hardcoded to four hours, and the MCP assertion carried the Gateway internal user UUID without externalSubject.
 
-The six-digit code, ten-minute/two-proof challenge, 24-hour session configuration, dynamic confirmation message and externalSubject assertion claim are planned changes, not implemented. No runtime tests were executed by this documentation update.
+The six-digit code, ten-minute/two-proof challenge, 24-hour session configuration, dynamic confirmation message and externalSubject assertion claim were still proposals at that point. No runtime tests were executed for that documentation update.
 
 ## Acceptance
 

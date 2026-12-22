@@ -1,6 +1,6 @@
-# Gateway companion plan — export to separate project
+# Gateway companion plan — historical handoff
 
-Status: proposed planning handoff only. This file lives in Dios Vivo for cross-project coordination; **do not implement Gateway from within this repository**. Gateway's own code and existing F00–F08 must be inspected before creating an authoritative Gateway-local checklist. Duplicate work is prohibited.
+> **Superseded proposal, not an execution checklist.** The flow and unchecked tasks below preserve the original cross-project handoff. The former signed MCP actor assertion, subject mapping and replay requirements are not prerequisites. Use the [delegated authentication plan](../gateway-delegated-authentication/README.md), [C05](../gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials) and [C06](../gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery) for current credential and protocol requirements. This record authorizes neither export nor changes to Gateway.
 
 ## Mandatory preflight for Gateway agent
 Ask the user whether to link the Dios Vivo project directory in read-only mode to inspect the actual routes/ai.php, official MCP Server, identity contract, proposed REST routes and active plan. Ask before reading any local foreign directory; if access unavailable use exported docs. Verify own NestJS and Evolution implementation, existing debounce/inbox/outbox, provider webhooks, Gemini tools, generic MCP discovery/client, QR and REST flows. Reconcile previous Gateway F00–F08 and regressions; do not mark tasks complete based on prior conversation.

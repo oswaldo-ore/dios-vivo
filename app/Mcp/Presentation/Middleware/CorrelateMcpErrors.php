@@ -14,8 +14,6 @@ use Throwable;
 
 final class CorrelateMcpErrors
 {
-    public const ACTOR_FAILURE_ATTRIBUTE = self::class.'.actor_failure';
-
     private const GENERIC_MESSAGE = 'Something went wrong while processing the request.';
 
     private const INTERNAL_ERROR = -32603;
@@ -43,7 +41,6 @@ final class CorrelateMcpErrors
                 $correlationId,
             );
         } finally {
-            $request->attributes->remove(self::ACTOR_FAILURE_ATTRIBUTE);
             try {
                 Log::withoutContext(['mcp_correlation_id']);
                 Log::flushSharedContext();
@@ -103,8 +100,6 @@ final class CorrelateMcpErrors
             $this->logFailure($request, $code, $correlationId);
         }
 
-        $this->logActorFailure($request, $correlationId);
-
         return $response;
     }
 
@@ -137,17 +132,6 @@ final class CorrelateMcpErrors
             'jsonrpc_method' => $this->jsonRpcMethod($request),
             'error_code' => $code,
         ]);
-    }
-
-    private function logActorFailure(Request $request, string $correlationId): void
-    {
-        $reason = $request->attributes->get(self::ACTOR_FAILURE_ATTRIBUTE);
-        if (in_array($reason, ['rejected', 'expired', 'replayed', 'unavailable'], true)) {
-            $this->warn('mcp.actor_assertion_failed', [
-                'mcp_correlation_id' => $correlationId,
-                'reason' => $reason,
-            ]);
-        }
     }
 
     private function logToolFailure(Request $request, array $result, string $correlationId): void

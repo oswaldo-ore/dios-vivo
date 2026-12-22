@@ -27,19 +27,16 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 final class ListCategoriesTool extends Tool
 {
-    public function __construct(
-        private readonly SearchCategoriesAction $action,
-        private readonly HttpRequest $httpRequest,
-    ) {}
+    public function __construct(private readonly SearchCategoriesAction $action) {}
 
     public function schema(JsonSchema $schema): array
     {
         return ['include_disabled' => $schema->boolean()->default(false)];
     }
 
-    public function handle(Request $request): Response|ResponseFactory
+    public function handle(Request $request, HttpRequest $httpRequest): Response|ResponseFactory
     {
-        $actor = $this->httpRequest->attributes->get(GatewayFinancialActor::class);
+        $actor = $httpRequest->attributes->get(GatewayFinancialActor::class);
         if (!$actor instanceof GatewayFinancialActor) {
             return Response::error('actor_required');
         }

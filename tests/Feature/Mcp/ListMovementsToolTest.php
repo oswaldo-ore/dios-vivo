@@ -60,7 +60,7 @@ it('describes the optional schema and returns a structured empty default page', 
         ->toBe(['date_start', 'date_end', 'category_id', 'type', 'page', 'per_page'])
         ->and($schema['inputSchema']['required'] ?? [])->toBe([]);
 
-    $response = $this->movementTool->handle(new Request);
+    $response = $this->movementTool->handle(new Request, $this->movementHttpRequest);
     expect($response)->toBeInstanceOf(ResponseFactory::class)
         ->and($response->getStructuredContent())
         ->toBe(['items' => [], 'page' => 1, 'per_page' => 25, 'total' => 0]);
@@ -74,7 +74,7 @@ it('uses the configured calendar timezone and correct defaults for omitted date 
     }
 
     $dates = fn (array $input): array => array_column(
-        $this->movementTool->handle(new Request($input))->getStructuredContent()['items'],
+        $this->movementTool->handle(new Request($input), $this->movementHttpRequest)->getStructuredContent()['items'],
         'date',
     );
 
@@ -91,7 +91,7 @@ it('returns decimal amounts and stable pages by date then descending ID', functi
     listMovementsBook($this->movementActor, $category, '2026-04-30')->delete();
 
     $filters = ['date_start' => '2026-04-01', 'date_end' => '2026-04-30', 'per_page' => 1];
-    $page = fn (array $input): array => $this->movementTool->handle(new Request($input))->getStructuredContent();
+    $page = fn (array $input): array => $this->movementTool->handle(new Request($input), $this->movementHttpRequest)->getStructuredContent();
     expect($page($filters))->toBe([
         'items' => [[
             'id' => $lateExpense->id,
@@ -168,7 +168,7 @@ it('selects immediate active children for any root and itself for non-roots with
 
     $ids = fn (int $categoryId): array => array_column($this->movementTool->handle(new Request([
         'date_start' => $date, 'date_end' => $date, 'category_id' => $categoryId,
-    ]))->getStructuredContent()['items'], 'id');
+    ]), $this->movementHttpRequest)->getStructuredContent()['items'], 'id');
 
     expect($ids($root->id))->toBe([$childBook->id])
         ->and($ids($leaf->id))->toBe([$childBook->id])
@@ -182,7 +182,7 @@ it('selects immediate active children for any root and itself for non-roots with
 });
 
 it('accepts 366 included days and rejects invalid, reversed, or wider periods', function (): void {
-    $response = $this->movementTool->handle(new Request(['date_start' => '2024-01-01', 'date_end' => '2024-12-31']));
+    $response = $this->movementTool->handle(new Request(['date_start' => '2024-01-01', 'date_end' => '2024-12-31']), $this->movementHttpRequest);
     expect($response)->toBeInstanceOf(ResponseFactory::class);
 
     foreach ([
@@ -195,7 +195,7 @@ it('accepts 366 included days and rejects invalid, reversed, or wider periods', 
         ['date_end' => '0000-04-01'],
         ['date_end' => '2026-04-01T00:00:00Z'],
     ] as $input) {
-        $response = $this->movementTool->handle(new Request($input));
+        $response = $this->movementTool->handle(new Request($input), $this->movementHttpRequest);
         expect($response)->toBeInstanceOf(Response::class)
             ->and($response->isError())->toBeTrue()->and((string) $response->content())->toBe('invalid_period');
     }
@@ -208,7 +208,7 @@ it('rejects coercible integers, bounds violations, and unknown arguments', funct
         ['category_id' => -1], ['category_id' => '0'], ['type' => 'income'],
         ['date_start' => null], ['date_end' => 20260401], ['actor_id' => $this->movementActor->id],
     ] as $input) {
-        $response = $this->movementTool->handle(new Request($input));
+        $response = $this->movementTool->handle(new Request($input), $this->movementHttpRequest);
         expect($response)->toBeInstanceOf(Response::class)
             ->and($response->isError())->toBeTrue()->and((string) $response->content())->toBe('invalid_arguments');
     }
@@ -218,7 +218,35 @@ it('does not fall back to Laravel Auth or caller identity', function (): void {
     $this->actingAs($this->movementActor);
     $this->movementHttpRequest->attributes->remove(GatewayFinancialActor::class);
 
-    $response = $this->movementTool->handle(new Request(['actor_id' => $this->movementActor->id]));
+    $response = $this->movementTool->handle(new Request(['actor_id' => $this->movementActor->id]), $this->movementHttpRequest);
     expect($response)->toBeInstanceOf(Response::class)
         ->and($response->isError())->toBeTrue()->and((string) $response->content())->toBe('actor_required');
+});
+
+it('uses the verified actor from each HTTP request when the SDK reuses the tool', function (): void {
+    $invoker = new ToolInvoker;
+    $call = new JsonRpcRequest(1, 'tools/call', ['name' => 'list_movements', 'arguments' => []]);
+    $this->app->instance('mcp.request', $call->toRequest());
+
+    try {
+        foreach (['101', '202'] as $actorId) {
+            $actor = Mockery::mock(GatewayFinancialActor::class);
+            $actor->shouldReceive('gatewayActorId')->once()->andReturn($actorId);
+
+            $request = HttpRequest::create('/mcp/dios-vivo', 'POST');
+            $request->attributes->set(GatewayFinancialActor::class, $actor);
+            $this->app->instance('request', $request);
+
+            $result = $invoker->invoke($this->movementTool, $call)->toArray()['result'];
+            expect($result['isError'])->toBeFalse();
+        }
+
+        $this->app->instance('request', HttpRequest::create('/mcp/dios-vivo', 'POST'));
+        $result = $invoker->invoke($this->movementTool, $call)->toArray()['result'];
+        expect($result['isError'])->toBeTrue()
+            ->and($result['content'][0]['text'])->toBe('actor_required');
+    } finally {
+        $this->app->forgetInstance('mcp.request');
+        $this->app->instance('request', $this->movementHttpRequest);
+    }
 });

@@ -12,37 +12,36 @@ Historical delivery included WhatsApp assistant administration recorded in DV01.
 ## Confirmed scope and exclusions
 
 - Historical WhatsApp administration was delivered under DV01. Do not use this historical scope for new implementation; follow [the new WhatsApp integration plan](../whatsapp-integration/README.md).
-- Gateway owns Evolution, provider sessions, webhooks, WhatsApp conversation, Gemini, user linking/challenge/code and the fixed 24-hour WhatsApp session. Those are external Gateway responsibilities and are assumed to work according to the shared contract. Do not implement or modify them in this repository.
+- Gateway owns Evolution, provider sessions, webhooks, WhatsApp conversation, Gemini, channel linking and login challenges, and the fixed 24-hour WhatsApp session. Follow the delegated authentication plan for the current login and credential handoff. Do not implement or modify Gateway responsibilities in this repository.
 - Historical DV01–DV05 delivery included the Laravel admin panel, Gateway REST client, MCP endpoint, technical service authentication and the former signed actor assertion. The current login/PAT handoff and MCP credential contract are owned by the [delegated authentication plan](../gateway-delegated-authentication/README.md). Dios Vivo continues to own finance Tools, financial rules and ledger persistence.
 - Historical identity implementation used a Laravel-side signed-assertion verifier and externalSubject lookup. That mechanism is superseded; do not extend it. Follow the delegated PAT plan for current request identity and keep finance authorization/business rules in the existing Finance Actions.
-- Implement all five Tools as complete use cases: list_categories, get_balance, list_movements, register_income, register_expense. Both write Tools persist to the existing ledger and attribute every movement to the resolved existing user.
+- The current catalog has six Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, `register_income`, and `register_expense`. Income and expense persist to the existing ledger and attribute each movement to the resolved user. Category creation does not register a movement.
 - books.user_id remains non-nullable. Do not change it to nullable, use a fake/default user, or attribute operations to the technical Gateway principal.
 - No Gemini runtime, WhatsApp conversation orchestration, QR provider logic, user challenge/code/session implementation, Gateway code, Gateway plan execution, or direct Gateway database access in Dios Vivo.
 - The signed-identity statement above is historical and superseded by the delegated PAT contract. Never trust unsigned user IDs, Gemini arguments or the Sanctum technical token owner as a financial actor.
 - No broad legacy refactor. Migrate only directly affected files and preserve existing HTTP behavior.
 
-## Delivery sections — one authoritative checklist each
+## Retained delivery history
 
-| Order | Authoritative phase | Scope | Original task IDs retained |
+| Original order | Historical phase | Delivered scope | Original task IDs retained |
 | --- | --- | --- | --- |
 | 0 | [Discovery and contract closure](phases/DV00_DISCOVERY.md) | Reuse completed audits; align contract and scope. No new audit. | DV00-01–04 |
 | 1 | [Historical WhatsApp administration](phases/DV01_WHATSAPP_INTEGRATION.md) | Accepted historical delivery only; new work is in [the new WhatsApp plan](../whatsapp-integration/README.md). | DV01-01–04, DV02-01–02 |
-| 2 | [Gateway identity adapter](phases/DV02_GATEWAY_IDENTITY.md) | Technical MCP principal, signed actor verification, externalSubject resolution, replay protection and request-scoped user. No WhatsApp login flow. | DV01-02, DV04-01–05 |
-| 3 | [Five finance Tools](phases/DV03_FINANCIAL_WRITES.md) | All three reads and both writes fully implemented and registered; writes persist to the real existing ledger. | DV05-01–04, DV06-01–05 |
+| 2 | [Historical Gateway identity adapter](phases/DV02_GATEWAY_IDENTITY.md) | Records the original technical principal, signed actor verification, subject resolution and replay protection. Current MCP identity is owned by delegated authentication. | DV01-02, DV04-01–05 |
+| 3 | [Historical five-tool delivery](phases/DV03_FINANCIAL_WRITES.md) | Records the original three reads and two ledger writes, before the separate category-creation Tool. | DV05-01–04, DV06-01–05 |
 | 4 | [MCP client compatibility](phases/DV04_MCP_COMPATIBILITY.md) | Dios Vivo endpoint/protocol/tool compatibility fixtures for the external Gateway/Gemini client. No Gemini implementation or Gateway changes. | DV02-05, relevant DV07-01/04 |
 | 5 | [Acceptance and operations](phases/DV05_ACCEPTANCE_OPERATIONS.md) | Laravel regression, security, external contract parity evidence, user-run E2E and release readiness. | DV07-02–06, DV08-01–04 |
 
-Applicable original DV task IDs are retained for traceability. Original DV03 link/code/session implementation tasks are intentionally excluded from Dios Vivo because Gateway owns them; the table above defines the new execution order. Each task has one authoritative checklist in its phase file. Do not recreate removed legacy plans or duplicate checklists.
+Applicable original DV task IDs and phase checklists are retained for traceability, not as a current execution order. Original DV03 link/code/session implementation tasks were excluded from Dios Vivo because Gateway owned them. Use the owning plans for current work. Do not recreate removed legacy plans or duplicate checklists.
 
-## Normative documents
+## Current authority and historical references
 
 - [WhatsApp provider ownership](WHATSAPP_PROVIDER_OWNERSHIP.md): deprecated historical evidence and account-based contract; not an active execution plan.
 
-- [CONTRACT.md](CONTRACT.md): Dios Vivo implementation contract and external Gateway boundary.
+- [Delegated C05](../gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials) and [C06](../gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery) govern current MCP authentication, protocol and recovery. Every MCP RPC needs the project-bound technical Sanctum PAT in `X-Gateway-MCP-Token` and the complete delegated user Sanctum PAT in `Authorization: Bearer`. Only the directly validated delegated user is the financial actor.
+- The retained [CONTRACT](CONTRACT.md), [RUNBOOK](RUNBOOK.md) and [schema and verification notes](references/CONTRACT_SCHEMA_AND_VERIFICATION.md) are historical for MCP HMAC actor assertions and their replay checks. C05/C06 supersede their assertion configuration, retry/JTI instructions, obsolete `mcp.actor_assertion_failed` telemetry, and replay schema/test requirements. Do not recreate the verifier or replay store; the historical migration remains unchanged. Business write idempotency is still required.
 - [EXECUTION.md](EXECUTION.md): execution authorization, read-only Gateway preflight, test and safety rules.
-- [GATEWAY_PLAN.md](GATEWAY_PLAN.md): handoff/reference for the separate Gateway repository only; not executable by Dios Vivo agents.
-- [CONTRACT_SCHEMA_AND_VERIFICATION.md](references/CONTRACT_SCHEMA_AND_VERIFICATION.md): staged Dios Vivo schema changes and verification.
-- [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): read-only evidence about the external Gateway implementation.
+- [GATEWAY_PLAN.md](GATEWAY_PLAN.md) and [GATEWAY_AUTHENTICATION.md](references/GATEWAY_AUTHENTICATION.md): superseded Gateway handoff and authentication evidence; neither is an execution source.
 - [HISTORY.md](HISTORY.md) and [audits/](audits/): retained evidence. Do not repeat completed audits unless new evidence invalidates them.
 
 ## Cross-repository project provisioning

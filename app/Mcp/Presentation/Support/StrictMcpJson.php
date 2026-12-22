@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Gateway\Application\McpIdentity\Services;
+namespace App\Mcp\Presentation\Support;
 
-use App\Modules\Gateway\Application\McpIdentity\Exceptions\InvalidGatewayActorAssertion;
 use JsonException;
 use SensitiveParameter;
 use stdClass;
 
-final class StrictGatewayJson
+final class StrictMcpJson
 {
     public const MAX_REQUEST_BYTES = 131_072;
 
@@ -22,13 +21,13 @@ final class StrictGatewayJson
         int $maxBytes = self::MAX_REQUEST_BYTES,
     ): stdClass {
         if (strlen($json) > min($maxBytes, self::MAX_REQUEST_BYTES)) {
-            throw new InvalidGatewayActorAssertion;
+            throw new InvalidMcpJson;
         }
 
         try {
             $object = json_decode($json, false, self::MAX_DEPTH, JSON_THROW_ON_ERROR);
             if (! $object instanceof stdClass) {
-                throw new InvalidGatewayActorAssertion;
+                throw new InvalidMcpJson;
             }
 
             // Native decoding checks grammar and depth but silently overwrites duplicate keys.
@@ -37,7 +36,7 @@ final class StrictGatewayJson
 
             return $object;
         } catch (JsonException) {
-            throw new InvalidGatewayActorAssertion;
+            throw new InvalidMcpJson;
         }
     }
 
@@ -76,7 +75,7 @@ final class StrictGatewayJson
                 $this->skipString($json, $offset);
                 $key = '#'.json_decode(substr($json, $start, $offset - $start), false, self::MAX_DEPTH, JSON_THROW_ON_ERROR);
                 if (isset($keys[$key])) {
-                    throw new InvalidGatewayActorAssertion;
+                    throw new InvalidMcpJson;
                 }
                 $keys[$key] = true;
                 $offset += strspn($json, self::WHITESPACE, $offset) + 1; // Colon.

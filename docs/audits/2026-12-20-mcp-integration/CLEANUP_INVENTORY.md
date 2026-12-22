@@ -42,6 +42,8 @@ The strict JSON decoder itself is **not** to be deleted; move and preserve it. T
 
 Do not remove `category_creation_receipts` or `mcp_idempotency_records`: both are active. Do not remove their migrations.
 
+Execution preflight for MCP03-03: `git grep` found no runtime consumer beyond the historical migration, but `tests/Feature/Gateway/GatewayLegacyRestCredentialMigrationTest.php` inserts and verifies a replay row. Preserve that historical fixture and account for it in any separately approved retirement. Deployment state was not inspected; see the [cleanup checklist](../../plans/mcp-cleanup/README.md).
+
 ## 4. KEEP — explicitly protected implementation
 
 Do not remove, rename, relocate or rewrite these working MCP/Finance components as part of this cleanup:
@@ -68,6 +70,8 @@ Keep current MCP suites and adapt only tests directly affected by changed class 
 - `tests/Feature/Mcp/FinanceWriteConcurrencyTest.php`
 - Existing Finance read/write/idempotency tests.
 
+Execution preflight for MCP02-02: `tests/Unit/Repositories/FinanceSearchParityTest.php` directly constructs and calls both read Tools. Update only its request argument wiring alongside the two focused Tool tests; retain all parity assertions.
+
 Required additions:
 1. Technical PAT resolution through the new Application boundary; project binding, abilities, revocation and invalid credential cases.
 2. Delegated PAT owner, purpose, ability, expiry, revocation and request-scope isolation.
@@ -92,17 +96,17 @@ Do not delete tests because they are old. Remove only test code whose feature ha
 
 ## 7. Completion checklist
 
-- [ ] Every MODIFY path still exists and its diff matches this inventory.
-- [ ] The only source deletion is the replaced actor-assertion exception after zero-reference proof.
-- [ ] The strict JSON decoder is moved, not removed.
-- [ ] All six Tools remain registered and their contracts remain stable.
-- [ ] The dual PAT authentication and actor isolation regressions pass.
-- [ ] Finance write concurrency, transaction rollback and idempotency regressions pass.
-- [ ] Category receipt migration rehearsal passes in isolated MySQL.
+- [x] Every MODIFY path still exists and its diff matches this inventory.
+- [x] The only source deletion is the replaced actor-assertion exception; no active source, configuration or test references remain.
+- [x] The strict JSON decoder is moved, not removed.
+- [x] All six Tools remain registered and their contracts remain stable.
+- [x] The dual PAT authentication and actor isolation regressions pass.
+- [x] Finance write concurrency, transaction rollback and idempotency regressions pass.
+- [x] Category receipt migration rehearsal passes in isolated MySQL.
 - [ ] Old replay table is dropped only if separately approved and deployment preflight passes.
-- [ ] Old HMAC documents are clearly historical; current auth docs match source.
-- [ ] No protected legacy WhatsApp Business file changes.
-- [ ] Agent reports exact changed/deleted files, tests run and evidence. No claim of success without command output.
+- [x] Old HMAC documents are clearly historical; current auth docs match source.
+- [x] No protected legacy WhatsApp Business file changes.
+- [x] Exact changed/deleted files, commands and results are recorded in [MCP04 acceptance](../../plans/mcp-cleanup/HISTORY.md#mcp04-acceptance).
 
 ## 8. Commit discipline
 

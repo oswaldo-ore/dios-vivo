@@ -25,6 +25,7 @@ use App\Modules\Gateway\Application\Contracts\GatewayProjectSettingsClientInterf
 use App\Modules\Gateway\Application\Contracts\GatewayDelegatedTokenStoreInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayLoginCompletionClaimInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayQrEncoder;
+use App\Modules\Gateway\Application\Contracts\GatewayTechnicalPrincipalResolverInterface;
 use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
 use App\Modules\Gateway\Domain\Contracts\GatewayTechnicalTokenRepositoryInterface;
 use App\Modules\Gateway\Infrastructure\Adapters\FileGatewayLifecycleLock;
@@ -32,6 +33,7 @@ use App\Modules\Gateway\Infrastructure\Adapters\EncryptedGatewayLoginContextStor
 use App\Modules\Gateway\Infrastructure\Adapters\CacheGatewayLoginCompletionClaim;
 use App\Modules\Gateway\Infrastructure\Adapters\GatewayLoginCallbackEncoder;
 use App\Modules\Gateway\Infrastructure\Adapters\SanctumGatewayDelegatedTokenStore;
+use App\Modules\Gateway\Infrastructure\Adapters\SanctumGatewayTechnicalPrincipalResolver;
 use App\Modules\Gateway\Infrastructure\Adapters\GatewayQrImageEncoder;
 use App\Modules\Gateway\Infrastructure\Clients\GatewayRestAssistantClient;
 use App\Modules\Gateway\Infrastructure\Repositories\GatewayIntegrationRepository;
@@ -62,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(GatewayProjectSettingsClientInterface::class, GatewayRestAssistantClient::class);
         $this->app->bind(GatewayIntegrationRepositoryInterface::class, GatewayIntegrationRepository::class);
         $this->app->bind(GatewayTechnicalTokenRepositoryInterface::class, SanctumGatewayTechnicalTokenRepository::class);
+        $this->app->bind(GatewayTechnicalPrincipalResolverInterface::class, SanctumGatewayTechnicalPrincipalResolver::class);
         $this->app->bind(GatewayLifecycleLock::class, FileGatewayLifecycleLock::class);
         $this->app->bind(GatewayLoginContextStoreInterface::class, EncryptedGatewayLoginContextStore::class);
         $this->app->bind(GatewayLoginCallbackClientInterface::class, GatewayRestAssistantClient::class);
