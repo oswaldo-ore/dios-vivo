@@ -4,122 +4,107 @@ declare(strict_types=1);
 
 namespace App\Modules\Gateway\Application\WhatsApp\Services;
 
-use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
 use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException;
 use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException as Failure;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
+use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
+use Closure;
 
-/** @phpstan-import-type Connection from GatewayAssistantContext */
+/**
+ * Coordinates verified observations and durable guards; Actions decide what to do with them.
+ *
+ * @phpstan-type Pending array{generation: int, operation: 'disconnect'|'reconnect'}|array{operation: 'disconnect'|'reconnect'|'qr', before: string, acknowledged: bool}
+ */
 final readonly class ChangeWhatsAppConnection
 {
     public function __construct(
         private GatewayAssistantContext $assistant,
-        private GatewayAssistantClient $client,
         private GatewayLifecycleLock $lock,
     ) {}
 
     /**
-     * @param 'disconnect'|'reconnect' $operation
-     * @return Connection
+     * Read-only callers still check the bound account ID and reconcile existing markers,
+     * but skip the project identity preflight required before a remote side effect.
+     *
+     * @template T
+     * @param Closure(GatewayAssistantConfiguration, string, WhatsAppAccountStatus, Pending|null): T $work
+     * @return T
      */
-    public function execute(string $operation, int $expected_generation): array
+    public function withStatus(Closure $work, bool $readOnly = false): mixed
     {
-        return $this->lock->synchronized(function () use ($operation, $expected_generation): array {
+        return $this->lock->synchronized(function () use ($work, $readOnly): mixed {
             $configuration = $this->assistant->selected();
-            $before = $this->assistant->status($configuration);
-            if ($before['generation'] !== $expected_generation) {
-                throw new Failure(Failure::STALE_GENERATION);
+            if (!$readOnly) {
+                $this->assistant->projectIdentity($configuration);
             }
-            if ($before['state'] === 'UNKNOWN') {
-                throw new Failure(Failure::UNKNOWN_STATE);
-            }
+            $state = $this->assistant->status($configuration);
+            $scope = GatewayAssistantContext::scope($configuration);
+            $pending = $this->lock->pending($scope);
 
-            $scope = hash('sha256', $configuration->gateway_project_id."\0".strtolower($configuration->gateway_account_id));
-            $this->checkPending($scope, $before, $operation);
-            if ($this->isTarget($operation, $before['state'])) {
-                return $before;
+            if ($pending !== null && $this->confirmed($pending, $state)) {
+                $this->lock->clearPending($scope);
+                $pending = null;
             }
 
-            $this->lock->markPending($scope, $expected_generation, $operation);
-
-            return $this->attempt($configuration, $scope, $expected_generation, $operation);
+            return $work($configuration, $scope, $state, $pending);
         });
     }
 
     /**
-     * @param Connection $current
-     * @param 'disconnect'|'reconnect' $operation
+     * @template T
+     * @param 'disconnect'|'reconnect'|'qr' $operation
+     * @param Closure(): T $send
+     * @return T
      */
-    private function checkPending(string $scope, array $current, string $operation): void
+    public function attempt(string $scope, string $operation, WhatsAppAccountStatus $before, Closure $send, bool $restoreReconnect = false): mixed
     {
-        $pending = $this->lock->pending($scope);
-        if ($pending === null || $pending['generation'] < $current['generation']) {
-            return;
-        }
-
-        if ($pending['generation'] === $current['generation']
-            && $pending['operation'] === $operation
-            && $this->confirms($operation, $pending['generation'], $current)) {
-            // Only the same operation can no-op; Gateway may still advance the generation.
-            return;
-        }
-
-        throw new Failure(Failure::OUTCOME_UNKNOWN);
-    }
-
-    /**
-     * @param 'disconnect'|'reconnect' $operation
-     * @return Connection
-     */
-    private function attempt(
-        GatewayAssistantConfiguration $configuration,
-        string $scope,
-        int $generation,
-        string $operation,
-    ): array {
-        $correlation_id = null;
+        $this->lock->markPending($scope, $operation, $before->value);
         try {
-            $after = GatewayAssistantContext::connection(match ($operation) {
-                'disconnect' => $this->client->disconnect($configuration),
-                'reconnect' => $this->client->reconnect($configuration),
-            });
-            if ($this->confirms($operation, $generation, $after)) {
-                return $after;
-            }
+            return $send();
         } catch (GatewayAssistantException $failure) {
-            if (!GatewayAssistantContext::mayHaveMutated($failure)) {
-                $this->lock->clearPending($scope);
-
-                throw GatewayAssistantContext::clientFailure($failure);
+            if (GatewayAssistantContext::mayHaveMutated($failure)) {
+                throw new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id);
             }
 
-            $correlation_id = $failure->correlation_id;
+            $this->restoreOrClear($scope, $restoreReconnect);
+            throw GatewayAssistantContext::clientFailure($failure);
         }
-
-        try {
-            $observed = $this->assistant->status($configuration);
-        } catch (Failure $failure) {
-            throw new Failure(Failure::OUTCOME_UNKNOWN, $correlation_id ?? $failure->correlation_id);
-        }
-
-        if ($this->confirms($operation, $generation, $observed)) {
-            return $observed;
-        }
-
-        throw new Failure(Failure::OUTCOME_UNKNOWN, $correlation_id);
     }
 
-    /** @param Connection $observed */
-    private function confirms(string $operation, int $generation, array $observed): bool
+    public function acknowledgeReconnect(string $scope): void
     {
-        // Gateway bumps the generation only after the reconnect provider call returns.
-        return $this->isTarget($operation, $observed['state'])
-            && ($operation === 'reconnect' ? $observed['generation'] > $generation : $observed['generation'] >= $generation);
+        $this->lock->markPending($scope, 'reconnect', WhatsAppAccountStatus::Disconnected->value, acknowledged: true);
     }
 
-    private function isTarget(string $operation, string $state): bool
+    public function finishQr(string $scope, bool $restoreReconnect): void
     {
-        return $operation === 'disconnect' ? $state === 'DISCONNECTED' : in_array($state, ['CONNECTED', 'CONNECTING'], true);
+        $this->restoreOrClear($scope, $restoreReconnect);
+    }
+
+    private function restoreOrClear(string $scope, bool $restoreReconnect): void
+    {
+        if ($restoreReconnect) {
+            $this->acknowledgeReconnect($scope);
+        } else {
+            $this->lock->clearPending($scope);
+        }
+    }
+
+    /** @param Pending $pending */
+    private function confirmed(array $pending, WhatsAppAccountStatus $state): bool
+    {
+        if (!isset($pending['before']) || $state->value === $pending['before']) {
+            // Old generation-based markers have no comparable baseline. Preserve them.
+            return false;
+        }
+
+        return match ($pending['operation']) {
+            'disconnect' => $state === WhatsAppAccountStatus::Disconnected,
+            'reconnect' => in_array($state, [WhatsAppAccountStatus::Connecting, WhatsAppAccountStatus::Connected], true),
+            'qr' => $state === WhatsAppAccountStatus::Connected
+                || ($pending['before'] === WhatsAppAccountStatus::Disconnected->value && $state === WhatsAppAccountStatus::Connecting),
+            default => false,
+        };
     }
 }

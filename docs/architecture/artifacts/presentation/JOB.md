@@ -26,7 +26,7 @@ presentation. `app/Modules/{Module}/Presentation/Jobs/`
 - One job per responsibility; delegate to Action.
 - Coordinator belongs in Application/Workflows; dispatch through port.
 - Reauthorize trusted actor on execution; define retry and persistent idempotency before enabling writes.
-- A possible Finance Job consumer stores only a server-owned durable execution-context reference, resolves it server-side during handling, and invokes the same `RegisterIncomeAction`/`RegisterIncomeDTO` as MCP. This is illustrative, not a current production Job. Never serialize an arbitrary actor ID as authority or accept an operation enum from payload.
+- A possible Finance Job consumer stores only a server-owned durable execution-context reference, resolves it server-side during handling, and invokes the corresponding Action with its input DTO. Never serialize an arbitrary user ID as authority or accept an operation enum from the payload.
 
 ## Example
 `RegisterIncomeJob.php` (illustrative target PHP; not existing schema).
@@ -54,7 +54,7 @@ final class RegisterIncomeJob implements ShouldQueue {
 }
 ```
 
-The resolved DTO contains trusted `FinancialActor` context and validated typed fields. This delegates a possible queued invocation; it adds no job orchestration or business policy. See the same Action's [MCP](TOOL.md) and possible [HTTP](CONTROLLER.md) consumers.
+The resolved DTO contains a trusted user ID string and validated typed fields. This delegates a possible queued invocation; it adds no job orchestration or business policy.
 
 ## Testing
 Test dispatch, retry and duplicate delivery.

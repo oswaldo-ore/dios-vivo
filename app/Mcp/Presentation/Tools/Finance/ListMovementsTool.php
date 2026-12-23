@@ -7,7 +7,7 @@ namespace App\Mcp\Presentation\Tools\Finance;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Finance\Application\Movements\Actions\SearchMovementsAction;
 use App\Modules\Finance\Application\Movements\DTOs\MovementSearchDTO;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
+use App\Modules\Finance\Domain\Enums\MovementType;
 use App\Modules\Finance\Domain\Exceptions\InvalidMovementPeriod;
 use App\Modules\Finance\Domain\Exceptions\MovementResultLimit;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -41,7 +41,7 @@ final class ListMovementsTool extends Tool
             'date_start' => $schema->string()->format('date'),
             'date_end' => $schema->string()->format('date'),
             'category_id' => $schema->integer()->min(0)->default(0),
-            'type' => $schema->string()->enum(['ingreso', 'egreso']),
+            'type' => $schema->string()->enum(array_column(MovementType::cases(), 'value')),
             'page' => $schema->integer()->min(1)->max(1000)->default(1),
             'per_page' => $schema->integer()->min(1)->max(100)->default(25),
         ];
@@ -54,18 +54,25 @@ final class ListMovementsTool extends Tool
             return Response::error('actor_required');
         }
 
-        $rules = MovementSearchDTO::rules();
-        if (array_diff_key($request->all(), $rules) !== []) {
+        $arguments = $request->all();
+        $argumentRules = array_diff_key(MovementSearchDTO::rules(), ['user_id' => true]);
+        if (array_diff_key($arguments, $argumentRules) !== []) {
             return Response::error('invalid_arguments');
         }
 
         try {
-            $data = $request->validate($rules, MovementSearchDTO::messages());
-        } catch (ValidationException) {
-            return Response::error('invalid_arguments');
+            $input = MovementSearchDTO::from(['user_id' => $actor->gatewayActorId()] + $arguments);
+        } catch (ValidationException $failure) {
+            foreach ($failure->validator->failed() as $field => $rules) {
+                if (! in_array($field, ['date_start', 'date_end'], true)
+                    || array_diff_key($rules, ['Regex' => true, 'DateFormat' => true]) !== []) {
+                    return Response::error('invalid_arguments');
+                }
+            }
+
+            return Response::error('invalid_period');
         }
 
-        $input = MovementSearchDTO::fromValidated(new FinancialActor($actor->gatewayActorId()), $data);
         $now = Date::now($this->config->get('app.timezone', 'UTC'))->toDateTimeImmutable();
 
         try {
@@ -74,13 +81,18 @@ final class ListMovementsTool extends Tool
                 $description = Str::limit($item['description'], 80);
 
                 return "{$item['date']} · {$item['type']} · {$item['amount']} · {$description}";
-            }, array_slice($result['items'], 0, 5));
+            }, array_slice($result->items, 0, 5));
             $summary = $lines === [] ? 'No encontré movimientos en esta página.' : "Movimientos:\n- ".implode("\n- ", $lines);
-            if ($result['total'] > count($lines)) {
-                $summary .= "\nCoincidencias en total: {$result['total']}.";
+            if ($result->total > count($lines)) {
+                $summary .= "\nCoincidencias en total: {$result->total}.";
             }
 
-            return GatewayMcpReadResult::make($result, $summary);
+            return GatewayMcpReadResult::make([
+                'items' => $result->items,
+                'page' => $result->page,
+                'per_page' => $result->per_page,
+                'total' => $result->total,
+            ], $summary);
         } catch (InvalidMovementPeriod) {
             return Response::error('invalid_period');
         } catch (MovementResultLimit) {

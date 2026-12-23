@@ -18,7 +18,7 @@ Remove only assistant-specific code proven obsolete after WHI01 replacements. Do
 
 ## Tasks
 
-- [ ] **WHI02-01 — Finalize exact removal set.**
+- [x] **WHI02-01 — Finalize exact removal set.**
   - Objective: review each REMOVE/REPLACE/BLOCKED row against current source and produce a bounded deletion list.
   - Depends on: WHI01 phase acceptance
   - Complexity: high
@@ -31,9 +31,9 @@ Remove only assistant-specific code proven obsolete after WHI01 replacements. Do
   - Expected files / shared resources: exact candidate paths, imports, bindings, routes, Blade/JS, Composer/env/deployment references.
   - Acceptance: each candidate has no unsupported consumer or has tested replacement; shared consumers explicitly retained; no wildcard deletion.
   - Required tests: none; static evidence only.
-  - Evidence: pending.
+   - Evidence: repository-wide `git grep` found only the four inventoried renewal artifacts, exclusive route/import, port/client stub, renewal-only service stub and matching transport test; panel tests contain negative assertions only. Verified normal QR uses the shared service from Show QR and Reconnect. No obsolete Gateway environment reader or dependency was found.
 
-- [ ] **WHI02-02 — Replace obsolete assistant-only components.**
+- [x] **WHI02-02 — Replace obsolete assistant-only components.**
   - Objective: replace only exact REPLACE paths with the WHI01 implementation.
   - Depends on: WHI02-01
   - Complexity: high
@@ -46,9 +46,9 @@ Remove only assistant-specific code proven obsolete after WHI01 replacements. Do
   - Expected files / shared resources: only the approved replacement list.
   - Acceptance: new implementation is the sole supported assistant panel route/DI path; parity is proven; old component has no remaining consumers.
   - Required tests: replacement contract and affected Feature regressions.
-  - Evidence: pending.
+   - Evidence: route listing shows six Gateway WhatsApp routes, with ordinary QR dispatched through its existing POST controller and no renewal route. Transport and lifecycle suites passed after cutover.
 
-- [ ] **WHI02-03 — Remove proven obsolete assistant-only code/configuration.**
+- [x] **WHI02-03 — Remove proven obsolete assistant-only code/configuration.**
   - Objective: delete only exact REMOVE paths, stale assistant-only settings and exclusive dependencies after replacement is active.
   - Depends on: WHI02-02
   - Complexity: high
@@ -61,7 +61,7 @@ Remove only assistant-specific code proven obsolete after WHI01 replacements. Do
   - Expected files / shared resources: exact paths added to accepted removal list by WHI02-01.
   - Acceptance: repository-wide search proves no stale imports, bindings, routes, views, JS hooks, env readers, package refs, tests or active docs; no protected Business consumer is changed.
   - Required tests: affected Unit/Feature suites, route listing, container resolution and reference checks.
-  - Evidence: pending.
+   - Evidence: the four inventoried PHP files, exclusive route, port/client method, service stub and standalone renewal test were removed. Runtime reference search found no retired WhatsApp route, wire fields or browser hooks. Business route listing retained nine routes; protected source and migrations had no diff.
 
 ## Phase Acceptance
 - Inventory names every removed/replaced file and its replacement.

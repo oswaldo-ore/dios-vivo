@@ -11,10 +11,10 @@ Server: metadata and explicit Tool registration. Tool: input/output schema, boun
 ## Flow
 MCP Client → authenticated route → Server → Tool → DTO → Application Action → Domain contract → Infrastructure Repository → structured MCP response.
 
-MCP is an inbound Presentation adapter, not a business module. Finance Actions remain transport-independent. The existing MCP Tool invokes the shared Action/DTO contract; HTTP and Job adapters are possible consumers, not assertions that such callers currently exist. No direct Model/DB access or business rules in Tools. Derive a trusted `FinancialActor` from authenticated context; never trust caller-supplied identity. Actor identity is not authorization: preserve existing business policy, bounded reads, safe errors and persistent idempotency for writes.
+MCP is an inbound Presentation adapter, not a business module. Finance Actions remain transport-independent; web and MCP share the batch Action and DTO. No direct Model/DB access or business rules in Tools. Derive the user ID from the verified delegated user and pass it as a string. Never accept caller-supplied identity. Preserve business authorization, bounded reads, safe errors and persistent idempotency for writes.
 
 ## Current Tool catalog
-The MCP server registers exactly six Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, `register_income`, and `register_expense`. `create_category` adds a subcategory under Ingreso or Egreso without registering a ledger movement. [Historical DV03](../plans/mcp-gateway/phases/DV03_FINANCIAL_WRITES.md) records the original five-tool delivery. No custom catalog, ToolSearch, Resources, Prompts, Apps, Skills, streaming, or local STDIO.
+The MCP server registers five Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, and `register_movements`. Category creation does not register a ledger movement. [DV09](../plans/mcp-gateway/phases/DV09_BULK_MOVEMENTS.md#contract) defines the single batch write and its result. SDK registration remains the only discovery catalog.
 
 ## Testing
 SDK server/tool tests, HTTP authentication tests, synthetic DB fixtures and MCP Inspector. Test discovery, schemas, identity, isolation, happy paths, failures, write idempotency/concurrency/rollback and full HTTP/Blade regressions. External services are mocked; tests must not access external networks.
@@ -29,4 +29,4 @@ The [delegated authentication contract (C05)](../plans/gateway-delegated-authent
 
 [C06](../plans/gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery) defines the protocol, error and recovery behavior. The former MCP HMAC actor assertion and its replay verifier are not part of the current contract.
 
-The Tool consumes the verified user from the current HTTP request and passes it explicitly to its DTO and Action. The project panel's MCP configuration and read-only catalog use scoped Gateway REST, not this MCP endpoint. Only Gateway discovers tools under a valid delegated session; viewing the cached catalog in the panel executes no financial operation.
+The Tool consumes the verified user from the current HTTP request and passes it explicitly to its DTO and Action. The Dios Vivo panel uses scoped Gateway REST for MCP configuration only; it does not display a catalog or execute Tools. Gateway discovers tools using both MCP credentials under a valid delegated session.

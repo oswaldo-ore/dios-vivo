@@ -12,20 +12,9 @@ final readonly class StoreGatewayLoginContextAction
 {
     public function __construct(private GatewayLoginContextStoreInterface $contexts) {}
 
-    /**
-     * @return array{status: string, next_path?: string}
-     */
     public function execute(
         #[SensitiveParameter] GatewayLoginContextDTO $context,
-    ): array {
-        $status = $this->contexts->persist($context);
-        if ($status !== 'stored') {
-            return ['status' => $status];
-        }
-
-        return [
-            'status' => 'stored',
-            'next_path' => '/admin/login',
-        ];
+    ): bool {
+        return $this->contexts->persist($context) === 'stored';
     }
 }

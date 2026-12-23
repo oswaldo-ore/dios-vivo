@@ -6,6 +6,7 @@ namespace App\Modules\Gateway\Infrastructure\Adapters;
 
 use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
 use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException as Failure;
+use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
 use Closure;
 use Illuminate\Contracts\Config\Repository;
 use Throwable;
@@ -59,25 +60,31 @@ final class FileGatewayLifecycleLock implements GatewayLifecycleLock
             throw new Failure(Failure::COORDINATION_UNAVAILABLE);
         }
 
-        if (!is_array($pending) || count($pending) !== 2
-            || !is_int($pending['generation'] ?? null) || $pending['generation'] < 0
-            || !in_array($pending['operation'] ?? null, ['disconnect', 'reconnect'], true)) {
-            throw new Failure(Failure::COORDINATION_UNAVAILABLE);
+        if (is_array($pending) && count($pending) === 2
+            && is_int($pending['generation'] ?? null) && $pending['generation'] >= 0
+            && in_array($pending['operation'] ?? null, ['disconnect', 'reconnect'], true)) {
+            return $pending;
         }
 
-        return $pending;
+        if (is_array($pending) && count($pending) === 3 && array_key_exists('before', $pending)
+            && is_bool($pending['acknowledged'] ?? null)
+            && self::validRecord($pending['operation'] ?? null, $pending['before'], $pending['acknowledged'])) {
+            return $pending;
+        }
+
+        throw new Failure(Failure::COORDINATION_UNAVAILABLE);
     }
 
-    public function markPending(string $scope, int $generation, string $operation): void
+    public function markPending(string $scope, string $operation, string $before, bool $acknowledged = false): void
     {
         $record = $this->recordPath($scope);
-        if ($generation < 0 || !in_array($operation, ['disconnect', 'reconnect'], true)) {
+        if (!self::validRecord($operation, $before, $acknowledged)) {
             throw new Failure(Failure::COORDINATION_UNAVAILABLE);
         }
 
         $temporary = $record.'.tmp';
         try {
-            $body = json_encode(['generation' => $generation, 'operation' => $operation], JSON_THROW_ON_ERROR);
+            $body = json_encode(['operation' => $operation, 'before' => $before, 'acknowledged' => $acknowledged], JSON_THROW_ON_ERROR);
             $handle = @fopen($temporary, 'wb');
             if ($handle === false) {
                 throw new Failure(Failure::COORDINATION_UNAVAILABLE);
@@ -99,6 +106,18 @@ final class FileGatewayLifecycleLock implements GatewayLifecycleLock
             @unlink($temporary);
             throw new Failure(Failure::COORDINATION_UNAVAILABLE);
         }
+    }
+
+    private static function validRecord(mixed $operation, mixed $before, bool $acknowledged): bool
+    {
+        $status = is_string($before) ? WhatsAppAccountStatus::tryFrom($before) : null;
+
+        return match ($operation) {
+            'disconnect' => in_array($status, [WhatsAppAccountStatus::Connecting, WhatsAppAccountStatus::Connected], true) && !$acknowledged,
+            'reconnect' => $status === WhatsAppAccountStatus::Disconnected,
+            'qr' => in_array($status, [WhatsAppAccountStatus::Disconnected, WhatsAppAccountStatus::Connecting], true) && !$acknowledged,
+            default => false,
+        };
     }
 
     public function clearPending(string $scope): void

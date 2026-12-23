@@ -1,13 +1,13 @@
 (() => {
     const panel = document.getElementById('gateway-whatsapp');
-    if (!panel) {
+    const startForm = document.getElementById('gateway-whatsapp-start');
+    if (!panel || !startForm) {
         return;
     }
 
-    const startForm = document.getElementById('gateway-whatsapp-start');
+    const startButton = startForm.querySelector('button');
     const controls = document.getElementById('gateway-whatsapp-controls');
     const selection = document.getElementById('gateway-whatsapp-selection');
-    const providerLabel = document.getElementById('gateway-whatsapp-provider-label');
     const status = document.getElementById('gateway-whatsapp-state');
     const message = document.getElementById('gateway-whatsapp-message');
     const qr = document.getElementById('gateway-whatsapp-qr');
@@ -16,8 +16,8 @@
     const qrStatus = document.getElementById('gateway-whatsapp-qr-status');
     const buttons = [...panel.querySelectorAll('[data-operation]')];
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
-    const providerLabels = {evolution: 'Evolution'};
-    const stateLabels = {
+    const labels = {
+        PROVISIONING: 'Preparando la cuenta',
         CONNECTED: 'Conectado',
         CONNECTING: 'Conectando',
         DISCONNECTED: 'Desconectado',
@@ -25,99 +25,169 @@
     };
     const messages = {
         conflict: 'Gateway no permite esta operación en el estado actual.',
-        invalid_request: 'Comprueba los datos antes de continuar.',
-        outcome_unknown: 'Gateway no confirmó la operación. Consulta el estado antes de volver a operar.',
-        stale_state: 'El estado cambió. Revísalo antes de confirmar otra operación.',
+        invalid_request: 'No se pudo validar la solicitud.',
+        outcome_unknown: 'Gateway no confirmó la operación. No vuelvas a iniciarla mientras esté pendiente.',
         busy: 'Hay una operación en curso. Espera a que termine.',
     };
+    const failureMessage = 'No se pudo completar la operación de WhatsApp.';
+    const imagePattern = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+    const pendingOperations = [null, 'disconnect', 'reconnect', 'qr'];
 
     let selected = panel.dataset.selected === 'true';
-    let state = 'UNKNOWN';
-    let generation = null;
-    let connectionMethod = null;
-    let busy = false;
-    let qrExpiryTimer;
+    let state = Object.hasOwn(labels, panel.dataset.state) ? panel.dataset.state : 'UNKNOWN';
+    let pending = pendingOperations.includes(panel.dataset.pending) ? panel.dataset.pending : null;
+    let busy = null;
+    let requestController;
+    let active = true;
+    let version = 0;
+    let watching = null;
+    let deadlineTimer;
+    let pollTimer;
+    let qrNotice = '';
+
+    function canOperate(operation) {
+        if (!active) {
+            return false;
+        }
+        if (operation === 'close') {
+            return watching !== null || (busy === 'qr' && qrNotice === '');
+        }
+        if (busy) {
+            return false;
+        }
+        if (operation === 'status' || operation === 'start') {
+            return operation === 'status' ? selected && watching !== null : !selected;
+        }
+        if (!selected || state === 'UNKNOWN' || state === 'PROVISIONING') {
+            return false;
+        }
+        // The server distinguishes acknowledged reconnects from uncertain ones before issuing QR.
+        if (pending && !(operation === 'qr' && pending === 'reconnect')) {
+            return false;
+        }
+        return operation === 'reconnect' ? state === 'DISCONNECTED' : (
+            operation === 'disconnect' ? state !== 'DISCONNECTED' : operation === 'qr' && state !== 'CONNECTED'
+        );
+    }
 
     function updateControls() {
         startForm.hidden = selected;
-        startForm.querySelector('button').disabled = busy;
+        startButton.disabled = !canOperate('start');
         controls.hidden = !selected;
         qrControls.hidden = !selected;
         qrPending.hidden = selected;
+        if (status.textContent !== labels[state]) {
+            status.textContent = labels[state];
+        }
 
-        let qrMessage = '';
-        if (state === 'CONNECTED') {
-            qrMessage = 'WhatsApp ya está conectado. No hace falta escanear un código.';
+        let text = qrNotice;
+        if (busy === 'qr' && !text) {
+            text = 'Solicitando código QR…';
         } else if (state === 'UNKNOWN') {
-            qrMessage = 'El código estará disponible cuando Gateway confirme el estado de la cuenta.';
-        } else if (connectionMethod !== 'qr') {
-            qrMessage = 'El proveedor no requiere un código QR.';
+            text = 'Vuelve al panel para consultar el estado de la cuenta.';
+        } else if (pending && pending !== 'reconnect') {
+            text = watching ? 'Consultando el estado sin repetir la operación.' : 'Operación pendiente. Vuelve al panel para consultar el estado.';
+        } else if (state === 'CONNECTED') {
+            text = 'WhatsApp ya está conectado.';
+        } else if (state === 'PROVISIONING') {
+            text = 'Espera a que Gateway prepare la cuenta.';
+        } else if (pending === 'reconnect' && !text) {
+            text = 'Reconexión pendiente. Puedes consultar si el código QR ya está disponible.';
         }
-        if (qrStatus.textContent !== qrMessage) {
-            qrStatus.textContent = qrMessage;
+        if (qrStatus.textContent !== text) {
+            qrStatus.textContent = text;
         }
-
-        const unavailable = busy || generation === null || state === 'UNKNOWN';
         for (const button of buttons) {
-            const operation = button.dataset.operation;
-            const requiresQr = isQrOperation(operation);
-            button.hidden = requiresQr && connectionMethod !== 'qr';
-            button.disabled = unavailable || button.hidden || (operation === 'reconnect' && state !== 'DISCONNECTED')
-                || (requiresQr && state === 'CONNECTED')
-                || (operation === 'disconnect' && state === 'DISCONNECTED');
+            button.disabled = !canOperate(button.dataset.operation);
+            if (button.dataset.operation === 'close') {
+                button.hidden = button.disabled;
+            }
         }
     }
 
-    function isQrOperation(operation) {
-        return operation === 'qr' || operation === 'renew';
-    }
-
-    function clearQr() {
-        window.clearTimeout(qrExpiryTimer);
+    function stopWatching() {
+        window.clearTimeout(deadlineTimer);
+        window.clearTimeout(pollTimer);
+        watching = null;
         qr.removeAttribute('src');
         qr.hidden = true;
+        qrNotice = '';
     }
 
-    function showQr(result) {
-        clearQr();
-        if (result.expires_at !== null) {
-            const remaining = Date.parse(result.expires_at) - Date.now();
-            if (!Number.isFinite(remaining) || remaining <= 0) {
-                showMessage('El código QR venció. Renueva el código para continuar.');
-                return;
-            }
-            qrExpiryTimer = window.setTimeout(clearQr, Math.min(remaining, 2147483647));
+    function cancelWatching(notice) {
+        version++;
+        if (busy === 'status' || busy === 'qr') {
+            requestController.abort();
         }
-        qr.src = result.image;
-        qr.hidden = false;
+        stopWatching();
+        qrNotice = notice;
+        updateControls();
     }
 
-    function updateStatus(result) {
-        state = Object.hasOwn(stateLabels, result.state) ? result.state : 'UNKNOWN';
-        const previousGeneration = generation;
-        generation = Number.isSafeInteger(result.generation) ? result.generation : null;
-        if (status.textContent !== stateLabels[state]) {
-            status.textContent = stateLabels[state];
+    function watch(operation, image = null) {
+        watching = operation;
+        if (image !== null) {
+            qr.src = image;
+            qr.hidden = false;
         }
-        if (generation !== previousGeneration || state === 'CONNECTED' || state === 'UNKNOWN') {
-            clearQr();
+        deadlineTimer = window.setTimeout(() => {
+            cancelWatching(operation === 'qr'
+                ? 'El código dejó de mostrarse. Puedes solicitar otro.'
+                : 'Terminó la espera. Vuelve al panel para consultar el estado.');
+        }, 60_000);
+        schedulePoll();
+    }
+
+    function schedulePoll() {
+        window.clearTimeout(pollTimer);
+        if (active && watching !== null) {
+            const scheduled = version;
+            pollTimer = window.setTimeout(() => {
+                if (scheduled === version) {
+                    operate('status');
+                }
+            }, 5000);
         }
     }
 
-    function updateAccount(result) {
-        providerLabel.textContent = Object.hasOwn(providerLabels, result.provider)
-            ? providerLabels[result.provider]
-            : 'Proveedor no disponible';
-        connectionMethod = result.connection_method ?? null;
-        if (connectionMethod !== 'qr') {
-            clearQr();
+    function updateStatus(nextState, nextPending) {
+        const keepQr = (nextState === state || (state === 'DISCONNECTED' && nextState === 'CONNECTING'))
+            && ['DISCONNECTED', 'CONNECTING'].includes(nextState)
+            && [null, 'reconnect'].includes(nextPending);
+        if ((watching === 'qr' && !keepQr)
+            || (watching === 'disconnect' && nextState === 'DISCONNECTED')
+            || (watching === 'reconnect' && ['CONNECTING', 'CONNECTED'].includes(nextState))) {
+            stopWatching();
         }
-        updateStatus(result);
+        state = nextState;
+        pending = nextPending;
     }
 
-    function statusUnavailable() {
-        connectionMethod = null;
-        updateStatus({state: 'UNKNOWN'});
+    function handleConnectionResult(operation, result) {
+        const outcomes = ['qr_available', 'pending', 'already_open', 'success', 'already_connected', 'already_connecting'];
+        if (!outcomes.includes(result?.outcome) || !(result.image === null
+            || (typeof result.image === 'string' && imagePattern.test(result.image)))) {
+            throw new Error(failureMessage);
+        }
+        if (result.outcome === 'already_connected' || result.outcome === 'already_connecting') {
+            updateStatus(result.outcome === 'already_connected' ? 'CONNECTED' : 'CONNECTING', null);
+            return;
+        }
+        if (operation === 'reconnect') {
+            pending = 'reconnect';
+        }
+        if (result.image !== null) {
+            watch('qr', result.image);
+        } else if (operation === 'reconnect') {
+            qrNotice = 'Consultando el estado de la reconexión…';
+            watch('reconnect');
+        } else {
+            qrNotice = 'Gateway todavía no ha entregado un código QR. Puedes solicitarlo otra vez.';
+        }
+    }
+
+    function close() {
+        cancelWatching('Se cerró el código QR o se detuvo la espera.');
     }
 
     function showMessage(text) {
@@ -125,117 +195,139 @@
         message.hidden = !text;
     }
 
-    async function request(operation, body) {
-        const response = await fetch(panel.dataset[operation], {
-            method: operation === 'status' ? 'GET' : 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrf,
-            },
-            body: body === undefined ? undefined : JSON.stringify(body),
-        });
-        if (response.status === 423) {
-            window.location.assign(panel.dataset.passwordConfirm);
-            return null;
-        }
-        const json = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            const text = Object.hasOwn(messages, json.code) ? messages[json.code] : 'No se pudo completar la operación de WhatsApp.';
-            return {error: text};
-        }
-        return json.data;
-    }
-
     async function operate(operation, body) {
-        if (busy || (isQrOperation(operation) && connectionMethod !== 'qr')) {
+        if (!canOperate(operation)) {
             return;
         }
-        busy = true;
-        updateControls();
-        if (['renew', 'disconnect', 'reconnect'].includes(operation)) {
-            clearQr();
-        }
+        const started = version;
+        const current = () => active && started === version;
+        let requestQrAfterStart = false;
+        busy = operation;
+        requestController = new AbortController();
         if (operation !== 'status') {
+            stopWatching();
             showMessage('');
         }
+        updateControls();
+
         try {
-            const result = await request(operation, body);
-            if (result === null) {
+            const response = await fetch(panel.dataset[operation], {
+                method: operation === 'status' ? 'GET' : 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: requestController.signal,
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: body === undefined ? undefined : JSON.stringify(body),
+            });
+            if (!current()) {
                 return;
             }
-            if (result.error) {
-                if (operation === 'status') {
-                    statusUnavailable();
-                } else {
-                    showMessage(result.error);
-                }
+            if (response.status === 423) {
+                stopWatching();
+                active = false;
+                window.location.assign(panel.dataset.passwordConfirm);
                 return;
             }
-            if (isQrOperation(operation)) {
-                updateStatus({state: result.state, generation});
-                if (state !== 'CONNECTED' && state !== 'UNKNOWN') {
-                    showQr(result);
-                }
+            const json = await response.json();
+            if (!current()) {
                 return;
             }
-            if (operation === 'start') {
-                selected = true;
-                selection.textContent = 'Seleccionada';
-                startForm.reset();
+            if (!response.ok) {
+                throw new Error(Object.hasOwn(messages, json?.code) ? messages[json.code] : failureMessage);
             }
+            const result = json?.data;
             if (operation === 'start' || operation === 'status') {
-                updateAccount(result);
+                const nextPending = operation === 'status' ? result?.pending : null;
+                if (!result || result.state === 'UNKNOWN' || !Object.hasOwn(labels, result.state)
+                    || !pendingOperations.includes(nextPending)) {
+                    throw new Error(failureMessage);
+                }
+                if (operation === 'start') {
+                    selected = true;
+                    selection.textContent = 'Seleccionada';
+                    requestQrAfterStart = ['CONNECTING', 'DISCONNECTED'].includes(result.state);
+                }
+                updateStatus(result.state, nextPending);
+            } else if (operation === 'disconnect') {
+                if (!['disconnecting', 'already_disconnected'].includes(result?.outcome)) {
+                    throw new Error(failureMessage);
+                }
+                if (result.outcome === 'already_disconnected') {
+                    updateStatus('DISCONNECTED', null);
+                } else {
+                    pending = 'disconnect';
+                    qrNotice = 'Consultando el estado de la desconexión…';
+                    watch('disconnect');
+                }
             } else {
-                updateStatus(result);
+                handleConnectionResult(operation, result);
             }
-        } catch {
-            if (operation === 'status') {
-                statusUnavailable();
+        } catch (error) {
+            if (!current()) {
+                return;
+            }
+            stopWatching();
+            if (operation === 'start') {
+                startButton.textContent = 'Consultar o iniciar conexión';
             } else {
-                showMessage('No se pudo completar la operación de WhatsApp.');
+                // A reloaded panel can verify the outcome without replaying the operation.
+                state = 'UNKNOWN';
+            }
+            if (operation !== 'status') {
+                showMessage(error instanceof Error && Object.values(messages).includes(error.message) ? error.message : failureMessage);
             }
         } finally {
-            busy = false;
+            busy = null;
+            requestController = undefined;
             updateControls();
+            if (current() && operation === 'status') {
+                schedulePoll();
+            }
+            if (current() && requestQrAfterStart) {
+                operate('qr');
+            }
         }
     }
 
     startForm.addEventListener('submit', (event) => {
         event.preventDefault();
-        operate('start', {
-            provider: startForm.elements.provider.value,
-            phone_e164: startForm.elements.phone_e164.value,
-        });
+        operate('start');
     });
     for (const button of buttons) {
         button.addEventListener('click', () => {
             const operation = button.dataset.operation;
-            if (operation === 'disconnect' || operation === 'reconnect') {
+            if (!canOperate(operation)) {
+                return;
+            }
+            if (operation === 'close') {
+                close();
+            } else if (operation === 'disconnect' || operation === 'reconnect') {
                 const prompt = operation === 'disconnect'
                     ? '¿Desconectar el asistente de WhatsApp?'
                     : '¿Reconectar el asistente de WhatsApp?';
                 if (window.confirm(prompt)) {
-                    operate(operation, {confirmed: true, expected_generation: generation});
+                    operate(operation, {confirmed: true});
                 }
-                return;
+            } else {
+                operate(operation);
             }
-            operate(operation);
         });
     }
 
     updateControls();
-    const poll = () => {
-        if (selected) {
-            operate('status');
-        }
-    };
-    poll();
-    window.setInterval(poll, 5000);
     window.addEventListener('pagehide', () => {
-        startForm.reset();
-        clearQr();
+        active = false;
+        cancelWatching('');
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            active = true;
+            state = 'UNKNOWN';
+            updateControls();
+        }
     });
 })();

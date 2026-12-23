@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use App\Modules\Finance\Application\Categories\DTOs\CategorySearchDTO;
 use App\Modules\Finance\Application\Movements\DTOs\MovementSearchDTO;
 use App\Shared\DTOs\BaseDTO;
@@ -14,13 +13,13 @@ use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory;
 
 it('maps only supplied filter keys and preserves explicit null in Finance DTOs', function (): void {
-    $actor = new FinancialActor('42');
+    $actor = '42';
 
-    expect(CategorySearchDTO::fromValidated($actor, [])->filters)->toBe([])
-        ->and(CategorySearchDTO::fromValidated($actor, ['include_disabled' => null])->filters)
+    expect(CategorySearchDTO::withoutValidation(['user_id' => $actor])->filters)->toBe([])
+        ->and(CategorySearchDTO::withoutValidation(['user_id' => $actor, 'include_disabled' => null])->filters)
         ->toBe(['include_disabled' => null])
-        ->and(MovementSearchDTO::fromValidated($actor, ['page' => 2])->filters)->toBe([])
-        ->and(MovementSearchDTO::fromValidated($actor, ['type' => null, 'category_id' => 0])->movementFilters())
+        ->and(MovementSearchDTO::withoutValidation(['user_id' => $actor, 'page' => 2])->filters)->toBe([])
+        ->and(MovementSearchDTO::withoutValidation(['user_id' => $actor, 'type' => null, 'category_id' => 0])->movementFilters())
         ->toBe(['type' => null, 'category_id' => 0]);
 });
 

@@ -1,6 +1,6 @@
 # DV03 — Historical five-tool MCP delivery
 
-> **Historical delivery and acceptance.** DV03 delivered five Tools after the original DV02 identity work. The [current catalog](../../../architecture/MCP.md#current-tool-catalog) has six: `list_categories`, `create_category`, `get_balance`, `list_movements`, `register_income`, and `register_expense`. `create_category` was added separately and does not register a ledger movement.
+> **Historical delivery and acceptance.** DV03 delivered five Tools after the original DV02 identity work. The [current catalog](../../../architecture/MCP.md#current-tool-catalog) includes the later `create_category` capability and the [DV09 batch Tool](DV09_BULK_MOVEMENTS.md#contract), which replaced the two original movement write Tools.
 
 The original Dios Vivo scope exposed existing finance capabilities through the native MCP server, preserved the existing ledger, and attributed operations to the verified existing Laravel user.
 

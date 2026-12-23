@@ -207,6 +207,7 @@ it('rejects coercible integers, bounds violations, and unknown arguments', funct
         ['per_page' => true], ['per_page' => 0], ['per_page' => 101],
         ['category_id' => -1], ['category_id' => '0'], ['type' => 'income'],
         ['date_start' => null], ['date_end' => 20260401], ['actor_id' => $this->movementActor->id],
+        ['date_end' => '2026-02-29', 'page' => '1'],
     ] as $input) {
         $response = $this->movementTool->handle(new Request($input), $this->movementHttpRequest);
         expect($response)->toBeInstanceOf(Response::class)

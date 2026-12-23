@@ -13,11 +13,6 @@ final class MovementWriteRejected extends RuntimeException
         parent::__construct($reason);
     }
 
-    public static function actorRequired(): self
-    {
-        return new self('actor_required');
-    }
-
     public static function categoryNotFound(): self
     {
         return new self('category_not_found');

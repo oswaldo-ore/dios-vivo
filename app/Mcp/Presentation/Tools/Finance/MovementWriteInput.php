@@ -4,73 +4,105 @@ declare(strict_types=1);
 
 namespace App\Mcp\Presentation\Tools\Finance;
 
+use App\Modules\Finance\Domain\Enums\MovementType;
 use App\Modules\Finance\Domain\ValueObjects\MovementAmount;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use SensitiveParameter;
+use stdClass;
 
 final class MovementWriteInput
 {
-    private const KEYS = ['idempotency_key', 'date', 'amount', 'description', 'category_id'];
-
-    private const KEY_PATTERN = '[A-Za-z0-9._:-]{1,128}';
-
     public static function schema(JsonSchema $schema): array
     {
+        $detail = $schema->object([
+            'name' => $schema->string()->min(1)->description('Detail name, 1 to 255 characters after trimming.')->required(),
+            'price' => $schema->string()->min(1)->max(MovementAmount::MAX_INPUT_BYTES)
+                ->description('Positive decimal string with up to 24 whole digits and six fractional digits; no sign or exponent.')
+                ->required(),
+        ])->withoutAdditionalProperties();
+        $movement = $schema->object([
+            'type' => $schema->string()->enum(array_column(MovementType::cases(), 'value'))->required(),
+            'date' => $schema->string()->min(10)->max(10)->format('date')->required(),
+            'category_id' => $schema->integer()->min(1)->required(),
+            'amount' => $schema->string()->min(1)->max(MovementAmount::MAX_INPUT_BYTES)
+                ->description('Positive decimal string from 0.01 to 9999999999999999.99 with up to two fractional digits; no sign or exponent.')
+                ->required(),
+            'description' => $schema->string()->nullable()->description('Optional movement description, up to 1000 characters after trimming.'),
+            'more_description' => $schema->array()->items($detail),
+        ])->withoutAdditionalProperties();
+
         return [
             'idempotency_key' => $schema->string()->min(1)->max(128)
                 ->description('Use only ASCII letters, digits, periods, underscores, colons, and hyphens.')->required(),
-            'date' => $schema->string()->format('date')->required(),
-            'amount' => $schema->string()->max(MovementAmount::MAX_INPUT_BYTES)
-                ->description('Positive decimal string from 0.01 to 999999.99 with up to two fractional digits; no sign or exponent.')->required(),
-            'description' => $schema->string()->description('1 to 1000 characters after trimming.')->required(),
-            'category_id' => $schema->integer()->min(1)->required(),
+            'movements' => $schema->array()->min(1)->items($movement)->required(),
         ];
     }
 
     public static function outputSchema(JsonSchema $schema): array
     {
         return [
-            'movement_id' => $schema->string()->min(1)->max(20)
-                ->description('Positive decimal ID without leading zeros.')->required(),
-            'date' => $schema->string()->format('date')->required(),
-            'category_id' => $schema->integer()->min(1)->required(),
-            'type' => $schema->string()->enum(['ingreso', 'egreso'])->required(),
-            'amount' => $schema->string()->description('Unsigned decimal string with exactly two fractional digits.')->required(),
+            'movement_ids' => $schema->array()->min(1)->items($schema->string()->min(1)->max(20))
+                ->description('Positive decimal IDs in request order.')->required(),
             'balance' => $schema->string()->description('Signed decimal string with exactly two fractional digits.')->required(),
         ];
     }
 
-    /** @return array{idempotency_key: string, date: string, amount: MovementAmount, description: string, category_id: int}|null */
-    public static function validate(#[SensitiveParameter] array $arguments): ?array
+    /** @return array<string, mixed>|null */
+    public static function decodeArguments(#[SensitiveParameter] array $arguments, #[SensitiveParameter] string $body = ''): ?array
     {
-        $keys = array_flip(self::KEYS);
-        if (array_diff_key($arguments, $keys) !== [] || array_diff_key($keys, $arguments) !== []) {
+        if ($body === '') {
+            return self::requireIntegerCategories($arguments);
+        }
+
+        // Check JSON object/list boundaries before converting to PHP arrays; the SDK
+        // otherwise collapses empty and numeric-key objects into lists.
+        $wire = json_decode($body)->params->arguments ?? null;
+        if (! $wire instanceof stdClass) {
+            return null;
+        }
+        $fields = get_object_vars($wire);
+        if (! array_key_exists('movements', $fields)) {
+            return $fields;
+        }
+        if (! is_array($fields['movements'])) {
             return null;
         }
 
-        $key = $arguments['idempotency_key'];
-        $date = $arguments['date'];
-        $category = $arguments['category_id'];
-        $amount = MovementAmount::parse($arguments['amount']);
-        $text = $arguments['description'];
-        if (! is_string($key) || preg_match('/\A'.self::KEY_PATTERN.'\z/', $key) !== 1
-            || ! is_string($date) || ! self::validDate($date)
-            || ! is_int($category) || $category < 1 || $amount === null
-            || ! is_string($text) || str_contains($text, "\0")) {
-            return null;
+        foreach ($fields['movements'] as $index => $rawMovement) {
+            if (! $rawMovement instanceof stdClass) {
+                return null;
+            }
+
+            $movement = get_object_vars($rawMovement);
+            if (array_key_exists('more_description', $movement)) {
+                if (! is_array($movement['more_description'])) {
+                    return null;
+                }
+                foreach ($movement['more_description'] as $detail => $rawDetail) {
+                    if (! $rawDetail instanceof stdClass) {
+                        return null;
+                    }
+                    $movement['more_description'][$detail] = get_object_vars($rawDetail);
+                }
+            }
+            $fields['movements'][$index] = $movement;
         }
 
-        $description = preg_replace('/\A[\s\p{Z}]+|[\s\p{Z}]+\z/u', '', $text);
-        if ($description === null || $description === '' || mb_strlen($description, 'UTF-8') > 1000) {
-            return null;
-        }
-
-        return ['idempotency_key' => $key, 'date' => $date, 'amount' => $amount, 'description' => $description, 'category_id' => $category];
+        return self::requireIntegerCategories($fields);
     }
 
-    private static function validDate(string $date): bool
+    private static function requireIntegerCategories(#[SensitiveParameter] array $arguments): ?array
     {
-        return preg_match('/\A([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})\z/', $date, $parts) === 1
-            && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+        $movements = $arguments['movements'] ?? null;
+        if (is_array($movements)) {
+            foreach ($movements as $movement) {
+                // The shared DTO also accepts form strings; the MCP schema requires an integer.
+                if (is_array($movement) && array_key_exists('category_id', $movement) && ! is_int($movement['category_id'])) {
+                    return null;
+                }
+            }
+        }
+
+        return $arguments;
     }
 }

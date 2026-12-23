@@ -48,8 +48,8 @@
                         <!--end::Label-->
                         <!--begin::Input-->
                         <div class="input-group flex-nowrap input-group-sm ">
-                            <input type="number" class="form-control form-control-sm" autocomplete="off"
-                                placeholder="Introduzca un monto" min="50" maxlength="15" id="amount"
+                            <input type="text" inputmode="numeric" data-money-scale="2" class="form-control form-control-sm" autocomplete="off"
+                                placeholder="Introduzca un monto" id="amount"
                                 value="0" name="amount" required />
                         </div>
                         <!--end::Input-->
@@ -93,6 +93,10 @@
     </div>
 @endsection
 
+@prepend('js')
+    <script src="{{ asset('js/money-input.js') }}"></script>
+@endprepend
+
 @push('js')
     <script>
         $('#menu-transactions').addClass('open active');
@@ -101,8 +105,18 @@
             event.preventDefault();
 
             if ($('#form_transfer_update')[0].checkValidity()) {
-                let amount = $('#form_transfer_update input[id="amount"]').val();
-                let categoryName = $('#form_transfer_update #category_id').find('option:selected').text();
+                const input = this.elements.amount;
+                const amount = MoneyInput.read(input);
+                if (amount === null || amount.includes('.') || BigInt(amount) < 50n) {
+                    toastr.error('Ingrese un monto entero de al menos 50.', 'Datos inválidos.');
+                    input.focus();
+                    return;
+                }
+                const displayAmount = MoneyInput.format(amount, 2);
+                const categoryName = $(this.elements.category_id).find('option:selected').text();
+                const url = this.action;
+                const payload = $.param($(this).serializeArray().map(field =>
+                    field.name === 'amount' ? {...field, value: amount} : field));
                 const swalWithBootstrapButtons = Swal.mixin({
                     customClass: {
                         confirmButton: 'btn btn-primary',
@@ -112,7 +126,7 @@
                 });
                 swalWithBootstrapButtons.fire({
                     title: "",
-                    html: `<p class="fs-2" >Estas seguro de transferir la cantidad de <strong>{{ $business->currency }} ${amount} </strong> a la categoria <strong class="text-uppercase">${categoryName}</strong></p>? <br>`,
+                    html: `<p class="fs-2" >Estas seguro de transferir la cantidad de <strong>{{ $business->currency }} ${displayAmount} </strong> a la categoria <strong class="text-uppercase">${categoryName}</strong></p>? <br>`,
                     icon: "question",
                     buttonsStyling: false,
                     showCancelButton: true,
@@ -122,13 +136,13 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         $.ajax({
-                            url: $('#form_transfer_update').attr('action'),
+                            url,
                             type: "POST",
-                            data: $('#form_transfer_update').serialize(),
+                            data: payload,
                             success: function(response) {
                                 swalWithBootstrapButtons.fire({
                                     title: response.message,
-                                    html: `<p class="fs-2" >Se ha transferido la cantidad de <strong>{{ $business->currency }} ${amount} </strong> a la categoria <strong class="text-uppercase">${categoryName}</strong></p>`,
+                                    html: `<p class="fs-2" >Se ha transferido la cantidad de <strong>{{ $business->currency }} ${displayAmount} </strong> a la categoria <strong class="text-uppercase">${categoryName}</strong></p>`,
                                     icon: 'success'
                                 }).then((result) => {
                                     if (result.isConfirmed) {
@@ -142,7 +156,7 @@
                                 var error = JSON.parse(xhr.responseText);
                                 swalWithBootstrapButtons.fire({
                                     title: error.message,
-                                    html: `<p class="fs-2" >No se pudo transferir la cantidad de <strong>{{ $business->currency }} ${amount} </strong> a la categoria <strong class="text-uppercase">${categoryName}</strong></p>`,
+                                    html: `<p class="fs-2" >No se pudo transferir la cantidad de <strong>{{ $business->currency }} ${displayAmount} </strong> a la categoria <strong class="text-uppercase">${categoryName}</strong></p>`,
                                     icon: 'error'
                                 });
                             }

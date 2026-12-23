@@ -25,11 +25,14 @@ use Throwable;
 
 final class GatewayRestAssistantClient implements GatewayAssistantClient, GatewayLoginCallbackClientInterface, GatewayProjectSettingsClientInterface
 {
-    private const SETTINGS_PATHS = [
-        'login' => '/authentication/config',
-        'mcp' => '/mcp/connections',
-        'catalog' => '/mcp/tools',
-        'agent' => '/agent',
+    private const ASSISTANT_ROUTES = [
+        'projectIdentity' => ['GET', '/integration/project'],
+        'create' => ['POST', '/whatsapp/accounts'],
+        'account' => ['GET', '/whatsapp/account'],
+        'qr' => ['GET', '/whatsapp/account/qr'],
+        'status' => ['GET', '/whatsapp/account/status'],
+        'disconnect' => ['POST', '/whatsapp/account/disconnect'],
+        'reconnect' => ['POST', '/whatsapp/account/reconnect'],
     ];
 
     public function __construct(
@@ -90,22 +93,24 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         }
     }
 
-    public function create(
-        GatewayAssistantConfiguration $configuration,
-        #[SensitiveParameter] string $phone_e164,
-        string $idempotency_key,
-    ): array {
-        return $this->send($configuration, 'create', $phone_e164, $idempotency_key);
+    public function create(GatewayAssistantConfiguration $configuration): array
+    {
+        return $this->send($configuration, 'create');
+    }
+
+    public function projectIdentity(GatewayAssistantConfiguration $configuration): array
+    {
+        return $this->send($configuration, 'projectIdentity');
+    }
+
+    public function account(GatewayAssistantConfiguration $configuration): array
+    {
+        return $this->send($configuration, 'account');
     }
 
     public function requestQr(GatewayAssistantConfiguration $configuration): array
     {
         return $this->send($configuration, 'qr');
-    }
-
-    public function renewQr(GatewayAssistantConfiguration $configuration): array
-    {
-        return $this->send($configuration, 'qr/renew');
     }
 
     public function status(GatewayAssistantConfiguration $configuration): array
@@ -123,44 +128,25 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         return $this->send($configuration, 'reconnect');
     }
 
-    public function readLogin(): array
-    {
-        return $this->sendSettings('login');
-    }
-
     public function readMcp(): array
     {
-        return $this->sendSettings('mcp');
-    }
-
-    public function readCatalog(): array
-    {
-        return $this->sendSettings('catalog');
-    }
-
-    public function readAgent(): array
-    {
-        return $this->sendSettings('agent');
+        return $this->sendSettings();
     }
 
     public function updateSettings(#[SensitiveParameter] UpdateGatewayProjectSettingsDTO $update): void
     {
-        $body = match ($update->section) {
-            'login' => ['loginUrl' => $update->login_url],
-            'mcp' => ['url' => $update->url, 'technicalCredential' => $update->technical_credential],
-            'agent' => ['name' => $update->name, 'prompt' => $update->prompt],
-            default => throw new Failure(Failure::INVALID_REQUEST),
-        };
-        $body = array_filter($body, static fn (?string $value): bool => $value !== null);
+        $body = array_filter([
+            'url' => $update->url,
+            'technicalCredential' => $update->technical_credential,
+        ], static fn (?string $value): bool => $value !== null);
         if ($body === []) {
             throw new Failure(Failure::INVALID_REQUEST);
         }
 
-        $this->sendSettings($update->section, $update->etag, $body);
+        $this->sendSettings($update->etag, $body);
     }
 
     private function sendSettings(
-        string $section,
         ?string $etag = null,
         #[SensitiveParameter] array $body = [],
     ): array {
@@ -171,13 +157,13 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         $method = $etag === null ? 'GET' : 'PUT';
 
         try {
-            if ($etag !== null && !$this->validSettingsEtag($section, $etag)) {
+            if ($etag !== null && !$this->validSettingsEtag($etag)) {
                 throw new Failure(Failure::INVALID_REQUEST, $correlation);
             }
 
             $token = $this->projectToken($correlation);
             [$origin, $curl] = $this->endpoint->target($correlation);
-            $url = $origin.'/api/v1'.self::SETTINGS_PATHS[$section];
+            $url = $origin.'/api/v1/mcp/connections';
             $pending = $this->http->createPendingRequest()
                 ->acceptJson()
                 ->withToken($token)
@@ -191,7 +177,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
             }
 
             $response = $pending->send($method, $url, $etag === null ? [] : ['json' => $body]);
-            $result = $this->parseSettings($section, $response->toPsrResponse(), $correlation);
+            $result = $this->parseSettings($response->toPsrResponse(), $correlation);
             $outcome = 'success';
 
             return $result;
@@ -202,12 +188,11 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         } catch (Throwable) {
             throw new Failure(Failure::UNAVAILABLE, $correlation);
         } finally {
-            $this->recordAttempt('settings.'.$section.'.'.strtolower($method), $outcome, $correlation, $startedAt);
+            $this->recordAttempt('settings.mcp.'.strtolower($method), $outcome, $correlation, $startedAt);
         }
     }
 
     private function parseSettings(
-        string $section,
         #[SensitiveParameter] ResponseInterface $response,
         string $correlation,
     ): array {
@@ -239,70 +224,31 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
             throw $invalid;
         }
 
-        if ($section === 'catalog') {
-            return $this->parseCatalog($data, $invalid);
-        }
-
         $etags = $response->getHeader('ETag');
-        if (count($etags) !== 1 || !$this->validSettingsEtag($section, $etags[0])) {
+        if (count($etags) !== 1
+            || !$this->validSettingsEtag($etags[0])
+            || !property_exists($data, 'url')
+            || ($data->url !== null && !is_string($data->url))
+            || !is_bool($data->credentialConfigured ?? null)) {
             throw $invalid;
         }
-        $result = ['etag' => $etags[0]];
-        $fields = match ($section) {
-            'login' => ['loginUrl' => 'login_url'],
-            'mcp' => ['url' => 'url'],
-            'agent' => ['name' => 'name', 'prompt' => 'prompt'],
-        };
-        foreach ($fields as $remote => $local) {
-            if (!property_exists($data, $remote) || ($data->{$remote} !== null && !is_string($data->{$remote}))) {
-                throw $invalid;
-            }
-            $result[$local] = $data->{$remote};
-        }
-        if ($section === 'mcp') {
-            if (!is_bool($data->credentialConfigured ?? null)) {
-                throw $invalid;
-            }
-            $result['credential_configured'] = $data->credentialConfigured;
-        }
 
-        return $result;
+        return [
+            'etag' => $etags[0],
+            'url' => $data->url,
+            'credential_configured' => $data->credentialConfigured,
+        ];
     }
 
-    private function parseCatalog(#[SensitiveParameter] stdClass $data, Failure $invalid): array
+    private function validSettingsEtag(string $etag): bool
     {
-        if (!in_array($data->status ?? null, ['ready', 'not_discovered'], true)
-            || !is_array($data->tools ?? null)
-            || ($data->status === 'not_discovered' && $data->tools !== [])) {
-            throw $invalid;
-        }
-        $tools = [];
-        foreach ($data->tools as $tool) {
-            if (!$tool instanceof stdClass
-                || !is_string($tool->name ?? null)
-                || !preg_match('/\A[A-Za-z0-9_.-]{1,128}\z/', $tool->name)
-                || !property_exists($tool, 'description')
-                || ($tool->description !== null && !is_string($tool->description))
-                || !($tool->inputSchema ?? null) instanceof stdClass) {
-                throw $invalid;
-            }
-            $tools[] = ['name' => $tool->name, 'description' => $tool->description, 'input_schema' => $tool->inputSchema];
-        }
-
-        return ['status' => $data->status, 'tools' => $tools];
-    }
-
-    private function validSettingsEtag(string $section, string $etag): bool
-    {
-        return preg_match('/\A"'.$section.'-([1-9][0-9]{0,9})"\z/', $etag, $parts) === 1
+        return preg_match('/\A"mcp-([1-9][0-9]{0,9})"\z/', $etag, $parts) === 1
             && (int) $parts[1] <= 2_147_483_647;
     }
 
     private function send(
         GatewayAssistantConfiguration $configuration,
         string $operation,
-        #[SensitiveParameter] ?string $phone = null,
-        ?string $idempotency_key = null,
     ): array {
         $correlation = (string) Str::uuid();
         $startedAt = hrtime(true);
@@ -310,26 +256,12 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         $timedOut = false;
 
         try {
-            $create = $operation === 'create';
             $projectToken = $this->projectToken($correlation);
-            $this->validateScope($configuration, $create, $correlation);
-
-            if ($create && ($phone === null
-                || !preg_match('/\A\+[1-9][0-9]{7,14}\z/', $phone)
-                || $idempotency_key === null
-                || !GatewayAssistantResponse::isUuid($idempotency_key))) {
-                throw new Failure(Failure::INVALID_REQUEST, $correlation);
-            }
+            $this->validateScope($configuration, $operation, $correlation);
 
             [$origin, $curl] = $this->endpoint->target($correlation);
-            $url = $origin.'/api/v1/channels/accounts';
-            $options = [];
-
-            if ($create) {
-                $options['json'] = ['provider' => $configuration->provider, 'phoneE164' => $phone];
-            } else {
-                $url .= '/'.$configuration->gateway_account_id.'/'.$operation;
-            }
+            [$method, $path] = self::ASSISTANT_ROUTES[$operation];
+            $url = $origin.'/api/v1'.$path;
 
             try {
                 $pending = $this->http->createPendingRequest()
@@ -344,11 +276,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
                         return $this->endpoint->transfer($request, $url, $curl, $correlation, $timedOut);
                     });
 
-                if ($create) {
-                    $pending->withHeader('Idempotency-Key', $idempotency_key);
-                }
-
-                $response = $pending->send($operation === 'status' ? 'GET' : 'POST', $url, $options);
+                $response = $pending->send($method, $url);
                 $result = GatewayAssistantResponse::parse($response->toPsrResponse(), $configuration, $operation, $correlation);
             } catch (Failure $failure) {
                 // Rebuild at this boundary rather than propagating transport stack arguments.
@@ -364,7 +292,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
             $outcome = match ($failure->reason) {
                 Failure::INVALID_CONFIGURATION, Failure::INVALID_REQUEST, Failure::INVALID_RESPONSE,
                 Failure::UNAUTHORIZED, Failure::NOT_FOUND, Failure::CONFLICT, Failure::RATE_LIMITED,
-                Failure::REJECTED => $failure->reason,
+                Failure::REJECTED, Failure::PROVIDER_FAILURE => $failure->reason,
                 default => $timedOut ? 'timeout' : Failure::UNAVAILABLE,
             };
 
@@ -393,7 +321,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         }
     }
 
-    private function validateScope(GatewayAssistantConfiguration $configuration, bool $create, string $correlation): void
+    private function validateScope(GatewayAssistantConfiguration $configuration, string $operation, string $correlation): void
     {
         $project = $configuration->gateway_project_id;
         $account = $configuration->gateway_account_id;
@@ -401,7 +329,7 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         if (WhatsAppProvider::tryFrom($configuration->provider) === null
             || ($project !== null && !GatewayAssistantResponse::isProjectId($project))
             || ($account !== null && ($project === null || !GatewayAssistantResponse::isAccountId($account)))
-            || (!$create && $account === null)) {
+            || ($account === null && in_array($operation, ['qr', 'status', 'disconnect', 'reconnect'], true))) {
             throw new Failure(Failure::INVALID_CONFIGURATION, $correlation);
         }
     }

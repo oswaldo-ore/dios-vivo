@@ -6,7 +6,6 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
 
 class Transaction extends Model
 {
@@ -22,12 +21,15 @@ class Transaction extends Model
         return $this->belongsTo(User::class,'user_id','id');
     }
 
-    public static function createTransaction($description, $amount,$book_id){
+    public static function createTransaction($description, $amount, string $bookId, string $userId)
+    {
         $transaction = new Transaction();
         $transaction->description = $description;
         $transaction->amount = $amount;
-        $transaction->user_id = Auth::user()->id;
-        $transaction->book_id = $book_id;
+        $transaction->user_id = $userId;
+        // Retain the legacy numeric response for IDs PHP can represent without narrowing.
+        $integerId = (int) $bookId;
+        $transaction->book_id = (string) $integerId === $bookId ? $integerId : $bookId;
         $transaction->date = Carbon::now()->format('Y-m-d');
         $transaction->save();
         return $transaction;

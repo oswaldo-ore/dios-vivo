@@ -4,22 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Finance\Domain\Contracts;
 
-use App\Modules\Finance\Domain\ValueObjects\MovementAmount;
-
 /**
  * All operations are performed inside the shared ledger transaction after locking its business.
  *
  */
 interface BookRepositoryInterface
 {
-    public function insertMovement(
-        string $userId,
-        string $type,
-        string $date,
-        int $categoryId,
-        MovementAmount $amount,
-        string $description,
-    ): string;
+    /** Require an open transaction on the movement persistence connection. */
+    public function assertMovementTransaction(): void;
 
     /**
      * Lock, soft-delete and return the movement's reversal data.
@@ -29,7 +21,7 @@ interface BookRepositoryInterface
     public function lockAndDelete(string $id): ?array;
 
     /**
-     * Persist one line of a legacy debit/credit batch and return its ID.
+     * Persist one line of a debit/credit batch and return its ID.
      */
     public function insertBatchMovement(
         string $userId,

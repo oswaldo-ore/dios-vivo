@@ -8,8 +8,7 @@ use App\Mcp\Presentation\Tools\Finance\CreateCategoryTool;
 use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
 use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
 use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
-use App\Mcp\Presentation\Tools\Finance\RegisterExpenseTool;
-use App\Mcp\Presentation\Tools\Finance\RegisterIncomeTool;
+use App\Mcp\Presentation\Tools\Finance\RegisterMovementsTool;
 use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -88,10 +87,10 @@ test('dual credentials can initialize and discover exactly the six finance tools
     $list->assertOk()
         ->assertJsonPath('jsonrpc', '2.0')
         ->assertJsonPath('id', 2)
-        ->assertJsonCount(6, 'result.tools');
+        ->assertJsonCount(5, 'result.tools');
     $names = array_column($list->json('result.tools'), 'name');
     sort($names, SORT_STRING);
-    expect($names)->toBe(['create_category', 'get_balance', 'list_categories', 'list_movements', 'register_expense', 'register_income']);
+    expect($names)->toBe(['create_category', 'get_balance', 'list_categories', 'list_movements', 'register_movements']);
 });
 
 test('the MCP SDK registers each finance tool class', function (): void {
@@ -100,8 +99,7 @@ test('the MCP SDK registers each finance tool class', function (): void {
         CreateCategoryTool::class,
         GetBalanceTool::class,
         ListMovementsTool::class,
-        RegisterIncomeTool::class,
-        RegisterExpenseTool::class,
+        RegisterMovementsTool::class,
     ]);
 });
 

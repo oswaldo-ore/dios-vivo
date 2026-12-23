@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Gateway\Presentation\Http\Requests;
 
+use App\Modules\Gateway\Application\Login\DTOs\GatewayLoginContextDTO;
+use App\Modules\Gateway\Application\Login\DTOs\GatewayLoginLinkInputDTO;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -23,32 +25,20 @@ final class StoreGatewayLoginContextRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'token' => [
-                'required',
-                'string',
-                'max:256',
-                'regex:/\Agw1\.[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[A-Za-z0-9_-]{43}\z/',
-            ],
-        ];
+        return GatewayLoginLinkInputDTO::rules();
+    }
+
+    public function messages(): array
+    {
+        return GatewayLoginLinkInputDTO::messages();
     }
 
     public function after(): array
     {
         return [
             function (LaravelValidator $validator): void {
-                $token = $this->query('token');
-                if (! is_string($token)) {
-                    return;
-                }
-                $parts = explode('.', $token);
-                $challenge = $parts[5] ?? '';
-                $decoded = base64_decode(strtr($challenge, '-_', '+/').'=', true);
-                if (! is_string($decoded)
-                    || strlen($decoded) !== 32
-                    || rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') !== $challenge
-                    || array_keys($this->query->all()) !== ['token']) {
-                    $validator->errors()->add('token', 'Invalid link.');
+                if (array_diff_key($this->query->all(), ['token' => true]) !== []) {
+                    $validator->errors()->add('token', $this->messages()['token']);
                 }
             },
         ];
@@ -57,5 +47,19 @@ final class StoreGatewayLoginContextRequest extends FormRequest
     protected function failedValidation(Validator $validator): void
     {
         throw new HttpResponseException(redirect('/admin/login'));
+    }
+
+    public function toDto(): GatewayLoginContextDTO
+    {
+        $input = GatewayLoginLinkInputDTO::withoutValidation($this->validated());
+        [, $projectId, $integrationId, $challengeId, $channelIdentityId, $challenge] = explode('.', $input->token, 6);
+
+        return GatewayLoginContextDTO::withoutValidation([
+            'project_id' => $projectId,
+            'integration_id' => $integrationId,
+            'challenge_id' => $challengeId,
+            'channel_identity_id' => $channelIdentityId,
+            'challenge' => $challenge,
+        ]);
     }
 }

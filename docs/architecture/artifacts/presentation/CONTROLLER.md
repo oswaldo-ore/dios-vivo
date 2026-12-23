@@ -7,7 +7,7 @@
 - **Input:** Route/method data and a separate FormRequest.
 - **Output:** HTTP response, normally through a Resource.
 - **Dependencies:** Constructor-injected Actions; Request/route parameters are method data.
-- **Required:** Exactly one Action per endpoint method; separate Request and Resource; map validated data to DTO.
+- **Required:** One Action per endpoint method. Use `$request->toDto()` for typed input and a Resource for structured HTTP representations when appropriate.
 - **Forbidden:** Queries, persistence, transactions, business rules or multiple Actions in one endpoint method.
 - **Special:** A resource Controller may expose multiple related endpoint methods.
 - **Naming:** Follow the Naming Convention section below.
@@ -25,9 +25,10 @@ presentation. `app/Modules/{Module}/Presentation/Http/Controllers/`
 ## Rules
 - Inject Actions through the constructor; method parameters are request/route data.
 - Group related endpoints by resource; multiple methods allowed.
-- Exactly one Action per endpoint method. Separate Request and Resource; map to DTO.
+- Exactly one Action per endpoint method. The Request constructs the input DTO in `toDto()`; the Controller passes it to the Action.
 - No queries, transactions or business rules.
-- A possible Finance HTTP consumer can derive `FinancialActor` through an authenticated-principal mapper, map validated typed fields into `RegisterIncomeDTO`, and invoke the same `RegisterIncomeAction` used by MCP. This is illustrative only; it does not claim a deployed route or caller. Never accept actor ID or `FinanceOperation` from request input.
+- Map expected application failures to the public HTTP contract. Do not render unexpected exception messages, database errors, or bound values in responses or session flashes.
+- The Finance web batch Controller passes the DTO returned by its Request to the same Action as MCP. The Request derives the trusted user ID from the authenticated user. Never accept user IDs or `FinanceOperation` as request input.
 
 ## Example
 `ExpenseController.php` (illustrative target PHP; not existing schema).
@@ -40,47 +41,16 @@ namespace App\Modules\Finance\Presentation\Http\Controllers;
 use App\Modules\Finance\Presentation\Http\Requests\CreateExpenseRequest;
 use App\Modules\Finance\Presentation\Http\Resources\ExpenseResource;
 use App\Modules\Finance\Application\Expenses\Actions\CreateExpenseAction;
-use App\Modules\Finance\Application\Expenses\DTOs\CreateExpenseDTO;
 
 final class ExpenseController {
     public function __construct(private readonly CreateExpenseAction $createAction) {}
 
     public function store(CreateExpenseRequest $request): ExpenseResource {
-        $data = $request->validated();
-        return new ExpenseResource($this->createAction->execute(CreateExpenseDTO::from([
-            'actor_id' => (string) $request->user()->id,
-            'account_id' => $data['account_id'],
-            'amount' => (int) $data['amount'],
-            'currency' => $data['currency'],
-        ])));
+        return new ExpenseResource($this->createAction->execute($request->toDto()));
     }
     // index, show, update and destroy may each invoke their own Action.
 }
 ```
-
-Possible HTTP consumer (illustrative only, not a deployed route); mapper resolves the authenticated principal to trusted identity, while the validated request mapper supplies only typed business fields:
-
-```php
-public function store(
-    RegisterIncomeRequest $request,
-    AuthenticatedPrincipalToFinancialActor $actors,
-    RegisterIncomeAction $action,
-): array {
-    $actor = $actors->map($request->user());
-    $data = $request->validatedTypedData();
-
-    return $action->execute(new RegisterIncomeDTO(
-        actor: $actor,
-        idempotency_key: $data->idempotencyKey,
-        date: $data->date,
-        amount: $data->amount,
-        description: $data->description,
-        category_id: $data->categoryId,
-    ));
-}
-```
-
-This is the same Action/DTO as the existing [MCP adapter](TOOL.md); the example introduces no authorization rule or route.
 
 ## Testing
 Test each HTTP endpoint and authorization.

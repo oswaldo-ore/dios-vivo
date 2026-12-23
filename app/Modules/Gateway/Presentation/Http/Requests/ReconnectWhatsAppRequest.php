@@ -13,4 +13,9 @@ final class ReconnectWhatsAppRequest extends GatewayWhatsAppRequest
         return ReconnectWhatsAppDTO::rules();
     }
     public function messages(): array { return ReconnectWhatsAppDTO::messages(); }
+
+    public function toDto(): ReconnectWhatsAppDTO
+    {
+        return ReconnectWhatsAppDTO::withoutValidation($this->validated());
+    }
 }

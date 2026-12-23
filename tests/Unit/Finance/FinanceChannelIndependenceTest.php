@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Modules\Finance\Domain\Enums\FinanceOperation;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use App\Modules\Finance\Infrastructure\Repositories\MySqlIdempotencyRepository;
 use Illuminate\Database\MySqlConnection;
 
@@ -11,9 +10,6 @@ it('keeps neutral Finance operations mapped to legacy scoped receipt names', fun
     $pdo = new PDO('sqlite::memory:');
     $connection = new MySqlConnection($pdo, 'synthetic', '', ['driver' => 'mysql']);
     $repository = new MySqlIdempotencyRepository($connection);
-    $actor = new FinancialActor('42');
-
-    expect($actor->userId)->toBe('42');
 
     $queries = $connection->pretend(function () use ($repository): void {
         foreach ([

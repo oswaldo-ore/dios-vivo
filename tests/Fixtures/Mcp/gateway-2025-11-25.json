@@ -84,8 +84,7 @@
         "list_categories",
         "get_balance",
         "list_movements",
-        "register_income",
-        "register_expense"
+        "register_movements"
       ]
     },
     "read": {
@@ -119,21 +118,30 @@
         "id": 3,
         "method": "tools/call",
         "params": {
-          "name": "register_income",
+          "name": "register_movements",
           "arguments": {
             "idempotency_key": "fixture:income",
-            "date": "2026-12-13",
-            "amount": "0002.5",
-            "description": "  Aporte sintético / válido  ",
-            "category_id": 11
+            "movements": [
+              {
+                "type": "ingreso",
+                "date": "2026-12-13",
+                "amount": "0002.5",
+                "description": "  Aporte sintético / válido  ",
+                "category_id": 11,
+                "more_description": [
+                  {"price": "0.10", "name": "Detalle B"},
+                  {"price": "0.20", "name": "Detalle A"}
+                ]
+              }
+            ]
           },
           "_meta": {
             "gateway/managed-idempotency-key": true
           }
         }
       },
-      "canonical_arguments": "{\"amount\":\"0002.5\",\"category_id\":11,\"date\":\"2026-12-13\",\"description\":\"  Aporte sintético / válido  \",\"idempotency_key\":\"fixture:income\"}",
-      "arguments_sha256": "3ecb0a607b62998ae641cc50289ce5f85a860077ce1736ea10884257abd09512",
+      "canonical_arguments": "{\"idempotency_key\":\"fixture:income\",\"movements\":[{\"amount\":\"0002.5\",\"category_id\":11,\"date\":\"2026-12-13\",\"description\":\"  Aporte sintético / válido  \",\"more_description\":[{\"name\":\"Detalle B\",\"price\":\"0.10\"},{\"name\":\"Detalle A\",\"price\":\"0.20\"}],\"type\":\"ingreso\"}]}",
+      "arguments_sha256": "a27b2303453b323277cb25cd713a230120446f6ff1cc9e52e5a1e9478bc57c66",
       "status": 200,
       "response": {
         "jsonrpc": "2.0",
@@ -141,11 +149,7 @@
         "result": {
           "isError": false,
           "structuredContent": {
-            "date": "2026-12-13",
-            "category_id": 11,
-            "type": "ingreso",
-            "amount": "2.50",
-            "balance": "9.70"
+             "balance": "9.70"
           }
         }
       }
@@ -156,21 +160,30 @@
         "id": 4,
         "method": "tools/call",
         "params": {
-          "name": "register_income",
+          "name": "register_movements",
           "arguments": {
             "idempotency_key": "fixture:income",
-            "date": "2026-12-13",
-            "amount": "2.51",
-            "description": "Aporte sintético / válido",
-            "category_id": 11
+            "movements": [
+              {
+                "type": "ingreso",
+                "date": "2026-12-13",
+                "amount": "2.50",
+                "description": "Aporte sintético / válido",
+                "category_id": 11,
+                "more_description": [
+                  {"price": "0.11", "name": "Detalle B"},
+                  {"price": "0.20", "name": "Detalle A"}
+                ]
+              }
+            ]
           },
           "_meta": {
             "gateway/managed-idempotency-key": true
           }
         }
       },
-      "canonical_arguments": "{\"amount\":\"2.51\",\"category_id\":11,\"date\":\"2026-12-13\",\"description\":\"Aporte sintético / válido\",\"idempotency_key\":\"fixture:income\"}",
-      "arguments_sha256": "fa5040b5bb9ad3dad526944d67284c917365f24add89c50230e9ae51c42e7749",
+      "canonical_arguments": "{\"idempotency_key\":\"fixture:income\",\"movements\":[{\"amount\":\"2.50\",\"category_id\":11,\"date\":\"2026-12-13\",\"description\":\"Aporte sintético / válido\",\"more_description\":[{\"name\":\"Detalle B\",\"price\":\"0.11\"},{\"name\":\"Detalle A\",\"price\":\"0.20\"}],\"type\":\"ingreso\"}]}",
+      "arguments_sha256": "4c397cbdb850232e1af1f15a8f7461ced640fe5e3d6f807db2a7ade02775e025",
       "status": 200,
       "response": {
         "jsonrpc": "2.0",

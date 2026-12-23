@@ -22,12 +22,6 @@ final class CorrelateMcpErrors
     {
         $correlationId = (string) Str::uuid();
         try {
-            Log::shareContext(['mcp_correlation_id' => $correlationId]);
-        } catch (Throwable) {
-            // Correlation is still available locally if the logging sink is unavailable.
-        }
-
-        try {
             $response = $next($request);
 
             return $this->annotateJsonRpcError($response, $request, $correlationId);
@@ -40,13 +34,6 @@ final class CorrelateMcpErrors
                 self::GENERIC_MESSAGE,
                 $correlationId,
             );
-        } finally {
-            try {
-                Log::withoutContext(['mcp_correlation_id']);
-                Log::flushSharedContext();
-            } catch (Throwable) {
-                // Logging cleanup must not mask the outcome of the request.
-            }
         }
     }
 
@@ -142,19 +129,18 @@ final class CorrelateMcpErrors
             'create_category' => 'create_category',
             'get_balance' => 'get_balance',
             'list_movements' => 'list_movements',
-            'register_income' => 'register_income',
-            'register_expense' => 'register_expense',
+            'register_movements' => 'register_movements',
             default => 'unknown',
         };
         $block = $result['content'][0] ?? [];
         $text = ($block['type'] ?? null) === 'text' ? ($block['text'] ?? null) : null;
         $reason = match ($text) {
             'idempotency_conflict' =>
-                in_array($tool, ['create_category', 'register_income', 'register_expense'], true) ? $text : 'unknown',
+                in_array($tool, ['create_category', 'register_movements'], true) ? $text : 'unknown',
             'category_parent_unavailable', 'category_disabled', 'category_write_unavailable' =>
                 $tool === 'create_category' ? $text : 'unknown',
             'movement_write_unavailable', 'balance_out_of_range', 'category_not_found' =>
-                in_array($tool, ['register_income', 'register_expense'], true) ? $text : 'unknown',
+                $tool === 'register_movements' ? $text : 'unknown',
             'actor_required', 'invalid_arguments', 'invalid_period', 'result_limit', 'finance_read_unavailable',
             'business_uninitialized', 'business_balance_unavailable' => $text,
             default => 'unknown',

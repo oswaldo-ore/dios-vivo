@@ -16,6 +16,7 @@ final class GatewayAssistantException extends RuntimeException
     public const CONFLICT = 'conflict';
     public const RATE_LIMITED = 'rate_limited';
     public const REJECTED = 'rejected';
+    public const PROVIDER_FAILURE = 'provider_failure';
     public const UNAVAILABLE = 'unavailable';
 
     public function __construct(

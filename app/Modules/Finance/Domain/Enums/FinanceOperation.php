@@ -8,5 +8,6 @@ enum FinanceOperation
 {
     case RegisterIncome;
     case RegisterExpense;
+    case RegisterMovements;
 
 }

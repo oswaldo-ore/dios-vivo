@@ -4,15 +4,12 @@ Gateway owns multitenant channel ingress, login handoff, link/session, encrypted
 
 ## Project administration panel
 
-An authorized platform operator provisions the project and delivers its credential once before any panel activity. The existing authorized Dios Vivo administration entry point becomes one panel with exactly five tabs, backed by the [C01 REST contract](CONTRACTS.md#c01--project-rest-administration). Dios Vivo uses the existing backend Gateway client boundary and admin/session/CSRF checks; it does not provision projects, access Gateway's database, or become another configuration authority. Only the technical MCP credential can be entered in the panel, as a write-only password field; never repopulate or flash it after submission. The project credential is injected on the backend; user PATs are never administrative inputs or browser data.
+An authorized platform operator provisions the project and delivers its credential once before panel use. The Dios Vivo panel exposes only WhatsApp and MCP configuration, a subset of the [C01 REST contract](CONTRACTS.md#c01--project-rest-administration). Login configuration, cached catalog and agent routes are Gateway capabilities, not Dios Vivo panel tabs. Dios Vivo uses its backend Gateway client and admin/session/CSRF checks; it does not provision projects, access Gateway's database, or become another configuration authority. Only the technical MCP credential can be entered in the panel, as a write-only password field. Never repopulate or flash it after submission. The project credential is injected on the backend; user PATs are never administrative inputs or browser data.
 
 | Tab | Behavior |
 | --- | --- |
-| Login | Read and save one complete login URL; the consumer's usual web login is unchanged. |
-| WhatsApp | Register and manage the bound account using the existing six lifecycle operations. Evolution is fixed; retain `no-store` QR responses and existing password confirmation for sensitive lifecycle operations. This panel may manage one bound WhatsApp account without limiting Gateway's multichannel or multi-account model. |
+| WhatsApp | Start, view status, request the ordinary QR, disconnect and reconnect the bound account. Evolution is fixed; retain `no-store` QR responses and password confirmation for disconnect/reconnect. |
 | MCP | Read URL and credential-configured indicator; edit URL and/or write-only technical credential. Gateway validates and manages the singleton binding internally. |
-| Catálogo MCP | Read-only name, description and argument schema from Gateway's cache. Empty/unavailable states display without fetching as a user or executing a tool. |
-| Agente | Read and edit just name and system prompt, independently after initial setup. Gemini and model come from Gateway's internal runtime configuration. Prompts are not policy, tool registries or places to store secrets. |
 
 ## End-to-end sequence
 

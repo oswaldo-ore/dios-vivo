@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Requests\UserRequest;
 use App\Modules\Accounts\Application\Users\DTOs\ChangeOwnPasswordDTO;
-use App\Modules\Accounts\Application\Users\DTOs\CreateUserDTO;
-use App\Modules\Accounts\Application\Users\DTOs\UpdateUserDTO;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -45,7 +43,7 @@ class UserController extends Controller
     public function store(UserRequest $request)
     {
         try {
-            $user = User::createUser(CreateUserDTO::from($request->validated()));
+            $user = User::createUser($request->toDto());
             return redirect('admin/users')->with('success','Usuario registrado correctamente');
         } catch (\Throwable $th) {
             return back()->with('error','No se pudo crear el usuario'.$th->getMessage());
@@ -84,7 +82,7 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user)
     {
         try {
-            $user = User::updateUser(UpdateUserDTO::from($request->validated()), $user);
+            $user = User::updateUser($request->toDto(), $user);
             return redirect('admin/users')->with('success','Usuario actualizado correctamente');
         } catch (\Throwable $th) {
             return back()->with('error','No se pudo actualizar el usuario'.$th->getMessage());

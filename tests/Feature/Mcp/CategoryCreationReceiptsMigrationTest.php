@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Finance\Application\Categories\Actions\CreateCategoryAction;
 use App\Modules\Finance\Application\Categories\DTOs\CreateCategoryDTO;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
+use App\Modules\Finance\Domain\Enums\MovementType;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -148,7 +148,7 @@ it('rehearses the approved category receipt migration in the empty isolated MySQ
 
 function assertCategoryReceiptFailureRollsBackCreation(Connection $connection): void
 {
-    $actor = new FinancialActor('42');
+    $actor = '42';
     $name = 'Synthetic category rollback';
     $key = 'ddl-rehearsal:rollback';
     $armed = true;
@@ -170,7 +170,7 @@ function assertCategoryReceiptFailureRollsBackCreation(Connection $connection): 
 
             // Occupy the exact key after the action's lookup so its real INSERT fails with MySQL 1062.
             $injected = $connection->table('category_creation_receipts')->insert([
-                'user_id' => $actor->userId,
+                'user_id' => $actor,
                 'idempotency_key' => $key,
                 'payload_hash' => str_repeat('a', 64),
                 'stored_result' => '{}',
@@ -178,7 +178,7 @@ function assertCategoryReceiptFailureRollsBackCreation(Connection $connection): 
         });
 
         try {
-            $action->execute(new CreateCategoryDTO($actor, $name, 'egreso', $key));
+            $action->execute(new CreateCategoryDTO($actor, $name, MovementType::Expense, $key));
             throw new RuntimeException('Expected the category receipt insert to fail.');
         } catch (QueryException $failure) {
             expect($failure->errorInfo[1] ?? null)->toBe(1062)

@@ -34,6 +34,7 @@ Read only relevant artifact rules. Each artifact's Naming Convention is the sour
 - [infrastructure/AUTHORIZATION_ADAPTER](infrastructure/AUTHORIZATION_ADAPTER.md)
 - [presentation/CONTROLLER](presentation/CONTROLLER.md)
 - [presentation/REQUEST](presentation/REQUEST.md)
+- [presentation/INPUT](presentation/INPUT.md)
 - [presentation/RESOURCE](presentation/RESOURCE.md)
 - [presentation/MIDDLEWARE](presentation/MIDDLEWARE.md)
 - [presentation/VALIDATION_RULE](presentation/VALIDATION_RULE.md)

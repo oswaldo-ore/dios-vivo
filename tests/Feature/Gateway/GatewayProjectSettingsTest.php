@@ -39,122 +39,116 @@ beforeEach(function (): void {
     });
 });
 
-it('reads only C01 settings and distinguishes unset, empty and unavailable without suppressing WhatsApp', function () {
+it('reads only MCP settings when the MCP tab is selected', function () {
     Http::fake([
-        SETTINGS_API.'/authentication/config' => Http::response(['loginUrl' => null], 200, ['ETag' => '"login-1"']),
         SETTINGS_API.'/mcp/connections' => Http::response([
             'url' => null, 'credentialConfigured' => false, 'technicalCredential' => SETTINGS_TECHNICAL_TOKEN,
         ], 200, ['ETag' => '"mcp-1"']),
-        SETTINGS_API.'/mcp/tools' => Http::response(['status' => 'not_discovered', 'tools' => []]),
-        SETTINGS_API.'/agent' => Http::response(['debug' => SETTINGS_TECHNICAL_TOKEN], 503),
     ]);
 
     $response = $this->actingAs($this->admin)
-        ->get(route('admin.gateway.whatsapp.index'))
+        ->get(route('admin.gateway.whatsapp.index', ['tab' => 'mcp']))
         ->assertOk()
-        ->assertViewHas('panel', ['configured' => false, 'account_selected' => false])
-        ->assertViewHas('settings', [
-            'login' => ['loginUrl' => null, 'etag' => '"login-1"'],
-            'mcp' => ['url' => null, 'credentialConfigured' => false, 'etag' => '"mcp-1"'],
-            'catalog' => ['status' => 'not_discovered', 'tools' => []],
-            'agent' => null,
-        ])->assertDontSee(SETTINGS_TECHNICAL_TOKEN)->assertDontSee(SETTINGS_PROJECT_TOKEN);
+        ->assertViewHas('panel', ['configured' => false, 'account_selected' => false, 'tab' => 'mcp', 'state' => 'UNKNOWN', 'pending' => null])
+        ->assertViewHas('settings', ['mcp' => ['url' => null, 'credentialConfigured' => false, 'etag' => '"mcp-1"']])
+        ->assertSee('Configuración de MCP')->assertSee('Cómo conectar MCP')
+        ->assertSee('name="url"', false)->assertSee('name="technical_credential"', false)
+        ->assertDontSee(SETTINGS_TECHNICAL_TOKEN)->assertDontSee(SETTINGS_PROJECT_TOKEN);
     expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
-    Http::assertSentCount(4);
-    foreach (['/authentication/config', '/mcp/connections', '/mcp/tools', '/agent'] as $path) {
-        Http::assertSent(fn (Request $request): bool => $request->url() === SETTINGS_API.$path
-            && $request->method() === 'GET'
-            && $request->hasHeader('Authorization', 'Bearer '.SETTINGS_PROJECT_TOKEN)
-            && Str::isUuid($request->header('X-Correlation-ID')[0] ?? '')
-            && $request->body() === '');
-    }
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->url() === SETTINGS_API.'/mcp/connections'
+        && $request->method() === 'GET'
+        && $request->hasHeader('Authorization', 'Bearer '.SETTINGS_PROJECT_TOKEN)
+        && Str::isUuid($request->header('X-Correlation-ID')[0] ?? '')
+        && $request->body() === '');
 });
 
-it('isolates invalid ETags and invalid JSON while retaining the read-only cached schema and agent', function () {
+it('opens WhatsApp for a removed tab in an old link or session without reading removed settings', function (string $tab) {
+    $this->actingAs($this->admin);
+    foreach ([$tab, null] as $requestedTab) {
+        $this->withSession(['gateway_settings_tab' => $tab])
+            ->get(route('admin.gateway.whatsapp.index', ['tab' => $requestedTab]))
+            ->assertOk()
+            ->assertViewHas('panel', fn (array $panel): bool => $panel['tab'] === 'whatsapp');
+    }
+    Http::assertNothingSent();
+})->with(['login', 'catalog', 'agent']);
+
+it('rejects invalid tab values without sending a Gateway request', function () {
+    $this->actingAs($this->admin)->getJson(route('admin.gateway.whatsapp.index', ['tab' => 'unknown']))
+        ->assertUnprocessable()->assertJsonValidationErrors('tab');
+    Http::assertNothingSent();
+});
+
+it('keeps connection instructions visible when Gateway MCP settings are invalid', function (string $body, string $etag) {
     Http::fake([
-        SETTINGS_API.'/authentication/config' => Http::response(['loginUrl' => null], 200, ['ETag' => 'W/"login-1"']),
-        SETTINGS_API.'/mcp/connections' => Http::response('invalid JSON', 200, [
-            'ETag' => '"mcp-3"', 'Content-Type' => 'application/json',
+        SETTINGS_API.'/mcp/connections' => Http::response($body, 200, [
+            'ETag' => $etag, 'Content-Type' => 'application/json',
         ]),
-        SETTINGS_API.'/mcp/tools' => Http::response(['status' => 'ready', 'tools' => [[
-            'name' => 'list_categories', 'description' => null, 'inputSchema' => (object) [], 'executionKey' => 'not-public',
-        ]]]),
-        SETTINGS_API.'/agent' => Http::response([
-            'name' => 'Test helper', 'prompt' => 'Test prompt', 'model' => 'not-public',
-        ], 200, ['ETag' => '"agent-14"']),
     ]);
 
-    $response = $this->actingAs($this->admin)->get(route('admin.gateway.whatsapp.index'))->assertOk();
-    $settings = $response->viewData('settings');
-    expect($settings['login'])->toBeNull()
-        ->and($settings['mcp'])->toBeNull()
-        ->and($settings['agent'])->toBe(['name' => 'Test helper', 'prompt' => 'Test prompt', 'etag' => '"agent-14"'])
-        ->and(json_encode($settings['catalog']))->toBe(
-            '{"status":"ready","tools":[{"name":"list_categories","description":null,"inputSchema":{}}]}',
-        );
-    $response->assertDontSee('not-public');
-    Http::assertSentCount(4);
-});
+    $this->actingAs($this->admin)->get(route('admin.gateway.whatsapp.index', ['tab' => 'mcp']))
+        ->assertOk()->assertViewHas('settings', ['mcp' => null])
+        ->assertSee('Cómo conectar MCP')->assertSee('Configuración MCP no disponible.')
+        ->assertDontSee('name="technical_credential"', false);
+    Http::assertSentCount(1);
+})->with([
+    'invalid JSON' => ['invalid JSON', '"mcp-3"'],
+    'weak revision' => ['{"url":null,"credentialConfigured":false}', 'W/"mcp-3"'],
+]);
 
-it('writes the exact allowed payload once without asking the administrator to confirm their password', function (string $tab, string $path, array $fields, array $wire, array $saved) {
-    Http::fake([SETTINGS_API.$path => Http::response($saved, 200, ['ETag' => '"'.$tab.'-18"'])]);
+it('writes the exact allowed MCP payload once without asking the administrator to confirm their password', function (array $fields, array $wire, array $saved) {
+    Http::fake([SETTINGS_API.'/mcp/connections' => Http::response($saved, 200, ['ETag' => '"mcp-18"'])]);
 
     $response = $this->actingAs($this->admin)
         ->withSession(['_token' => SETTINGS_CSRF])
-        ->post(route('admin.gateway.settings.'.$tab.'.update'), [
-            '_method' => 'PUT', '_token' => SETTINGS_CSRF, 'etag' => '"'.$tab.'-17"', ...$fields,
+        ->post(route('admin.gateway.settings.mcp.update'), [
+            '_method' => 'PUT', '_token' => SETTINGS_CSRF, 'etag' => '"mcp-17"', ...$fields,
         ])
         ->assertStatus(303)
         ->assertRedirect(route('admin.gateway.whatsapp.index'))
         ->assertSessionHas('gateway_settings_status', 'saved')
-        ->assertSessionHas('gateway_settings_tab', $tab)
+        ->assertSessionHas('gateway_settings_tab', 'mcp')
         ->assertSessionMissing('_old_input');
 
     expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
     Http::assertSentCount(1);
-    Http::assertSent(fn (Request $request): bool => $request->url() === SETTINGS_API.$path
+    Http::assertSent(fn (Request $request): bool => $request->url() === SETTINGS_API.'/mcp/connections'
         && $request->method() === 'PUT'
-        && $request->hasHeader('If-Match', '"'.$tab.'-17"')
+        && $request->hasHeader('If-Match', '"mcp-17"')
         && $request->hasHeader('Authorization', 'Bearer '.SETTINGS_PROJECT_TOKEN)
         && $request->data() === $wire);
 })->with([
-    'login' => ['login', '/authentication/config', ['login_url' => 'https://example.test/gateway/link'],
-        ['loginUrl' => 'https://example.test/gateway/link'], ['loginUrl' => 'https://example.test/gateway/link']],
-    'mcp credential only' => ['mcp', '/mcp/connections', ['url' => '', 'technical_credential' => SETTINGS_TECHNICAL_TOKEN],
+    'mcp credential only' => [['url' => '', 'technical_credential' => SETTINGS_TECHNICAL_TOKEN],
         ['technicalCredential' => SETTINGS_TECHNICAL_TOKEN], ['url' => 'https://example.test/mcp', 'credentialConfigured' => true]],
     'mcp token68 at byte limit' => [
-        'mcp', '/mcp/connections', ['technical_credential' => str_repeat('a', 8182).'-._~+/Ab=='],
+        ['technical_credential' => str_repeat('a', 8182).'-._~+/Ab=='],
         ['technicalCredential' => str_repeat('a', 8182).'-._~+/Ab=='],
         ['url' => 'https://example.test/mcp', 'credentialConfigured' => true],
     ],
-    'mcp url only' => ['mcp', '/mcp/connections', ['url' => 'https://example.test/mcp', 'technical_credential' => ''],
+    'mcp url only' => [['url' => 'https://example.test/mcp', 'technical_credential' => ''],
         ['url' => 'https://example.test/mcp'], ['url' => 'https://example.test/mcp', 'credentialConfigured' => false]],
-    'agent prompt only' => ['agent', '/agent', ['prompt' => 'New prompt'],
-        ['prompt' => 'New prompt'], ['name' => 'Test helper', 'prompt' => 'New prompt']],
 ]);
 
 it('renders saved feedback and the newly read revision after saving', function () {
-    $savedConfig = ['loginUrl' => 'https://example.test/gateway/link'];
+    $savedConfig = ['url' => 'https://example.test/mcp/dios-vivo', 'credentialConfigured' => false];
     Http::fake([
-        SETTINGS_API.'/authentication/config' => Http::sequence()
-            ->push($savedConfig, 200, ['ETag' => '"login-2"'])
-            ->push($savedConfig, 200, ['ETag' => '"login-2"']),
-        SETTINGS_API.'/mcp/connections' => Http::response(['url' => null, 'credentialConfigured' => false], 200, ['ETag' => '"mcp-1"']),
-        SETTINGS_API.'/mcp/tools' => Http::response(['status' => 'not_discovered', 'tools' => []]),
-        SETTINGS_API.'/agent' => Http::response(['name' => null, 'prompt' => null], 200, ['ETag' => '"agent-1"']),
+        SETTINGS_API.'/mcp/connections' => Http::sequence()
+            ->push($savedConfig, 200, ['ETag' => '"mcp-2"'])
+            ->push($savedConfig, 200, ['ETag' => '"mcp-2"']),
     ]);
 
     $this->actingAs($this->admin)
         ->withSession(['_token' => SETTINGS_CSRF, 'auth.password_confirmed_at' => time()])
-        ->put(route('admin.gateway.settings.login.update'), [
-            '_token' => SETTINGS_CSRF, 'etag' => '"login-1"', 'login_url' => $savedConfig['loginUrl'],
+        ->put(route('admin.gateway.settings.mcp.update'), [
+            '_token' => SETTINGS_CSRF, 'etag' => '"mcp-1"', 'url' => $savedConfig['url'],
         ])->assertStatus(303)->assertRedirect(route('admin.gateway.whatsapp.index'));
     $this->get(route('admin.gateway.whatsapp.index'))->assertOk()
         ->assertSee('Configuración guardada.')
-        ->assertSee('name="etag" value="&quot;login-2&quot;"', false)
-        ->assertSee('value="https://example.test/gateway/link"', false);
+        ->assertSee('name="etag" value="&quot;mcp-2&quot;"', false)
+        ->assertSee('value="https://example.test/mcp/dios-vivo"', false);
 
-    Http::assertSentCount(5);
+    Http::assertSentCount(2);
     expect(Http::recorded(fn (Request $request): bool => $request->method() === 'PUT'))->toHaveCount(1);
 });
 
@@ -186,12 +180,9 @@ it('redirects stale or rejected changes with fixed feedback, no replay and no se
 
 it('reloads the current revision after a stale write and does not replay or repopulate the submitted credential', function () {
     Http::fake([
-        SETTINGS_API.'/authentication/config' => Http::response(['loginUrl' => null], 200, ['ETag' => '"login-1"']),
         SETTINGS_API.'/mcp/connections' => Http::sequence()
             ->push(['detail' => SETTINGS_TECHNICAL_TOKEN], 412)
             ->push(['url' => 'https://example.test/new-mcp', 'credentialConfigured' => true], 200, ['ETag' => '"mcp-9"']),
-        SETTINGS_API.'/mcp/tools' => Http::response([], 429),
-        SETTINGS_API.'/agent' => Http::response(['name' => null, 'prompt' => null], 200, ['ETag' => '"agent-1"']),
     ]);
 
     $this->actingAs($this->admin)
@@ -207,9 +198,9 @@ it('reloads the current revision after a stale write and does not replay or repo
         ->assertDontSee(SETTINGS_TECHNICAL_TOKEN);
     expect($response->viewData('settings')['mcp'])->toBe([
         'url' => 'https://example.test/new-mcp', 'credentialConfigured' => true, 'etag' => '"mcp-9"',
-    ])->and($response->viewData('settings')['catalog'])->toBeNull();
+    ])->and($response->viewData('settings'))->not->toHaveKey('catalog');
 
-    Http::assertSentCount(5);
+    Http::assertSentCount(2);
     expect(Http::recorded(fn (Request $request): bool => $request->method() === 'PUT'))->toHaveCount(1);
 });
 
@@ -259,8 +250,8 @@ it('rejects invalid technical credentials without trimming, silently omitting or
     'over 8192 bytes' => [SETTINGS_TECHNICAL_TOKEN.str_repeat('a', 8193 - strlen(SETTINGS_TECHNICAL_TOKEN))],
 ]);
 
-it('requires authentication, enabled administration and CSRF for each write', function (string $tab) {
-    $url = route('admin.gateway.settings.'.$tab.'.update');
+it('requires authentication, enabled administration and CSRF for MCP settings writes', function () {
+    $url = route('admin.gateway.settings.mcp.update');
     $this->withSession(['_token' => SETTINGS_CSRF])->put($url, ['_token' => SETTINGS_CSRF])->assertRedirect(route('login'));
     $this->admin->forceFill(['is_enabled' => false]);
     $denied = $this->actingAs($this->admin)->put($url, ['_token' => SETTINGS_CSRF])->assertForbidden();
@@ -268,4 +259,14 @@ it('requires authentication, enabled administration and CSRF for each write', fu
     $this->admin->forceFill(['is_enabled' => true]);
     $this->actingAs($this->admin)->put($url)->assertStatus(419);
     Http::assertNothingSent();
-})->with(['login', 'mcp', 'agent']);
+});
+
+it('removes the former panel write routes while retaining delegated login', function () {
+    $this->actingAs($this->admin);
+    foreach (['login', 'agent'] as $section) {
+        $this->putJson('/admin/gateway/settings/'.$section)->assertNotFound();
+    }
+
+    expect(\Illuminate\Support\Facades\Route::has('gateway.login'))->toBeTrue();
+    Http::assertNothingSent();
+});

@@ -13,4 +13,9 @@ final class DisconnectWhatsAppRequest extends GatewayWhatsAppRequest
         return DisconnectWhatsAppDTO::rules();
     }
     public function messages(): array { return DisconnectWhatsAppDTO::messages(); }
+
+    public function toDto(): DisconnectWhatsAppDTO
+    {
+        return DisconnectWhatsAppDTO::withoutValidation($this->validated());
+    }
 }

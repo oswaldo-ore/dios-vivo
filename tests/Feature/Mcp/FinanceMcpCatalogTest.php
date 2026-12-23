@@ -137,33 +137,41 @@ it('rolls back a delegated write on the canonical route when its receipt cannot 
         }
     });
 
-    $params = ($this->financeCall)('register_income', $this->incomeActor, [
-        'date' => '2026-12-13', 'amount' => '0.10', 'category_id' => $category->id,
-        'description' => 'Synthetic rollback description', 'idempotency_key' => 'wire:rollback',
+    $params = ($this->financeCall)('register_movements', $this->incomeActor, [
+        'idempotency_key' => 'wire:rollback',
+        'movements' => [[
+            'type' => 'ingreso', 'date' => '2026-12-13', 'amount' => '0.10', 'category_id' => $category->id,
+            'description' => 'Synthetic rollback description', 'more_description' => [['name' => 'Probe', 'price' => '0.01']],
+        ], [
+            'type' => 'egreso', 'date' => '2026-12-14', 'amount' => '0.01', 'category_id' => $category->id,
+            'description' => 'Synthetic second movement',
+        ]],
     ], 20);
     $response = ($this->postFinanceMcp)('tools/call', $params, 20)
         ->assertOk()->assertJsonPath('result.isError', true)
         ->assertJsonPath('result.content.0.text', 'movement_write_unavailable')
+        ->assertJsonMissingPath('result.structuredContent')
         ->assertDontSee('synthetic receipt failure')->assertDontSee('Synthetic rollback description');
 
     expect($attempted)->toBeTrue()
         ->and(Illuminate\Support\Str::isUuid($response->json('result._meta.correlation_id')))->toBeTrue()
         ->and($business->fresh()->getRawOriginal('saldo_total'))->toBe('0.00');
     $this->assertDatabaseCount('books', 0);
+    $this->assertDatabaseCount('more_description_books', 0);
     $this->assertDatabaseCount('mcp_idempotency_records', 0);
 });
 
-it('negotiates the legacy profile and discovers exactly the six production finance schemas', function (): void {
+it('negotiates the legacy profile and discovers exactly the five production finance schemas', function (): void {
     ($this->postFinanceMcp)('initialize', [
         'protocolVersion' => '2025-11-25',
         'capabilities' => new stdClass,
         'clientInfo' => ['name' => 'finance-catalog-fixture', 'version' => '1.0.0'],
     ], 1)->assertOk()->assertJsonPath('result.protocolVersion', '2025-11-25');
 
-    $response = ($this->postFinanceMcp)('tools/list', new stdClass, 2)->assertOk()->assertJsonCount(6, 'result.tools');
+    $response = ($this->postFinanceMcp)('tools/list', new stdClass, 2)->assertOk()->assertJsonCount(5, 'result.tools');
     $tools = array_column($response->json('result.tools'), null, 'name');
     expect(array_keys($tools))->toEqualCanonicalizing([
-        'list_categories', 'create_category', 'get_balance', 'list_movements', 'register_income', 'register_expense',
+        'list_categories', 'create_category', 'get_balance', 'list_movements', 'register_movements',
     ]);
 
     $creation = $tools['create_category'];
@@ -198,20 +206,22 @@ it('negotiates the legacy profile and discovers exactly the six production finan
         ->and($arguments['per_page']['default'])->toBe(25)
         ->and($arguments['per_page']['maximum'])->toBe(100);
 
-    foreach (['register_income', 'register_expense'] as $name) {
-        $schema = $tools[$name]['inputSchema'];
-        $fields = ['idempotency_key', 'date', 'amount', 'description', 'category_id'];
-        expect($schema['required'])->toEqualCanonicalizing($fields)
-            ->and(array_keys($schema['properties']))->toEqualCanonicalizing($fields)
-            ->and($schema['additionalProperties'])->toBeFalse()
-            ->and($schema['properties']['idempotency_key']['maxLength'])->toBe(128)
-            ->and($schema['properties']['date']['format'])->toBe('date')
-            ->and($schema['properties']['amount']['type'])->toBe('string')
-            ->and($schema['properties']['category_id']['type'])->toBe('integer')
-            ->and($schema['properties']['category_id']['minimum'])->toBe(1)
-            ->and($tools[$name]['annotations']['idempotentHint'])->toBeTrue()
-            ->and($tools[$name]['_meta']['gateway/managed-idempotency-key'])->toBeTrue();
-    }
+    $write = $tools['register_movements'];
+    $schema = $write['inputSchema'];
+    $item = $schema['properties']['movements']['items'];
+    expect($schema['required'])->toEqualCanonicalizing(['idempotency_key', 'movements'])
+        ->and(array_keys($schema['properties']))->toEqualCanonicalizing(['idempotency_key', 'movements'])
+        ->and($schema['additionalProperties'])->toBeFalse()
+        ->and($schema['properties']['idempotency_key']['maxLength'])->toBe(128)
+        ->and($schema['properties']['movements']['minItems'])->toBe(1)
+        ->and($item['additionalProperties'])->toBeFalse()
+        ->and($item['properties']['date']['format'])->toBe('date')
+        ->and($item['properties']['amount']['type'])->toBe('string')
+        ->and($item['properties']['category_id']['type'])->toBe('integer')
+        ->and($item['properties']['category_id']['minimum'])->toBe(1)
+        ->and($item['properties']['more_description']['items']['additionalProperties'])->toBeFalse()
+        ->and($write['annotations']['idempotentHint'])->toBeTrue()
+        ->and($write['_meta']['gateway/managed-idempotency-key'])->toBeTrue();
     expect($tools['list_categories']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key')
         ->and($tools['get_balance']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key')
         ->and($tools['list_movements']['_meta'] ?? [])->not->toHaveKey('gateway/managed-idempotency-key');
@@ -239,41 +249,41 @@ it('executes all five finance tools on the canonical route with one technical an
 
     $incomeArgs = [
         'idempotency_key' => 'wire:income',
-        'description' => " Aporte sintético / válido \n",
-        'date' => '2026-12-12',
-        'category_id' => $child->id,
-        'amount' => '00010.5',
+        'movements' => [[
+            'type' => 'ingreso', 'description' => " Aporte sintético / válido \n",
+            'date' => '2026-12-12', 'category_id' => $child->id, 'amount' => '00010.5',
+        ]],
     ];
-    $initialIncome = $call('register_income', $this->incomeActor, $incomeArgs, 3);
+    $initialIncome = $call('register_movements', $this->incomeActor, $incomeArgs, 3);
     $incomeResult = $success($initialIncome, 3)
-        ->assertJsonPath('result.structuredContent.type', 'ingreso')
-        ->assertJsonPath('result.structuredContent.amount', '10.50')
+        ->assertJsonCount(1, 'result.structuredContent.movement_ids')
         ->assertJsonPath('result.structuredContent.balance', '10.50')
         ->assertJsonMissingPath('result.structuredContent.description')
         ->json('result.structuredContent');
 
     $expenseArgs = [
         'idempotency_key' => 'wire:expense',
-        'description' => 'Egreso sintético',
-        'date' => '2026-12-13',
-        'category_id' => $child->id,
-        'amount' => '12.25',
+        'movements' => [[
+            'type' => 'egreso', 'description' => 'Egreso sintético', 'date' => '2026-12-13',
+            'category_id' => $child->id, 'amount' => '12.25',
+        ]],
     ];
-    $expenseResult = $success($call('register_expense', $this->expenseActor, $expenseArgs, 4), 4)
-        ->assertJsonPath('result.structuredContent.type', 'egreso')
-        ->assertJsonPath('result.structuredContent.amount', '12.25')
+    $expenseResult = $success($call('register_movements', $this->expenseActor, $expenseArgs, 4), 4)
+        ->assertJsonCount(1, 'result.structuredContent.movement_ids')
         ->assertJsonPath('result.structuredContent.balance', '-1.75')
         ->json('result.structuredContent');
 
     // The delegated user PAT is reusable; the existing business receipt makes a retry safe.
-    $post('tools/call', $call('register_income', $this->incomeActor, $incomeArgs, 5), 5)
+    $post('tools/call', $call('register_movements', $this->incomeActor, $incomeArgs, 5), 5)
         ->assertOk()->assertJsonPath('result.structuredContent', $incomeResult);
-    $retry = ['amount' => '10.50', 'description' => 'Aporte sintético / válido'] + $incomeArgs;
-    $success($call('register_income', $this->incomeActor, $retry, 6), 6)
+    $retry = $incomeArgs;
+    $retry['movements'][0] = ['amount' => '10.50', 'description' => 'Aporte sintético / válido', 'more_description' => []]
+        + $retry['movements'][0];
+    $success($call('register_movements', $this->incomeActor, $retry, 6), 6)
         ->assertJsonPath('result.structuredContent', $incomeResult);
 
     $injected = ['user_id' => $this->incomeActor->id, 'idempotency_key' => 'wire:injected'] + $expenseArgs;
-    $post('tools/call', $call('register_expense', $this->expenseActor, $injected, 7), 7)
+    $post('tools/call', $call('register_movements', $this->expenseActor, $injected, 7), 7)
         ->assertOk()->assertJsonPath('result.isError', true)
         ->assertJsonPath('result.content.0.text', 'invalid_arguments');
 
@@ -281,18 +291,18 @@ it('executes all five finance tools on the canonical route with one technical an
         ->assertJsonPath('result.structuredContent.page', 1)
         ->assertJsonPath('result.structuredContent.per_page', 25)
         ->assertJsonPath('result.structuredContent.total', 2)
-        ->assertJsonPath('result.structuredContent.items.0.id', (int) $expenseResult['movement_id'])
+        ->assertJsonPath('result.structuredContent.items.0.id', (int) $expenseResult['movement_ids'][0])
         ->assertJsonPath('result.structuredContent.items.0.amount', '12.25')
-        ->assertJsonPath('result.structuredContent.items.1.id', (int) $incomeResult['movement_id'])
+        ->assertJsonPath('result.structuredContent.items.1.id', (int) $incomeResult['movement_ids'][0])
         ->assertJsonPath('result.structuredContent.items.1.amount', '10.50');
     $success($call('get_balance', $this->expenseActor, [], 9), 9)
         ->assertJsonPath('result.structuredContent', ['balance' => '-1.75', 'currency' => 'Bs.']);
 
     $this->assertDatabaseHas('books', [
-        'id' => $incomeResult['movement_id'], 'user_id' => $this->incomeActor->id, 'type' => 'ingreso',
+        'id' => $incomeResult['movement_ids'][0], 'user_id' => $this->incomeActor->id, 'type' => 'ingreso',
         'category_id' => $child->id, 'debe' => '0.00', 'haber' => '10.50', 'saldo' => '10.50',
     ])->assertDatabaseHas('books', [
-        'id' => $expenseResult['movement_id'], 'user_id' => $this->expenseActor->id, 'type' => 'egreso',
+        'id' => $expenseResult['movement_ids'][0], 'user_id' => $this->expenseActor->id, 'type' => 'egreso',
         'category_id' => $child->id, 'debe' => '12.25', 'haber' => '0.00', 'saldo' => '12.25',
     ])->assertDatabaseCount('books', 2)
         ->assertDatabaseCount('mcp_idempotency_records', 2);

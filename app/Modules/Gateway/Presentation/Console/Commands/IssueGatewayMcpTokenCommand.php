@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Gateway\Presentation\Console\Commands;
 
 use App\Modules\Gateway\Application\TechnicalTokens\Actions\IssueGatewayMcpTokenAction;
+use App\Modules\Gateway\Application\TechnicalTokens\DTOs\IssueGatewayMcpTokenDTO;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Throwable;
 
@@ -31,8 +33,8 @@ final class IssueGatewayMcpTokenCommand extends Command
         }
 
         try {
-            $secret = $this->issueToken->execute($expiresAt);
-        } catch (InvalidArgumentException) {
+            $secret = $this->issueToken->execute(IssueGatewayMcpTokenDTO::from(['expires_at' => $expiresAt]));
+        } catch (InvalidArgumentException|ValidationException) {
             $this->error('Expiry must be a future UTC timestamp in YYYY-MM-DDTHH:MM:SSZ format.');
 
             return self::INVALID;

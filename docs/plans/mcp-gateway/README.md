@@ -2,7 +2,7 @@
 
 > **DEPRECATED — WHATSAPP SCOPE ONLY.** This folder remains the historical/active record for its MCP finance delivery. Its former WhatsApp administration checklist is no longer authoritative for future WhatsApp work. Use [the new WhatsApp integration plan](../whatsapp-integration/README.md). Do not deprecate or reopen the MCP/finance work recorded here.
 
-Status: **DV01–DV05 accepted locally.** Live Gateway parity, owner-run E2E and release authorization remain open. Task acceptance is recorded in the phase checklists.
+Status: **DV01–DV05 accepted locally.** DV09 awaits an isolated MySQL rehearsal for the revised price scale. Live Gateway parity, owner-run E2E and release authorization remain open. Task acceptance is recorded in the phase checklists.
 Owner: Dios Vivo (Laravel). Gateway (NestJS) is an external dependency; this repository does not implement or modify Gateway.
 
 ## Objective
@@ -15,11 +15,19 @@ Historical delivery included WhatsApp assistant administration recorded in DV01.
 - Gateway owns Evolution, provider sessions, webhooks, WhatsApp conversation, Gemini, channel linking and login challenges, and the fixed 24-hour WhatsApp session. Follow the delegated authentication plan for the current login and credential handoff. Do not implement or modify Gateway responsibilities in this repository.
 - Historical DV01–DV05 delivery included the Laravel admin panel, Gateway REST client, MCP endpoint, technical service authentication and the former signed actor assertion. The current login/PAT handoff and MCP credential contract are owned by the [delegated authentication plan](../gateway-delegated-authentication/README.md). Dios Vivo continues to own finance Tools, financial rules and ledger persistence.
 - Historical identity implementation used a Laravel-side signed-assertion verifier and externalSubject lookup. That mechanism is superseded; do not extend it. Follow the delegated PAT plan for current request identity and keep finance authorization/business rules in the existing Finance Actions.
-- The current catalog has six Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, `register_income`, and `register_expense`. Income and expense persist to the existing ledger and attribute each movement to the resolved user. Category creation does not register a movement.
+- The local catalog has five Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, and `register_movements`. Every batch row is attributed to the verified user. Category creation does not register a movement.
 - books.user_id remains non-nullable. Do not change it to nullable, use a fake/default user, or attribute operations to the technical Gateway principal.
 - No Gemini runtime, WhatsApp conversation orchestration, QR provider logic, user challenge/code/session implementation, Gateway code, Gateway plan execution, or direct Gateway database access in Dios Vivo.
 - The signed-identity statement above is historical and superseded by the delegated PAT contract. Never trust unsigned user IDs, Gemini arguments or the Sanctum technical token owner as a financial actor.
 - No broad legacy refactor. Migrate only directly affected files and preserve existing HTTP behavior.
+
+## Current extension: bulk movement registration
+
+[DV09](phases/DV09_BULK_MOVEMENTS.md) replaces the two MCP movement writes with `register_movements`. It reuses the web batch Action and the existing ledger, details and receipt tables. The four unrelated tools and delegated authentication remain in scope only for regression verification.
+
+The [reusable movement Actions follow-up](phases/DV09_BULK_MOVEMENTS.md#reusable-movement-actions) covers the typed Finance write contracts and web/MCP adapters without a schema change.
+
+The [integration architecture review](phases/GLOBAL_ARCHITECTURE_REVIEW.md) coordinates the next audit and corrections across Finance, MCP, Gateway, WhatsApp and affected administrative consumers.
 
 ## Retained delivery history
 
@@ -64,3 +72,7 @@ The updated [Gateway integration audit](audits/DV00_GATEWAY_CONTRACT.md) is the 
 ## Current authorization
 
 The owner authorized continuous local execution of DV01–DV05 in delivery order and confirmed isolated verification of the revised DV01-01 migration. Subsequent migrations still require their task-specific preflight and explicit approval before DDL. Live Gateway calls, changes to Gateway, live E2E, production access, remote commit/push, merge and deployment require separate authorization.
+
+The owner authorized continuous local implementation and automated verification of DV09 on the existing PR branch. This includes preparing forward migrations; applying them still requires explicit DDL approval. Prior phase checklists are retained.
+
+The owner authorized local implementation and verification of the [shared financial input contract](phases/GLOBAL_ARCHITECTURE_REVIEW.md#shared-financial-input), including the common amount ceiling after precision verification. No new migration or remote publication is part of this correction.

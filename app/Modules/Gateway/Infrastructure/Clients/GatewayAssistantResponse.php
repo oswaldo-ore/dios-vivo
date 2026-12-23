@@ -6,13 +6,14 @@ namespace App\Modules\Gateway\Infrastructure\Clients;
 
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException as Failure;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
+use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
 use Closure;
-use DateTimeImmutable;
 use JsonException;
 use Psr\Http\Message\ResponseInterface;
 use SensitiveParameter;
+use stdClass;
 
-/** Maps only account contract fields; no remote error, raw body or headers escape. */
+/** Maps only integration and WhatsApp contract fields; no raw body or headers escape. */
 final class GatewayAssistantResponse
 {
     private const MAX_BODY_BYTES = 262_144;
@@ -44,13 +45,14 @@ final class GatewayAssistantResponse
         string $correlation,
     ): array {
         $status = $response->getStatusCode();
-        if ($status < 200 || $status >= 300) {
+        if ($status !== ($operation === 'create' ? 201 : 200)) {
             throw new Failure(match (true) {
                 $status === 401 || $status === 403 => Failure::UNAUTHORIZED,
                 $status === 404 => Failure::NOT_FOUND,
                 $status === 409 => Failure::CONFLICT,
                 $status === 429 => Failure::RATE_LIMITED,
                 $status >= 400 && $status < 500 => Failure::REJECTED,
+                $status === 502 => Failure::PROVIDER_FAILURE,
                 $status >= 500 => Failure::UNAVAILABLE,
                 default => Failure::INVALID_RESPONSE,
             }, $correlation);
@@ -65,7 +67,7 @@ final class GatewayAssistantResponse
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
 
-        if (in_array($operation, ['qr', 'qr/renew'], true)
+        if (in_array($operation, ['qr', 'reconnect'], true)
             && !in_array('no-store', array_map('trim', explode(',', strtolower($response->getHeaderLine('Cache-Control')))), true)) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
@@ -92,29 +94,17 @@ final class GatewayAssistantResponse
         } catch (JsonException) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
-        if (!is_object($fields)) {
+        if (!$fields instanceof stdClass) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
-
-        $fields = (array) $fields;
-        $project = $fields['projectId'] ?? null;
-        $account = $fields['channelAccountId'] ?? null;
-        if (!self::isProjectId($project)
-            || !self::isAccountId($account)
-            || ($configuration->gateway_project_id !== null && $project !== $configuration->gateway_project_id)
-            || ($configuration->gateway_account_id !== null && $account !== $configuration->gateway_account_id)) {
-            throw new Failure(Failure::INVALID_RESPONSE, $correlation);
-        }
-
-        $scope = [
-            'projectId' => $project,
-            'channelAccountId' => $account,
-        ];
 
         return match ($operation) {
-            'create', 'status' => $scope + self::accountStatus($fields, $configuration, $correlation),
-            'qr', 'qr/renew' => $scope + self::qr($fields, $correlation),
-            'disconnect', 'reconnect' => $scope + self::connection($fields, $correlation),
+            'projectIdentity' => self::projectIdentity($fields, $configuration, $correlation),
+            'create', 'account', 'status' => self::accountStatus($fields->data ?? null, $configuration, $correlation),
+            'qr', 'reconnect' => self::connection($fields, $correlation),
+            'disconnect' => ($fields->status ?? null) === 'disconnecting'
+                ? ['status' => 'disconnecting']
+                : throw new Failure(Failure::INVALID_RESPONSE, $correlation),
             default => throw new Failure(Failure::INVALID_REQUEST, $correlation),
         };
     }
@@ -142,77 +132,68 @@ final class GatewayAssistantResponse
             && !preg_match('/[\x00-\x1f\x7f]/', $value);
     }
 
-    private static function accountStatus(
-        #[SensitiveParameter] array $fields,
+    private static function projectIdentity(
+        #[SensitiveParameter] stdClass $fields,
         GatewayAssistantConfiguration $configuration,
         string $correlation,
     ): array {
-        $method = $fields['connectionMethod'] ?? null;
-        if (($fields['provider'] ?? null) !== $configuration->provider
-            || !is_string($method) || !preg_match('/\A[a-z][a-z0-9_-]{0,31}\z/', $method)) {
+        $id = $fields->id ?? null;
+        if (!self::isProjectId($id)
+            || ($configuration->gateway_project_id !== null && $id !== $configuration->gateway_project_id)) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
 
-        return self::connection($fields, $correlation) + [
-            'provider' => $configuration->provider,
-            'connectionMethod' => $method,
-        ];
+        return ['id' => $id];
     }
 
-    private static function qr(#[SensitiveParameter] array $fields, string $correlation): array
-    {
-        if (!is_string($fields['qr'] ?? null) || $fields['qr'] === '' || !array_key_exists('expiresAt', $fields)) {
+    private static function accountStatus(
+        #[SensitiveParameter] mixed $fields,
+        GatewayAssistantConfiguration $configuration,
+        string $correlation,
+    ): array {
+        if (!$fields instanceof stdClass
+            || !self::isAccountId($fields->id ?? null)
+            || ($configuration->gateway_account_id !== null && $fields->id !== $configuration->gateway_account_id)
+            || !is_string($fields->status ?? null)
+            || WhatsAppAccountStatus::tryFrom($fields->status) === null
+            || !property_exists($fields, 'phoneE164')
+            || ($fields->phoneE164 !== null && (!is_string($fields->phoneE164)
+                || !preg_match('/\A\+[1-9][0-9]{1,14}\z/', $fields->phoneE164)))) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
 
         return [
-            'status' => self::connectionState($fields['status'] ?? null, $correlation),
-            'qr' => $fields['qr'],
-            'expiresAt' => self::expiry($fields['expiresAt'], $correlation),
+            'id' => $fields->id,
+            'status' => $fields->status,
+            'phoneE164' => $fields->phoneE164,
         ];
     }
 
-    private static function connection(#[SensitiveParameter] array $fields, string $correlation): array
+    private static function connection(#[SensitiveParameter] stdClass $fields, string $correlation): array
     {
-        return [
-            'connectionGeneration' => self::generation($fields, $correlation),
-            'status' => self::connectionState($fields['status'] ?? null, $correlation),
-        ];
-    }
-
-    /** @return 'CONNECTED'|'CONNECTING'|'DISCONNECTED'|'UNKNOWN' */
-    private static function connectionState(#[SensitiveParameter] mixed $state, string $correlation): string
-    {
-        return match ($state) {
-            'CONNECTED', 'CONNECTING', 'DISCONNECTED', 'UNKNOWN' => $state,
-            default => throw new Failure(Failure::INVALID_RESPONSE, $correlation),
-        };
-    }
-
-    private static function generation(#[SensitiveParameter] array $fields, string $correlation): int
-    {
-        $generation = $fields['connectionGeneration'] ?? null;
-        if (!is_int($generation) || $generation < 0) {
+        if (!in_array($fields->outcome ?? null, ['qr_available', 'pending', 'already_open', 'success'], true)) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
 
-        return $generation;
-    }
-
-    private static function expiry(#[SensitiveParameter] mixed $value, string $correlation): ?string
-    {
-        if ($value === null) {
-            return null;
+        $result = ['outcome' => $fields->outcome];
+        if (!property_exists($fields, 'qr')) {
+            return $result;
         }
-        if (!is_string($value) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])\z/', $value)) {
+        if (!$fields->qr instanceof stdClass) {
             throw new Failure(Failure::INVALID_RESPONSE, $correlation);
         }
 
-        new DateTimeImmutable($value);
-        if (DateTimeImmutable::getLastErrors() !== false) {
-            throw new Failure(Failure::INVALID_RESPONSE, $correlation);
+        $qr = [];
+        foreach (['code', 'base64', 'pairingCode', 'count'] as $field) {
+            if (property_exists($fields->qr, $field)) {
+                $value = $fields->qr->{$field};
+                if ($field === 'count' ? !is_int($value) || $value < 0 : !is_string($value)) {
+                    throw new Failure(Failure::INVALID_RESPONSE, $correlation);
+                }
+                $qr[$field] = $value;
+            }
         }
 
-        return $value;
+        return $result + ['qr' => $qr];
     }
 }

@@ -4,29 +4,77 @@ declare(strict_types=1);
 
 namespace App\Shared\DTOs;
 
+use ArgumentCountError;
+use Error;
+use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
-use ReflectionClass;
 use SensitiveParameter;
 
 abstract readonly class BaseDTO
 {
+    public static function rules(): array
+    {
+        return [];
+    }
+
+    public static function messages(): array
+    {
+        return [];
+    }
+
     final public static function from(#[SensitiveParameter] array $data): static
     {
-        $parameters = (new ReflectionClass(static::class))->getConstructor()?->getParameters() ?? [];
-        $allowed = [];
-        foreach ($parameters as $parameter) {
-            $name = $parameter->getName();
-            $allowed[$name] = true;
-            if (!array_key_exists($name, $data) && !$parameter->isOptional()) {
-                throw new InvalidArgumentException('Missing DTO field: '.$name);
+        $rules = static::rules();
+        if ($rules !== []) {
+            $data = Validator::make($data, $rules, static::messages())->validate();
+        }
+
+        return static::withoutValidation($data);
+    }
+
+    public static function withoutValidation(#[SensitiveParameter] array $data): static
+    {
+        foreach (array_keys($data) as $key) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('DTO fields must be named.');
             }
         }
 
-        if (array_diff_key($data, $allowed) !== []) {
-            throw new InvalidArgumentException('Unknown DTO fields.');
+        try {
+            return new static(...$data);
+        } catch (ArgumentCountError) {
+            throw new InvalidArgumentException('Missing DTO fields.');
+        } catch (Error $error) {
+            if (str_starts_with($error->getMessage(), 'Unknown named parameter $')) {
+                throw new InvalidArgumentException('Unknown DTO fields.');
+            }
+
+            throw $error;
+        }
+    }
+
+    final public static function nestedRules(string $path): array
+    {
+        return self::prefixKeys($path, static::rules());
+    }
+
+    final public static function nestedMessages(string $path): array
+    {
+        return self::prefixKeys($path, static::messages());
+    }
+
+    private static function prefixKeys(string $path, array $entries): array
+    {
+        if ($path === '') {
+            return $entries;
         }
 
-        return new static(...$data);
+        $nested = [];
+        foreach ($entries as $key => $value) {
+            $nested[$path.'.'.$key] = $value;
+        }
+
+        return $nested;
     }
 
     final public function toArray(): array

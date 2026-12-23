@@ -20,20 +20,23 @@ final readonly class CreateUserDTO extends BaseDTO
         public ?string $telephone = null,
     ) {}
 
-    public static function messages(): array
+    public static function withoutValidation(#[SensitiveParameter] array $data): static
     {
-        return [];
+        $data['ci'] = (string) $data['ci'];
+        $data['rol_id'] = (int) $data['rol_id'];
+
+        return parent::withoutValidation($data);
     }
 
     public static function rules(): array
     {
         return [
             'ci' => 'required|numeric|unique:users,ci',
-            'name' => 'required',
-            'last_name' => 'required',
-            'complement' => 'required',
+            'name' => 'required|string',
+            'last_name' => 'required|string',
+            'complement' => 'required|string',
             'email' => 'required|email',
-            'password' => 'required|min:6|max:20',
+            'password' => 'required|string|min:6|max:20',
             'rol_id' => 'required|integer|exists:rols,id,deleted_at,NULL',
             'telephone' => 'nullable|string',
         ];

@@ -28,14 +28,14 @@ The original DV01 preflight called for explicit authorization and route confirma
 5. DV04 — verify the Dios Vivo MCP endpoint and compatibility fixtures for the external Gateway/Gemini client. Do not implement Gemini or Gateway.
 6. DV05 — acceptance, regression, security and operational readiness. Owner runs real E2E.
 
-Current work follows its owning plan, not this historical order. The current canonical catalog has six Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, `register_income`, and `register_expense`.
+Current work follows its owning plan, not this historical order. [DV09](phases/DV09_BULK_MOVEMENTS.md) governs the move from separate income/expense tools to one batch tool, including its schema and release gates.
 
 ## Security and compatibility
 
 - Require both PATs for every MCP RPC: the project-bound technical credential in `X-Gateway-MCP-Token` and the complete delegated user PAT in `Authorization: Bearer`. Check technical method ability and delegated token purpose, ability, expiry and owner eligibility as specified in C05.
 - Only the directly validated delegated user can be the request's financial actor. Never trust caller-supplied user IDs, Gemini output, a session cookie or the technical token owner.
 - Keep `books.user_id` required. No null attribution, fallback user, fixed administrator, or global Auth mutation.
-- Income and expense Tools must transactionally persist the movement and balance update, use durable idempotency, and coordinate with directly affected legacy ledger writers. `create_category` must durably persist the subcategory with idempotency, without creating a movement or changing the balance. None of these Tools may be a stub or synthetic-only use case.
+- `register_movements` must persist the ordered batch, its details, the balance update and the idempotency receipt in one transaction through the shared web/bulk action. `create_category` must durably persist the subcategory with idempotency, without creating a movement or changing the balance.
 - Tests use synthetic users and PATs, isolated MySQL and mocked Gateway/Evolution/Gemini/MCP HTTP. Unexpected external requests must fail.
 - Never log secrets, PATs, QR codes, challenge codes, phone numbers or full financial descriptions.
 - Preserve unrelated HTTP/Blade behavior. Refactor only files directly required by the task.

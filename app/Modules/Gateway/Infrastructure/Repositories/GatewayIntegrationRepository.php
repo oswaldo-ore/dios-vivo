@@ -36,50 +36,74 @@ final class GatewayIntegrationRepository extends BaseRepository implements Gatew
         return $integration === null ? null : $this->registration($integration);
     }
 
-    public function reserveAssistantCreation(string $provider): ?GatewayAssistantRegistration
+    public function reserveAssistantCreation(
+        GatewayAssistantRegistration $observed,
+        string $project_id,
+        string $provider,
+    ): ?GatewayAssistantRegistration {
+        $integration = $this->lockMatching($observed);
+        if ($integration === null || $observed->account_id !== null || $observed->creation_key !== null
+            || !$this->matchesBinding($observed, $project_id, $provider)) {
+            return null;
+        }
+
+        $integration->gateway_project_id = $project_id;
+        $integration->provider = $provider;
+        $integration->assistant_creation_key = (string) Str::uuid();
+        $this->save($integration);
+
+        return $this->registration($integration);
+    }
+
+    public function releaseAssistantCreation(GatewayAssistantRegistration $reservation): bool
     {
-        return (new GatewayIntegration)->getConnection()->transaction(function () use ($provider): ?GatewayAssistantRegistration {
-            $integration = $this->newQuery()->lockForUpdate()->find(1);
-            if ($integration === null) {
-                return null;
-            }
+        $integration = $this->lockMatching($reservation);
+        if ($integration === null || $reservation->account_id !== null || $reservation->creation_key === null) {
+            return false;
+        }
 
-            if ($integration->gateway_account_id === null
-                && $integration->assistant_creation_key === null
-                && ($integration->provider === null || $integration->provider === $provider)) {
-                $integration->provider = $provider;
-                $integration->assistant_creation_key = (string) Str::uuid();
-                $this->save($integration);
-            }
+        $integration->assistant_creation_key = null;
+        $this->save($integration);
 
-            return $this->registration($integration);
-        });
+        return true;
     }
 
     public function confirmAssistant(
         GatewayAssistantRegistration $reservation,
         string $project_id,
         string $account_id,
+        string $provider,
     ): ?GatewayAssistantRegistration {
-        return (new GatewayIntegration)->getConnection()->transaction(function () use ($reservation, $project_id, $account_id): ?GatewayAssistantRegistration {
-            $integration = $this->newQuery()->lockForUpdate()->find(1);
-            if ($integration === null
-                || $reservation->creation_key === null
-                || $integration->provider !== $reservation->provider
-                || $integration->assistant_creation_key !== $reservation->creation_key
-                || ($integration->gateway_project_id !== null && $integration->gateway_project_id !== $project_id)
-                || ($integration->gateway_account_id !== null && $integration->gateway_account_id !== $account_id)) {
-                return null;
-            }
+        $integration = $this->lockMatching($reservation);
+        if ($integration === null || !$this->matchesBinding($reservation, $project_id, $provider)
+            || ($reservation->account_id !== null && $reservation->account_id !== $account_id)) {
+            return null;
+        }
 
-            if ($integration->gateway_project_id === null || $integration->gateway_account_id === null) {
-                $integration->gateway_project_id = $project_id;
-                $integration->gateway_account_id = $account_id;
-                $this->save($integration);
-            }
+        $integration->gateway_project_id = $project_id;
+        $integration->gateway_account_id = $account_id;
+        $integration->provider = $provider;
+        $this->save($integration);
 
-            return $this->registration($integration);
-        });
+        return $this->registration($integration);
+    }
+
+    private function lockMatching(GatewayAssistantRegistration $observed): ?GatewayIntegration
+    {
+        $integration = $this->newQuery()->lockForUpdate()->find(1);
+
+        return $integration !== null
+            && $integration->provider === $observed->provider
+            && $integration->gateway_project_id === $observed->project_id
+            && $integration->gateway_account_id === $observed->account_id
+            && $integration->assistant_creation_key === $observed->creation_key
+            ? $integration : null;
+    }
+
+    private function matchesBinding(GatewayAssistantRegistration $observed, string $projectId, string $provider): bool
+    {
+        return ($observed->project_id === null || $observed->project_id === $projectId)
+            && ($observed->provider === null || $observed->provider === $provider);
     }
 
     private function save(GatewayIntegration $integration): void

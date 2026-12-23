@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Application\Categories\Actions;
 
 use App\Modules\Finance\Application\Categories\DTOs\CreateCategoryDTO;
+use App\Modules\Finance\Application\Categories\DTOs\CreateCategoryResultDTO;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\CategoryRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\IdempotencyRepositoryInterface;
+use App\Modules\Finance\Domain\Enums\MovementType;
 use App\Modules\Finance\Domain\Exceptions\CategoryCreationRejected;
 use SensitiveParameter;
 
@@ -19,30 +21,19 @@ final readonly class CreateCategoryAction
         private IdempotencyRepositoryInterface $idempotency,
     ) {}
 
-    /** @return array{category_id: string, name: string, type: string} */
-    public function execute(#[SensitiveParameter] CreateCategoryDTO $dto): array
+    public function execute(#[SensitiveParameter] CreateCategoryDTO $dto): CreateCategoryResultDTO
     {
-        $userId = $dto->actor->userId;
-        if (preg_match('/\A[1-9][0-9]{0,19}\z/', $userId) !== 1
-            || (strlen($userId) === 20 && strcmp($userId, '18446744073709551615') > 0)) {
-            throw new CategoryCreationRejected('actor_required');
-        }
+        $userId = $dto->user_id;
 
         // The established Finance roots are seeded as Ingreso (1) and Egreso (2).
         $parentId = match ($dto->type) {
-            'ingreso' => 1,
-            'egreso' => 2,
-            default => throw new CategoryCreationRejected('invalid_arguments'),
+            MovementType::Income => 1,
+            MovementType::Expense => 2,
         };
-        $name = preg_replace('/\A[\s\p{Z}]+|[\s\p{Z}]+\z/u', '', $dto->name);
-        if ($name === null || $name === '' || mb_strlen($name, 'UTF-8') > 255
-            || preg_match('/[\p{Cc}\p{Cf}]/u', $name) !== 0
-            || preg_match('/\A[A-Za-z0-9._:-]{1,128}\z/', $dto->idempotency_key) !== 1) {
-            throw new CategoryCreationRejected('invalid_arguments');
-        }
-        $hash = hash('sha256', $dto->type."\0".$name);
+        $name = $dto->name;
+        $hash = hash('sha256', $dto->type->value."\0".$name);
 
-        return $this->businesses->run(function () use ($dto, $userId, $parentId, $name, $hash): array {
+        return $this->businesses->run(function () use ($dto, $userId, $parentId, $name, $hash): CreateCategoryResultDTO {
             if ($this->businesses->lockFirst() === null) {
                 throw new CategoryCreationRejected('category_write_unavailable');
             }
@@ -53,7 +44,9 @@ final readonly class CreateCategoryAction
                     throw new CategoryCreationRejected('idempotency_conflict');
                 }
 
-                return $receipt['result'];
+                $stored = $receipt['result'];
+
+                return new CreateCategoryResultDTO($stored['category_id'], $stored['name'], $stored['type']);
             }
 
             if (! $this->categories->lockEnabledRoot($parentId)) {
@@ -65,12 +58,12 @@ final readonly class CreateCategoryAction
                 throw new CategoryCreationRejected('category_disabled');
             }
 
-            $result = [
-                'category_id' => $existing['id'] ?? $this->categories->insertChild($parentId, $name),
-                'name' => $existing['name'] ?? $name,
-                'type' => $dto->type,
-            ];
-            $this->idempotency->storeCategoryReceipt($userId, $dto->idempotency_key, $hash, $result);
+            $result = new CreateCategoryResultDTO(
+                category_id: $existing['id'] ?? $this->categories->insertChild($parentId, $name),
+                name: $existing['name'] ?? $name,
+                type: $dto->type->value,
+            );
+            $this->idempotency->storeCategoryReceipt($userId, $dto->idempotency_key, $hash, $result->toArray());
 
             return $result;
         });

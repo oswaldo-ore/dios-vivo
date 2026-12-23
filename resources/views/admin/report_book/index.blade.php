@@ -162,23 +162,6 @@
             });
 
 
-            $('#guardar').on('click', function() {
-                var myForm = $(document.createElement('form'));
-                $(myForm).attr("action", "{{ route('book.store') }}");
-                $(myForm).attr("method", "POST");
-
-                var input = $("<input>").attr("type", "hidden").attr("name", "books").val(JSON.stringify(
-                    libroDiario));
-
-                var csrf = $("<input>").attr("type", "hidden").attr("name", "_token").val(
-                    "{{ csrf_token() }}");
-
-                $(myForm).append($(input));
-                $(myForm).append($(csrf));
-                $(document.body).append(myForm);
-                $(myForm).submit();
-            });
-
             bookReport();
         });
 

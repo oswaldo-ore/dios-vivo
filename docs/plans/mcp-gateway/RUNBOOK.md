@@ -2,7 +2,7 @@
 
 > **WHATSAPP PORTION HISTORICAL.** Do not use this runbook as the active plan for future assistant integration changes. Use [the new WhatsApp integration plan](../whatsapp-integration/README.md). Keep unrelated MCP/finance operational evidence.
 
-> **Project REST flow:** Dios Vivo uses one `GATEWAY_PROJECT_TOKEN` through its centralized REST client for all [approved account routes](../gateway-project-integration/integration/README.md#approved-exact-rest-cutover). Gateway stores only its hash. Sanctum and HMAC below apply to inbound MCP calls.
+> **Credentials:** `GATEWAY_PROJECT_TOKEN` is for outbound project REST calls. Inbound MCP uses the technical and delegated Sanctum PATs defined in [C05–C06](../gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials).
 
 This runbook applies to Dios Vivo only. Live checks, production changes and release require separate owner authorization.
 
@@ -16,30 +16,26 @@ Use PHP 8.3 with cURL and GD PNG support on the verified Linux runtime. The Lara
 | `GATEWAY_ALLOWED_HOSTS`, `GATEWAY_ALLOWED_IPS` | Exact comma-separated host and IP pins for HTTPS, verified by the operator. Verify new pins before rotating upstream addresses. Leave them empty for the local literal loopback HTTP origin. |
 | `GATEWAY_PROJECT_TOKEN` | Single Bearer token for project REST. Keep it in protected server-side deployment configuration; the centralized client sends it to Gateway. Never commit, log or expose it to the browser. |
 | `GATEWAY_LIFECYCLE_PATH` | Private persistent storage shared by all Laravel workers; defaults to `storage/app/gateway-lifecycle`. Requires `flock`, atomic rename, and file and directory `fsync`. Preserve it across deployment and cache clears. |
-| `GATEWAY_MCP_AUDIENCE` | Canonical Dios Vivo HTTPS URL, e.g. `https://dios-vivo.example.test/mcp/dios-vivo`. |
-| `GATEWAY_MCP_CONNECTION_ID` | Agreed external MCP connection ID, distinct from the WhatsApp channel account ID. |
-| `GATEWAY_MCP_ASSERTION_KEY` | Existing HMAC actor-signing key: 32 random bytes encoded as unpadded base64url, supplied as a protected deployment secret. Keep separate from the project REST token and Sanctum PAT. |
 
-The `GatewayIntegrationSeeder` initializes only the non-human Sanctum principal; it does not require REST credentials. Retain the model as the PAT owner and replay parent. Rebuild Laravel's configuration cache after deployment configuration changes. Do not package cached configuration or secrets into release artifacts.
+The `GatewayIntegrationSeeder` initializes only the non-human Sanctum principal; it does not require REST credentials. The integration owns the technical PAT. Rebuild Laravel's configuration cache after deployment configuration changes. Do not package cached configuration or secrets into release artifacts.
 
-The WhatsApp panel is `/admin/gateway/whatsapp`. Its server-side gate admits enabled, non-deleted users with role `1`. Select Evolution and enter the WhatsApp number to start the connection. Disconnect and reconnect require a recent password confirmation and a separate operation confirmation.
+The WhatsApp panel is `/admin/gateway/whatsapp`. Its server-side gate admits enabled, non-deleted users with role `1`. Start or resume the project-bound connection without supplying a provider or phone number. Disconnect and reconnect require a recent password confirmation and a separate operation confirmation.
 
 ## MCP credentials and rotation
 
-- Issue the service PAT on the persisted `GatewayIntegration` singleton with `mcp:discover` and `mcp:call`; use a bounded explicit expiry. Never issue it on a human user or with wildcard abilities. Use `GatewayIntegration::createToken()` through an authorized operator workflow.
-- Sanctum returns `id|secret`; provide **only the part after `|`** through the approved secure handoff. Both forms identify the same hashed credential in Dios Vivo, but the external Gateway client rejects `|`. Never retain the issued secret in logs, chat, shell history or fixtures.
+- Issue the service PAT on the persisted `GatewayIntegration` singleton with `mcp:discover` and `mcp:call`. Use the authorized `gateway:mcp-token:issue` command with an explicit future UTC `--expires-at`. Never issue it on a human user or with wildcard abilities.
+- Send only the secret portion of the technical PAT in `X-Gateway-MCP-Token`; send the complete delegated user PAT in `Authorization: Bearer`. Never retain either credential in logs, chat, shell history or fixtures.
 - Rotate by issuing a replacement, switching the external consumer during the authorized change window, and revoking the old PAT on its specific record. To disable MCP immediately, revoke all PATs owned by the integration. A service PAT authenticates discovery or tool transport; it does not authorize a financial actor.
-- Rotate the assertion key with the external operator in a coordinated window. This implementation accepts a single active `v1` signing key; pause calls if the key cannot be switched together. Keep the configured audience and project/connection identifiers aligned. Keep replay rows through their recorded UTC expiry; do not truncate the replay table to recover an incident.
 
 ## Recovery and incident handling
 
-- HTTPS transport uses pinned addresses, no redirects, a two-second connection timeout and six-second total REST timeout. A lost start response is reconciled only by an explicit retry with the **same number and persisted creation key**. For disconnect/reconnect, read Gateway status and generation before another mutation. Do not remove the durable pending marker or lock to force a retry.
-- A QR is transient and cannot be recovered from cache or logs. Request or renew it in the panel; if a lifecycle operation is uncertain, reconcile its status first.
-- MCP is stateless Streamable HTTP on `POST /mcp/dios-vivo` with profile `2025-11-25`. A lost write response must be retried with the same actor, tool, idempotency key and normalized inputs, and a fresh signed assertion/JTI. Read the original receipt or stop on `idempotency_conflict`; never use a new key just to bypass an uncertain response.
+- HTTPS transport uses pinned addresses, no redirects, a two-second connection timeout and six-second total REST timeout. On an uncertain start, use the normal start control to look up the existing project account; an unresolved reservation blocks another create. For disconnect/reconnect, reconcile against status for the same account. If the outcome is still unknown, do not repeat the mutation or remove its pending marker or lock.
+- A QR is transient and cannot be recovered from cache or logs. Use the ordinary QR control when the connection state permits it; there is no separate renewal operation.
+- MCP is stateless Streamable HTTP on `POST /mcp/dios-vivo` with profile `2025-11-25`. For a lost write response, follow [C06 recovery](../gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery): retain the execution key and reconcile the outcome without automatically repeating an uncertain write.
 - If a result exceeds the Gateway wire budget, `list_movements` returns `result_limit`; retry with a smaller declared page. The category limit likewise returns an explicit error instead of a partial tree.
-- During an incident, revoke the relevant PAT, disable outbound panel transport by clearing the approved origin/pins, and keep the application offline until state is verified. Keep only safe diagnostic events and correlation IDs. Do not copy credential values, QR, assertions, phone numbers, raw request bodies, SQL bindings or financial descriptions.
+- During an incident, revoke the relevant PAT, disable outbound panel transport by clearing the approved origin/pins, and keep the application offline until state is verified. Keep only safe diagnostic events and correlation IDs. Do not copy credential values, QR, phone numbers, raw request bodies, SQL bindings or financial descriptions.
 - Aggregate `gateway.rest.attempt` by its fixed operation and outcome, and observe duration and `timeout`/`unavailable` rates. Its generated correlation ID is for diagnosis, not a metric label. Tests used fake REST; the native cURL timeout path still needs the owner-run environment check.
-- Count `mcp.gateway_authentication_failed`, `mcp.gateway_ability_denied` and `mcp.gateway_authentication_unavailable` separately. Group `mcp.actor_assertion_failed` by `reason` (`rejected`, `expired`, `replayed`, `unavailable`). `mcp.request_failed` can describe the same request; correlate by `mcp_correlation_id` rather than summing both events.
+- Group `mcp.gateway_authentication_failed` by `code` and `mcp.request_failed` by its JSON-RPC error code. Use `mcp_correlation_id` for diagnosis.
 - Group `mcp.tool_failed` by `tool` and `reason`. Watch `idempotency_conflict`, `movement_write_unavailable`, `balance_out_of_range` and `finance_read_unavailable`. A write failure can occur before or during persistence; verify the original receipt and ledger state before retrying. Correlation IDs never identify the actor or serve as metric labels.
 
 ## Rollback and reconciliation
@@ -47,13 +43,13 @@ The WhatsApp panel is `/admin/gateway/whatsapp`. Its server-side gate admits ena
 1. Quiesce writes and disable the affected integration locally. Revoke the technical PATs, disable outbound Gateway REST through the server configuration, and rebuild the config cache. Keep a protected database checkpoint and a separate backup of the lifecycle directory.
 2. Restore the approved Dios Vivo pre-change schema **and data snapshot** into an isolated copy first. MySQL DDL is nontransactional. The money migration refuses a lossy conversion in either direction; if a downgrade would lose cents, keep the snapshot and reconcile before proceeding. Do not run a blind production rollback.
 3. Reconcile active `books` totals against the singleton `businesses.saldo_total` using exact decimal arithmetic. Compare counts, verified `books.user_id` attribution, receipt state and pre-existing reconciliation differences. Never overwrite the balance just to make a comparison pass.
-4. A database restore can resurrect old PAT records or discard idempotency/replay evidence created after the checkpoint. Revoke resurrected credentials before enabling access, and reconcile outstanding writes against the authoritative ledger. Restore or reconcile local lifecycle markers before enabling WhatsApp mutations. The external Gateway owner handles any corresponding side of the rollback.
+4. A database restore can resurrect old PAT records or discard idempotency receipts created after the checkpoint. Revoke resurrected credentials before enabling access, and reconcile outstanding writes against the authoritative ledger. Restore or reconcile local lifecycle markers before enabling WhatsApp mutations. The external Gateway owner handles any corresponding side of the rollback.
 5. Keep the integration disabled until the owner approves reactivation. Record local results and the separate owner-run live E2E evidence.
 
 ## Owner-run acceptance
 
-After the external issuer supplies `externalSubject` and `jti` and the owner authorizes live checks, verify:
+After the owner authorizes live checks, use a Gateway version that supports the dual-PAT contract for MCP acceptance:
 
-1. In the WhatsApp panel, an enabled role-1 user can start linking, view or renew the QR, and see status after scanning. Disconnect and reconnect require recent password and explicit confirmation.
-2. Gateway discovers exactly five tools on `/mcp/dios-vivo`. Through the authorized Gateway/Gemini workflow, verify the three reads and two writes using supervised test actors and ledger data approved for the environment. Confirm each write's attribution and that a same-key retry returns the original receipt without changing the balance again.
-3. Record outcomes and correlation IDs. Keep credentials, signed assertions, QR, phone numbers and financial details out of the acceptance record.
+1. In the WhatsApp panel, an enabled role-1 user can start the project-bound connection, request the ordinary QR and see status after scanning. Disconnect and reconnect require recent password and explicit confirmation.
+2. After the schema gate in [DV09](phases/DV09_BULK_MOVEMENTS.md) and separate live authorization, refresh the existing Gateway tool discovery. Verify `register_movements` appears and the separate income and expense tools do not. Using approved test actors and data, confirm a mixed batch once, verify attribution and ordered IDs, then replay the same batch key and check that the ledger and balance do not change again.
+3. Record outcomes and correlation IDs. Keep credentials, QR, phone numbers and financial details out of the acceptance record.

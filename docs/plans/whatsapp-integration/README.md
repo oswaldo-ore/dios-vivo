@@ -1,6 +1,6 @@
 # WhatsApp integration — modernization and cleanup
 
-**Status:** Planning baseline. Creating this plan does not authorize runtime implementation.
+**Status:** Implementation and automated verification complete. Live acceptance remains open.
 
 ## Objective
 
@@ -10,6 +10,7 @@ Consolidate the new Gateway-backed WhatsApp assistant integration in Dios Vivo a
 
 - New Dios Vivo integration under `app/Modules/Gateway`: WhatsApp administration, its Gateway REST client, configuration, routes, panel, JS and direct tests.
 - Six operations: create account, show account, show QR, show status, disconnect and reconnect.
+- The Dios Vivo panel exposes only WhatsApp and MCP configuration. Login, catalog and agent settings are no longer panel capabilities; the delegated sign-in and callback remain separate.
 - Correct Action/Repository/DTO/Request/Resource/Controller boundaries, client transport, security, error handling and UI state.
 - File-by-file disposition inventory for every candidate.
 - Compatibility with actual Gateway routes, DTOs, authentication and errors. Gateway is external and read-only; this plan never changes its repository.
@@ -29,6 +30,8 @@ The source search confirms `WhatsappBussines` is consumed by `WhatsappController
 
 ## Current state and audit references — reuse, do not repeat
 
+- [Integration architecture review](../mcp-gateway/phases/GLOBAL_ARCHITECTURE_REVIEW.md): cross-plan audit and disposition tracking. This plan remains the owner of the WhatsApp contract.
+
 - [Delegated authentication audit](../gateway-delegated-authentication/audits/AUDIT.md) and [removal inventory](../gateway-delegated-authentication/REMOVAL_INVENTORY.md): cross-project boundaries and final PAT contract.
 - [Dios Vivo source audit](../../audits/2026-12-14-dios-vivo-source/AUDIT.md): findings on modified PR files, including Gateway module boundaries and DTO/Request conventions. Its coverage limitation applies; it is not a full audit of untouched files.
 - [Previous WhatsApp phase](../mcp-gateway/phases/DV01_WHATSAPP_INTEGRATION.md): accepted historical implementation and test evidence; do not duplicate its checklist or claim historical tests were rerun.
@@ -41,9 +44,9 @@ Do not repeat these audits unless current source or verified Gateway contract co
 
 | Flow | Scope / risk |
 |---|---|
-| Administrator opens assistant panel | Panel data must come from the current Gateway REST contract; no secret or provider state is mirrored into browser storage. |
+| Administrator opens assistant panel | Render the selected account from one backend status read. Idle browser tabs make no Gateway status or QR requests. |
 | Start connection and QR | Conflict reconciliation, transient QR, bounded decoding and no-store responses must remain. |
-| Status and QR retrieval | Show authoritative Gateway state; clear stale QR after expiry, failure or generation change. |
+| Status and QR retrieval | Read status only while awaiting a visible QR or explicit mutation outcome. Stop on completion, close, failure, or timeout. |
 | Disconnect and reconnect | Require existing administrator confirmation; reconcile uncertain mutations before another attempt. |
 | Gateway transport | Endpoint/path/DTO drift, TLS/IP pinning, redirects, timeouts and redaction are integration risks. |
 | Legacy WhatsApp Business | Protected regression boundary: business session, notifications and monthly-closure media must not change. |
@@ -80,9 +83,9 @@ Primary risks are accidental deletion of shared legacy WhatsApp dependencies, ro
 ## Phase index
 
 - [x] [WHI00 — Baseline and inventory](phases/WHI00_BASELINE.md) — exact source baseline, Gateway contract and file dispositions reconciled.
-- [ ] [WHI01 — Modernize new integration](phases/WHI01_MODERNIZE.md) — architecture and six lifecycle flows accepted.
-- [ ] [WHI02 — Replace and remove obsolete code](phases/WHI02_CLEANUP.md) — only proven obsolete files removed/replaced; Business WhatsApp unchanged.
-- [ ] [WHI03 — Regression and acceptance](phases/WHI03_ACCEPTANCE.md) — automated regressions and owner-authorized real acceptance evidenced.
+- [x] [WHI01 — Modernize new integration](phases/WHI01_MODERNIZE.md) — revised panel request schedule and six lifecycle flows verified.
+- [x] [WHI02 — Replace and remove obsolete code](phases/WHI02_CLEANUP.md) — renewal removed; ordinary QR and Business routes verified.
+- [ ] [WHI03 — Regression and acceptance](phases/WHI03_ACCEPTANCE.md) — automated regressions passed; owner-run acceptance and final handoff remain open.
 
 ## Prerequisites and approval gates
 
@@ -103,14 +106,11 @@ Primary risks are accidental deletion of shared legacy WhatsApp dependencies, ro
 
 ## Current status and resume
 
-- Active phase: WHI01 — implementation pending authorization.
-- Authorized execution scope: planning only; implementation awaits explicit approval.
+- Resume at WHI03-03 once the owner authorizes a live WhatsApp/Evolution test session.
+- Authorized execution scope: WHI01, WHI02 and automated WHI03 verification. Owner-run live acceptance, commit and publication remain separate approval gates.
 - Resume from the first unchecked task and recorded evidence.
 
 History: [HISTORY.md](HISTORY.md)
 
 ## New Gateway alignment
-Use [current contract](CONTRACT.md). Independent QR renewal is excluded; do not refactor renewal-only artifacts. Remove them during WHI02 after route/UI cutover. Protected MCP/login are separate blocked compatibility concerns, not WhatsApp prerequisites. Preserve security and reconcile uncertain mutations without assuming legacy provider idempotency.
-
-## Execution handoff
-Start WHI01 with REST contract alignment before architectural changes; do not repeat WHI00 contract investigation. Targeted inventory is ready for implementation; WHI02 retains final reverse-reference safety check. No protected MCP/login integration or schema retirement in this scope.
+Use the [current contract](CONTRACT.md). WHI02 removed independent QR renewal; use ordinary QR retrieval. Preserve the existing security checks and reconcile uncertain mutations without assuming legacy provider idempotency. The delegated login handoff and MCP authentication are separate from the panel lifecycle.

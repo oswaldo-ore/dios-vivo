@@ -33,6 +33,7 @@ class Handler extends ExceptionHandler
         'password_confirmation',
         'new_password',
         'confir_password',
+        'technical_credential',
     ];
 
     /**

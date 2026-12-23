@@ -16,5 +16,10 @@ class TrimStrings extends Middleware
         'password',
         'password_confirmation',
         'technical_credential',
+        'idempotency_key',
+        'movements.*.amount',
+        'movements.*.description',
+        'movements.*.more_description.*.name',
+        'movements.*.more_description.*.price',
     ];
 }

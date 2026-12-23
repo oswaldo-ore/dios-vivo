@@ -7,10 +7,11 @@ namespace App\Mcp\Presentation\Tools\Finance;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Finance\Application\Categories\Actions\CreateCategoryAction;
 use App\Modules\Finance\Application\Categories\DTOs\CreateCategoryDTO;
+use App\Modules\Finance\Domain\Enums\MovementType;
 use App\Modules\Finance\Domain\Exceptions\CategoryCreationRejected;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -33,7 +34,7 @@ final class CreateCategoryTool extends Tool
     {
         return [
             'name' => $schema->string()->min(1)->max(255)->required(),
-            'type' => $schema->string()->enum(['ingreso', 'egreso'])->required(),
+            'type' => $schema->string()->enum(array_column(MovementType::cases(), 'value'))->required(),
             'idempotency_key' => $schema->string()->min(1)->max(128)->required(),
         ];
     }
@@ -43,7 +44,7 @@ final class CreateCategoryTool extends Tool
         return [
             'category_id' => $schema->string()->min(1)->max(20)->required(),
             'name' => $schema->string()->required(),
-            'type' => $schema->string()->enum(['ingreso', 'egreso'])->required(),
+            'type' => $schema->string()->enum(array_column(MovementType::cases(), 'value'))->required(),
         ];
     }
 
@@ -63,17 +64,21 @@ final class CreateCategoryTool extends Tool
         }
 
         $arguments = $request->all();
-        $name = $arguments['name'] ?? null;
-        $type = $arguments['type'] ?? null;
-        $key = $arguments['idempotency_key'] ?? null;
-        if (count($arguments) !== 3 || ! is_string($name) || ! is_string($type) || ! is_string($key)) {
+        if (array_diff_key($arguments, ['name' => true, 'type' => true, 'idempotency_key' => true]) !== []) {
             return Response::error('invalid_arguments');
         }
 
         try {
-            return Response::structured($this->action->execute(
-                new CreateCategoryDTO(new FinancialActor($actor->gatewayActorId()), $name, $type, $key),
-            ));
+            $input = CreateCategoryDTO::from(['user_id' => $actor->gatewayActorId()] + $arguments);
+            $result = $this->action->execute($input);
+
+            return Response::structured([
+                'category_id' => $result->category_id,
+                'name' => $result->name,
+                'type' => $result->type,
+            ]);
+        } catch (ValidationException $failure) {
+            return Response::error(array_keys($failure->errors()) === ['user_id'] ? 'actor_required' : 'invalid_arguments');
         } catch (CategoryCreationRejected $failure) {
             return Response::error($failure->getMessage());
         } catch (Throwable) {

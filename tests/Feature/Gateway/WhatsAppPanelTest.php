@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\VerifyCsrfToken;
-use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
 use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Database\Seeders\GatewayIntegrationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\Concerns\SeedsRoles;
 
 uses(RefreshDatabase::class, SeedsRoles::class);
@@ -15,8 +18,15 @@ beforeEach(function () {
     $this->seedRoles();
     $this->admin = $this->createAdminUser()->refresh();
 
-    // No REST operations belong to either the panel GET or password confirmation.
-    $this->instance(GatewayAssistantClient::class, Mockery::mock(GatewayAssistantClient::class));
+    $this->lifecyclePath = storage_path('framework/testing/whatsapp-panel-'.Str::uuid());
+    config([
+        'gateway.origin' => 'https://gateway.example.test',
+        'gateway.allowed_hosts' => ['gateway.example.test'],
+        'gateway.allowed_ips' => ['192.0.2.17'],
+        'gateway.project_token' => 'synthetic-whatsapp-panel-project-token',
+        'gateway.lifecycle_path' => $this->lifecyclePath,
+    ]);
+    Http::preventStrayRequests();
 
     $this->app->instance(VerifyCsrfToken::class, new class($this->app, $this->app['encrypter']) extends VerifyCsrfToken
     {
@@ -28,9 +38,26 @@ beforeEach(function () {
     });
 });
 
+afterEach(function () {
+    File::deleteDirectory($this->lifecyclePath);
+});
+
 it('requires a web session for the panel and the password-confirmation form', function () {
     $this->get(route('admin.gateway.whatsapp.index'))->assertRedirect(route('login'));
     $this->get(route('password.confirm'))->assertRedirect(route('login'));
+});
+
+it('does not flash a credential on native panel validation failure', function () {
+    $panel = route('admin.gateway.whatsapp.index');
+
+    $this->actingAs($this->admin)->from($panel)
+        ->get(route('admin.gateway.whatsapp.index', [
+            'tab' => 'unknown',
+            'technical_credential' => 'synthetic-write-only-credential',
+        ]))
+        ->assertRedirect($panel)
+        ->assertSessionHasErrors('tab')
+        ->assertSessionMissingInput('technical_credential');
 });
 
 it('denies panel access and hides the menu item for ineligible authenticated users', function (?int $role, bool $enabled, bool $deleted = false) {
@@ -53,19 +80,19 @@ it('denies panel access and hides the menu item for ineligible authenticated use
     'deleted super admin' => [1, true, true],
 ]);
 
-it('renders the five-tab panel with WhatsApp selected and navigation for the enabled admin', function () {
+it('renders only WhatsApp and MCP with WhatsApp selected for the enabled admin', function () {
     $response = $this->actingAs($this->admin)
         ->get(route('admin.gateway.whatsapp.index', ['project_key' => 'ignore-browser-value']))
         ->assertOk()
         ->assertViewIs('admin.gateway.whatsapp.index')
-        ->assertViewHas('panel', ['configured' => false, 'account_selected' => false])
-        ->assertSee('id="gateway-login-tab"', false)
+        ->assertViewHas('panel', ['configured' => false, 'account_selected' => false, 'tab' => 'whatsapp', 'state' => 'UNKNOWN', 'pending' => null])
+        ->assertDontSee('id="gateway-login-tab"', false)
         ->assertSee('id="whatsapp-integration-tab"', false)
         ->assertSee('id="gateway-mcp-tab"', false)
-        ->assertSee('id="gateway-catalog-tab"', false)
-        ->assertSee('id="gateway-agent-tab"', false)
-        ->assertSee('id="whatsapp-integration-tab"', false)
-        ->assertSee('aria-selected="true">WhatsApp</button>', false)
+        ->assertDontSee('id="gateway-catalog-tab"', false)
+        ->assertDontSee('id="gateway-agent-tab"', false)
+        ->assertSee('aria-current="page"', false)
+        ->assertSee('href="'.route('admin.gateway.whatsapp.index', ['tab' => 'whatsapp']).'"', false)
         ->assertSee('Configuración de WhatsApp no disponible.')
         ->assertSee('Sin configurar')
         ->assertSee('Sin seleccionar')
@@ -76,6 +103,7 @@ it('renders the five-tab panel with WhatsApp selected and navigation for the ena
     $this->assertSame(1, substr_count($response->getContent(), 'id="whatsapp-integration-panel"'));
     $this->assertDatabaseCount('gateway_integrations', 0);
     $this->assertDatabaseCount('businesses', 0);
+    Http::assertNothingSent();
 });
 
 it('seeds the non-human integration singleton without requiring REST credentials', function () {
@@ -88,10 +116,13 @@ it('seeds the non-human integration singleton without requiring REST credentials
     $this->actingAs($this->admin)
         ->get(route('admin.gateway.whatsapp.index'))
         ->assertOk()
-        ->assertDontSee('<select id="gateway-whatsapp-provider"', false)
-        ->assertSee('value="evolution"', false)
+        ->assertSee('id="gateway-whatsapp-start"', false)
+        ->assertSee('Iniciar conexión')
+        ->assertDontSee('name="provider"', false)
+        ->assertDontSee('name="phone_e164"', false)
         ->assertDontSee('name="server_id"', false)
-        ->assertViewHas('panel', ['configured' => true, 'account_selected' => false]);
+        ->assertViewHas('panel', ['configured' => true, 'account_selected' => false, 'tab' => 'whatsapp', 'state' => 'UNKNOWN', 'pending' => null]);
+    Http::assertNothingSent();
 
     $integration->update(['gateway_account_id' => 'synthetic-account']);
     $this->seed(GatewayIntegrationSeeder::class);
@@ -107,14 +138,30 @@ it('renders only booleans for a configured integration and requires both confirm
         'gateway_account_id' => $accountId,
         'assistant_creation_key' => '00000000-0000-4000-8000-000000000001',
     ]);
+    $statusUrl = 'https://gateway.example.test/api/v1/whatsapp/account/status';
+    if ($selected) {
+        File::ensureDirectoryExists($this->lifecyclePath);
+        File::put($this->lifecyclePath.'/'.hash('sha256', $projectId."\0".$accountId).'.json', '{"generation":4,"operation":"reconnect"}');
+        Http::fake([$statusUrl => Http::response(['data' => ['id' => $accountId, 'status' => 'CONNECTING', 'phoneE164' => null]])]);
+    }
 
     $this->actingAs($this->admin)
         ->get(route('admin.gateway.whatsapp.index'))
         ->assertOk()
-        ->assertViewHas('panel', ['configured' => true, 'account_selected' => $selected])
+        ->assertViewHas('panel', [
+            'configured' => true, 'account_selected' => $selected, 'tab' => 'whatsapp',
+            'state' => $selected ? 'CONNECTING' : 'UNKNOWN', 'pending' => $selected ? 'reconnect' : null,
+        ])
         ->assertSee($selected ? 'Seleccionada' : 'Sin seleccionar')
-        ->assertSee($selected ? 'Consultando proveedor.' : 'Sin seleccionar')
-        ->assertSee('data-operation="qr" hidden disabled', false)
+        ->assertSee($selected ? 'Conectando' : 'Estado no disponible')
+        ->assertSee($selected ? 'data-state="CONNECTING"' : 'data-state="UNKNOWN"', false)
+        ->assertSee($selected ? 'data-pending="reconnect"' : 'data-pending=""', false)
+        ->assertSee('data-operation="qr" disabled', false)
+        ->assertSee('data-operation="close" hidden disabled>Cerrar QR', false)
+        ->assertSee('data-qr="'.route('admin.gateway.whatsapp.qr', absolute: false).'"', false)
+        ->assertDontSee('data-renew=', false)
+        ->assertDontSee('data-operation="renew"', false)
+        ->assertDontSee('gateway-whatsapp-provider-label', false)
         ->assertDontSee([
             'synthetic-private-project-id',
             'synthetic-private-account-id',
@@ -122,6 +169,11 @@ it('renders only booleans for a configured integration and requires both confirm
         ]);
     $this->assertDatabaseCount('gateway_integrations', 1);
     $this->assertDatabaseCount('businesses', 0);
+    Http::assertSentCount($selected ? 1 : 0);
+    if ($selected) {
+        Http::assertSent(fn (Request $request) => $request->url() === $statusUrl && $request->method() === 'GET'
+            && $request->hasHeader('Authorization', 'Bearer synthetic-whatsapp-panel-project-token'));
+    }
 })->with([
     'no confirmed IDs' => [null, null, false],
     'only account confirmed' => [null, 'synthetic-private-account-id', false],
@@ -129,7 +181,27 @@ it('renders only booleans for a configured integration and requires both confirm
     'both confirmed' => ['synthetic-private-project-id', 'synthetic-private-account-id', true],
 ]);
 
+it('renders safe UNKNOWN after an unavailable or mismatched status without fetching QR or settings', function (int $status) {
+    GatewayIntegration::query()->create([
+        'provider' => 'evolution', 'gateway_project_id' => 'private-project', 'gateway_account_id' => 'private-account',
+    ]);
+    Http::fake(['https://gateway.example.test/api/v1/whatsapp/account/status' => Http::response([
+        'data' => ['id' => 'foreign-account', 'status' => 'CONNECTED', 'phoneE164' => null], 'secret' => 'private-error',
+    ], $status)]);
+
+    $this->actingAs($this->admin)->get(route('admin.gateway.whatsapp.index'))
+        ->assertOk()->assertSee('data-state="UNKNOWN"', false)->assertSee('Estado no disponible')
+        ->assertDontSee(['foreign-account', 'private-error', 'private-account']);
+    Http::assertSentCount(1);
+})->with([200, 503]);
+
 it('renders safe editable settings values, write-only credentials, and fixed feedback without restoring old input', function () {
+    GatewayIntegration::query()->create([
+        'provider' => 'evolution', 'gateway_project_id' => 'private-project', 'gateway_account_id' => 'private-account',
+    ]);
+    Http::fake(['https://gateway.example.test/api/v1/mcp/connections' => Http::response([
+        'url' => 'https://saved.example/mcp', 'credentialConfigured' => true,
+    ], 200, ['ETag' => '"mcp-1"'])]);
     $this->actingAs($this->admin)
         ->withSession([
             'gateway_settings_status' => 'conflict',
@@ -143,10 +215,14 @@ it('renders safe editable settings values, write-only credentials, and fixed fee
         ->get(route('admin.gateway.whatsapp.index'))
         ->assertOk()
         ->assertSee('id="whatsapp-integration-tab"', false)
+        ->assertSee('Cómo conectar MCP')
+        ->assertSee('/mcp/dios-vivo')
         ->assertSee('role="alert"', false)
         ->assertSee('La configuración cambió. Revisa los valores actuales y vuelve a intentarlo.')
+        ->assertSee('https://saved.example/mcp')
         ->assertDontSee('synthetic-secret')
         ->assertDontSee('https://untrusted-old.example');
+    Http::assertSentCount(1);
 });
 
 it('renders Laravel’s confirmation form with a session CSRF token', function () {

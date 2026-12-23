@@ -6,16 +6,13 @@ namespace App\Modules\Gateway\Application\Contracts;
 
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
-use SensitiveParameter;
 
 /**
- * Each call makes at most one REST attempt. The caller owns durable creation
- * keys and reconciliation; QR results are transient and must not be logged.
+ * Each call makes at most one REST attempt. The caller owns binding and
+ * reconciliation; QR results are transient and must not be logged.
  *
- * @phpstan-type ChannelConnectionState 'CONNECTED'|'CONNECTING'|'DISCONNECTED'|'UNKNOWN'
- * @phpstan-type AccountStatus array{projectId: string, channelAccountId: string, provider: string, status: ChannelConnectionState, connectionMethod: string, connectionGeneration: int}
- * @phpstan-type Qr array{projectId: string, channelAccountId: string, status: ChannelConnectionState, qr: string, expiresAt: string|null}
- * @phpstan-type Lifecycle array{projectId: string, channelAccountId: string, connectionGeneration: int, status: ChannelConnectionState}
+ * @phpstan-type AccountStatus array{id: string, status: 'PROVISIONING'|'CONNECTING'|'CONNECTED'|'DISCONNECTED', phoneE164: string|null}
+ * @phpstan-type Connection array{outcome: 'qr_available'|'pending'|'already_open'|'success', qr?: array{code?: string, base64?: string, pairingCode?: string, count?: int}}
  */
 interface GatewayAssistantClient
 {
@@ -23,23 +20,25 @@ interface GatewayAssistantClient
      * @return AccountStatus
      * @throws GatewayAssistantException
      */
-    public function create(
-        GatewayAssistantConfiguration $configuration,
-        #[SensitiveParameter] string $phone_e164,
-        string $idempotency_key,
-    ): array;
+    public function create(GatewayAssistantConfiguration $configuration): array;
 
     /**
-     * @return Qr
+     * @return array{id: string}
+     * @throws GatewayAssistantException
+     */
+    public function projectIdentity(GatewayAssistantConfiguration $configuration): array;
+
+    /**
+     * @return AccountStatus
+     * @throws GatewayAssistantException
+     */
+    public function account(GatewayAssistantConfiguration $configuration): array;
+
+    /**
+     * @return Connection
      * @throws GatewayAssistantException
      */
     public function requestQr(GatewayAssistantConfiguration $configuration): array;
-
-    /**
-     * @return Qr
-     * @throws GatewayAssistantException
-     */
-    public function renewQr(GatewayAssistantConfiguration $configuration): array;
 
     /**
      * @return AccountStatus
@@ -48,13 +47,13 @@ interface GatewayAssistantClient
     public function status(GatewayAssistantConfiguration $configuration): array;
 
     /**
-     * @return Lifecycle
+     * @return array{status: 'disconnecting'}
      * @throws GatewayAssistantException
      */
     public function disconnect(GatewayAssistantConfiguration $configuration): array;
 
     /**
-     * @return Lifecycle
+     * @return Connection
      * @throws GatewayAssistantException
      */
     public function reconnect(GatewayAssistantConfiguration $configuration): array;

@@ -23,6 +23,7 @@ application. Use `app/Modules/{Module}/Application/{Context}/Services/` for a se
 ## Rules
 - Use only for a narrow, justified application capability shared by or composed within use cases. Reusability or reducing a method's line count alone does not justify extraction.
 - Keep the use-case sequence, decisions, transaction boundary, and result in the Action. A Service may implement a distinct capability but must not merely accept a use case and perform its entire flow; prefer private Action methods for local decomposition.
+- Remove the source of duplicated validation or transport parsing. A Service is not a substitute for an existing validator, a simpler wire contract, or a focused mapping.
 - Follow Application dependency rules: depend on Domain and framework-free application ports, never Eloquent, DB, or transport. Infrastructure persistence belongs behind repository/application contracts.
 - Example assumes already validated same-currency inputs; do not sum mixed currencies.
 - No direct persistence or transport.

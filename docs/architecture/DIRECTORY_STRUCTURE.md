@@ -53,12 +53,12 @@ The currently documented Shared classes are mapped to capability modules and the
 
 | Existing class | Current path (unchanged) | Shared module / capability | Layer | Responsibility |
 |---|---|---|---|---|
-| `BaseDTO` | `app/Shared/DTOs/BaseDTO.php` | `DataTransfer` | Application | Common, framework-independent DTO construction and shallow serialization |
+| `BaseDTO` | `app/Shared/DTOs/BaseDTO.php` | `DataTransfer` | Application | Shared input validation, typed construction and shallow serialization |
 | `BaseRepository` | `app/Shared/Infrastructure/Repositories/BaseRepository.php` | `Persistence` | Infrastructure | Reusable Eloquent persistence mechanics |
 | `BaseSearchRepository` | `app/Shared/Infrastructure/Repositories/BaseSearchRepository.php` | `Persistence` | Infrastructure | Reusable registered search/filter/sort/pagination mechanics |
 
 The existing physical paths remain unchanged in this documentation-only task. The table records the module/layer ownership that should guide future work; it does not authorize moving or creating files. If a later approved implementation task reorganizes these existing classes, it must do so explicitly and update namespaces, bindings, references and tests in that separate scope.
 
-Keep module-specific DTOs, repositories, business rules, models and workflows inside their owning business module; do not promote them to Shared merely because multiple modules consume them. Shared infrastructure may use Laravel/Eloquent for reusable mechanics but must not depend on a business module. Shared DTOs and pure helpers remain framework-independent. The optional `Shared/Helpers/helpers.php` remains pending legacy audit; do not assume it is an existing confirmed runtime helper or assign it to a shared module before that audit.
+Keep module-specific DTOs, repositories, business rules, models and workflows inside their owning business module; do not promote them to Shared merely because multiple modules consume them. Shared infrastructure may use Laravel/Eloquent for reusable mechanics but must not depend on a business module. [BaseDTO](artifacts/shared/BASE_DTO.md) integrates Laravel validation. Pure helpers remain framework-independent. The optional `Shared/Helpers/helpers.php` remains pending legacy audit.
 
 MCP is a centralized presentation adapter, not a business module. Group tools by functional context; consume public module Actions and DTOs. No financial Models or Repositories under Mcp. HTTP, MCP and Job adapters all call the same Application Action; transport-specific adapters and validation stay in Presentation.

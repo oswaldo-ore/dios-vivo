@@ -35,8 +35,8 @@ function durablyWriteFinanceInChild(
             $request = Illuminate\Http\Request::create(
                 '/admin/book',
                 'POST',
-                parameters: ['books' => json_encode([$bindings + ['type' => 'ingreso', 'more_description' => []]], JSON_THROW_ON_ERROR)],
-                server: ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest', 'HTTP_ACCEPT' => 'application/json'],
+                server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest', 'HTTP_ACCEPT' => 'application/json'],
+                content: json_encode(['movements' => [$bindings + ['type' => 'ingreso', 'more_description' => []]]], JSON_THROW_ON_ERROR),
             );
             $response = $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
             if ($response->getStatusCode() !== 200) {
@@ -46,7 +46,7 @@ function durablyWriteFinanceInChild(
             return;
         }
 
-        $args = $bindings + ['idempotency_key' => $argv[5]];
+        $args = ['idempotency_key' => $argv[5], 'movements' => [$bindings + ['type' => 'ingreso']]];
         $request = Illuminate\Http\Request::create('/mcp/dios-vivo', 'POST', server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.getenv('DV06_CONCURRENCY_DELEGATED_PAT'),
             'HTTP_X_GATEWAY_MCP_TOKEN' => getenv('DV06_CONCURRENCY_TECHNICAL_SECRET'),
@@ -55,11 +55,12 @@ function durablyWriteFinanceInChild(
             'CONTENT_TYPE' => 'application/json',
         ], content: json_encode([
             'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-            'params' => ['name' => 'register_income', 'arguments' => $args],
+            'params' => ['name' => 'register_movements', 'arguments' => $args],
         ], JSON_THROW_ON_ERROR));
         $response = $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
         $result = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['result'] ?? null;
-        if ($response->getStatusCode() !== 200 || ($result['isError'] ?? true)) {
+        if ($response->getStatusCode() !== 200 || ($result['isError'] ?? true)
+            || count($result['structuredContent']['movement_ids'] ?? []) !== 1) {
             exit(1);
         }
         echo 'result ', json_encode($result['structuredContent'], JSON_THROW_ON_ERROR), "\n";

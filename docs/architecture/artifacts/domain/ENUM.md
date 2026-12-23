@@ -21,7 +21,8 @@ domain. `app/Modules/{Module}/Domain/Enums/`
 
 ## Rules
 - Use backed enums for stable finite domain values.
-- Preserve existing persisted values.
+- Reuse an existing enum for the same concept. Preserve existing persisted and serialized values exactly.
+- Use `label()` for an established display label when callers need it. Keep transport formatting and persistence mapping outside the enum.
 
 ## Example
 `TransactionType.php` (illustrative target PHP; not existing schema).

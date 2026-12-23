@@ -2,6 +2,8 @@
 
 > **WHATSAPP PORTION DEPRECATED.** Any former WhatsApp administration/provider lifecycle contract in this document is historical; use [the new WhatsApp integration plan](../whatsapp-integration/README.md) and the current Gateway source contract. Unrelated MCP/finance contracts remain historical evidence.
 
+> **Current movement write contract:** [DV09](phases/DV09_BULK_MOVEMENTS.md#contract) supersedes the historical income and expense tool rows at cutover. Delegated C05/C06 remain authoritative for authentication, confirmation and recovery.
+
 # Dios Vivo ↔ Gateway — CONTRACT v1.0
 
 **Dios Vivo implementation contract.** This document defines the Laravel side and the external Gateway boundary. It is not authorization to modify the Gateway repository. Gateway is assumed to implement its responsibilities according to this contract; Dios Vivo implements only its own REST client, MCP endpoint, identity verification, finance Tools and persistence.
@@ -77,6 +79,8 @@ Use the existing official Laravel MCP SDK and the one native MCP server. Support
 The technical PAT authenticates the Gateway service. Discovery may use the narrow discovery ability; tool calls require the call ability and a valid actor assertion. Discovery does not imply a user identity. Errors use safe structured SDK errors and a server-generated/validated correlation ID. Never log project tokens, PATs, assertions, HMAC keys, QR, challenge codes, phone numbers, raw request bodies or financial descriptions.
 
 ## 6. Five finance Tools — complete Dios Vivo scope
+
+The write-tool names and limits in this section are historical. The active movement write is [`register_movements` and its shared financial contract](phases/DV09_BULK_MOVEMENTS.md#contract).
 
 All five Tools are implemented and registered in Dios Vivo after the identity adapter. The write Tools are not stubs and are not deferred until a later Gateway authentication project. Automated tests use synthetic signed Gateway assertions and enabled existing users; normal MCP calls require the real verified actor.
 

@@ -111,3 +111,43 @@ Do not delete tests because they are old. Remove only test code whose feature ha
 ## 8. Commit discipline
 
 Use the existing PR #5 and its current branch. One commit per PR update, regardless of the number of files changed in that update. Do not create separate PRs for the blocks above.
+
+## Definitive development cleanup
+
+Execution: [CLEAN01–CLEAN04](../../plans/mcp-cleanup/README.md#definitive-development-cleanup). The earlier six-tool count is historical; the current five-tool catalog includes bulk `register_movements` and `create_category`. Protect the current finance entry points and the legacy WhatsApp Business paths listed above.
+
+| Disposition | Path | Reason or substitute |
+| --- | --- | --- |
+| KEEP (consolidation blocked pending rollout evidence) | `database/migrations/2026_12_13_000001_create_mcp_actor_replays_table.php`, `database/migrations/2026_12_23_000001_drop_mcp_actor_replays_table.php` | The table is retired locally. Removing both files from the upgrade chain requires proof that no retained database needs the existing transition. |
+| KEEP (consolidation blocked pending rollout evidence) | `database/migrations/2026_12_12_000002_create_gateway_integrations_table.php`, `database/migrations/2026_12_13_000004_remove_legacy_gateway_rest_credentials.php` | The active singleton remains; the retired credential columns were removed locally. Folding the drop into the creator requires the same rollout proof. |
+| KEEP | `database/migrations/2026_12_12_000001_add_expires_at_to_personal_access_tokens_table.php` | The Laravel upgrade added the expiry columns used by both active credential paths. |
+| KEEP | `database/migrations/2026_12_13_000002_create_mcp_idempotency_records_table.php` | Active binary keys, composite scope, JSON receipts, and database checks. Preserve historical enum members and receipts; rollout evidence for rewriting the creator is missing. |
+| KEEP | `database/migrations/2026_12_13_000003_convert_ledger_money_to_decimal.php` | Real conversion for existing ledgers; removing it or folding it into legacy creators would leave existing databases on floating-point money. |
+| KEEP | `database/migrations/2026_12_14_000001_create_category_creation_receipts_table.php` | Active category receipt scope. The retained `dios_vivo_manual` environment has already run this migration. |
+| KEEP | `database/migrations/2026_12_21_000001_add_register_movements_to_mcp_idempotency_records.php`, `database/migrations/2026_12_21_000002_convert_movement_detail_price_to_decimal.php` | Different existing tables, separate rollback behavior, both active for bulk registration. The receipt migration protects historical values; the price migration preserves fractional detail prices. Neither is recorded on local `dios_vivo`. Retain the [DV09 gate](../../plans/mcp-gateway/phases/DV09_BULK_MOVEMENTS.md#ddl-approval-gate). |
+| REMOVE (already in the working tree) | `app/Mcp/Presentation/Tools/Finance/RegisterIncomeTool.php`, `app/Mcp/Presentation/Tools/Finance/RegisterExpenseTool.php` | Replaced by `RegisterMovementsTool.php`. The old identifiers remain in the idempotency schema for stored receipts. |
+| REMOVE (already in the working tree) | `app/Modules/Gateway/Application/WhatsApp/Actions/RenewWhatsAppQrAction.php`, `app/Modules/Gateway/Presentation/Http/Controllers/RenewWhatsAppQrController.php`, `app/Modules/Gateway/Presentation/Http/Requests/RenewWhatsAppQrRequest.php`, `app/Modules/Gateway/Presentation/Http/Resources/RenewWhatsAppQrResource.php` | No independent renewal endpoint in the current Gateway contract; normal QR display still uses `RequestWhatsAppQr`. |
+| REMOVE | `app/Modules/Finance/Application/Movements/Actions/AbstractRegisterMovementAction.php`, `app/Modules/Finance/Application/Movements/Actions/RegisterIncomeAction.php`, `app/Modules/Finance/Application/Movements/Actions/RegisterExpenseAction.php`, `app/Modules/Finance/Application/Movements/DTOs/RegisterIncomeDTO.php`, `app/Modules/Finance/Application/Movements/DTOs/RegisterExpenseDTO.php`, `tests/Unit/Finance/RegisterMovementActionTest.php` | The individual MCP Tools were their only runtime entry points. Web and MCP now call `RegisterMovementBatchAction`; retain current batch and receipt tests. |
+| MODIFY (panel implementation already in the working tree) | `routes/web.php`, `resources/views/admin/gateway/whatsapp/index.blade.php`, `app/Modules/Gateway/Application/Contracts/GatewayProjectSettingsClientInterface.php`, `app/Modules/Gateway/Infrastructure/Clients/GatewayRestAssistantClient.php` | The panel exposes WhatsApp and MCP settings. Dedicated login/catalog/agent settings calls are gone; the delegated login callback and protected MCP auth remain. |
+| KEEP | `app/Modules/Gateway/Presentation/Http/Requests/ShowWhatsAppPanelRequest.php`, `app/Modules/Gateway/Application/WhatsApp/Services/GatewayAssistantContext.php`, `app/Modules/Gateway/Application/WhatsApp/Services/RequestWhatsAppQr.php` | Old bookmarks resolve to the active WhatsApp tab without reading removed settings. The QR projection and service still have runtime callers. |
+| KEEP | `app/Modules/Finance/Application/Movements/Actions/RegisterMovementBatchAction.php`, `app/Modules/Finance/Domain/Enums/FinanceOperation.php`, `app/Modules/Finance/Infrastructure/Repositories/MySqlIdempotencyRepository.php` | Current shared write path and stable persisted operation/receipt representation. |
+
+Local-only reconciliation found two ledger entries with no corresponding file in available Git history. **REMOVE (completed):** the owner authorized dropping `gateway_movement_receipts` and deleting only `2026_12_10_000001_create_gateway_movement_receipts_table` from the ledger of `dios_vivo`. Schema Builder dropped the verified empty table after dependency checks, and the ledger diff confirmed exactly one row removed. **KEEP pending a data decision:** `users.telephone_e164` and `2026_12_10_000000_add_telephone_e164_to_users_table`. The indexed column has one populated value that is not an exact duplicate of `users.telephone`. Neither candidate had current application callers.
+
+## DTO validation follow-up
+
+| Disposition | Scope |
+| --- | --- |
+| REMOVE | `app/Modules/Finance/Application/Movements/Services/KeyedMovementBatchInput.php`; the Finance DTO factories `unkeyed()`, `fromKeyedInput()` and `fromValidated()`. Runtime references were removed. |
+| MERGE | Validation from the keyed parsing service and Finance Tool adapters into the owning movement, detail, category and search DTOs. |
+| MODIFY | `app/Shared/DTOs/BaseDTO.php`, the Financial MCP write/read Tools and the affected web, Gateway and account FormRequests. The [DV09 checklist](../../plans/mcp-gateway/phases/DV09_BULK_MOVEMENTS.md#dto-validation-compliance) owns verification. |
+| KEEP | Current receipt formats, historical operation values, authenticated actor mapping, one ledger transaction, unsigned IDs and decimal-safe repository SQL. |
+
+## Global architecture follow-up
+
+| Disposition | Scope |
+| --- | --- |
+| REMOVE | `books` JSON-string submission and its nested Request parser, `BusinessRepositoryInterface::changeBalance()`, dead report submit code and unused controller dependency, `GatewayAssistantContext::qr()`, `app/Modules/Finance/Application/Movements/DTOs/RegisterMovementResultDTO.php`, and `app/Modules/Gateway/Application/WhatsApp/DTOs/StartWhatsAppConnectionDTO.php`. |
+| MODIFY | `POST /admin/book` and `resources/views/admin/book/index.blade.php` use a `movements` JSON collection. The route, numeric response and draft storage remain. |
+| MERGE | Exact signed ledger amount conversion into `LedgerAmount`; QR projection into `RequestWhatsAppQr`; delegated Sanctum queries into the bound token store. |
+| KEEP | Legacy WhatsApp Business, Gateway assistant routes, the current five-tool MCP catalog, historical operation values and migration history. See the [global architecture audit](../../plans/mcp-gateway/audits/GLOBAL_ARCHITECTURE.md). |

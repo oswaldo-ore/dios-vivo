@@ -8,8 +8,7 @@ use App\Mcp\Presentation\Tools\Finance\CreateCategoryTool;
 use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
 use App\Mcp\Presentation\Tools\Finance\ListCategoriesTool;
 use App\Mcp\Presentation\Tools\Finance\ListMovementsTool;
-use App\Mcp\Presentation\Tools\Finance\RegisterExpenseTool;
-use App\Mcp\Presentation\Tools\Finance\RegisterIncomeTool;
+use App\Mcp\Presentation\Tools\Finance\RegisterMovementsTool;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -28,7 +27,6 @@ class McpServer extends Server
         CreateCategoryTool::class,
         GetBalanceTool::class,
         ListMovementsTool::class,
-        RegisterIncomeTool::class,
-        RegisterExpenseTool::class,
+        RegisterMovementsTool::class,
     ];
 }

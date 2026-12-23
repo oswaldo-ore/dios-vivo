@@ -28,11 +28,29 @@ it('stores a new user and redirects', function () {
         'email' => 'john@test.local',
         'telephone' => '12345678',
         'password' => 'Password123!',
-        'rol_id' => $this->adminRol->id,
+        'rol_id' => (string) $this->adminRol->id,
     ]);
 
     $response->assertRedirect('admin/users');
     $this->assertDatabaseHas('users', ['email' => 'john@test.local', 'rol_id' => $this->adminRol->id]);
+});
+
+it('rejects an array role when creating a user without writing the account', function () {
+    $count = User::withTrashed()->count();
+
+    $this->actingAs($this->admin)->postJson(route('users.store'), [
+        'name' => 'Synthetic',
+        'last_name' => 'User',
+        'ci' => '9999',
+        'complement' => 'SC',
+        'email' => 'array-role@test.local',
+        'telephone' => '12345678',
+        'password' => 'Password123!',
+        'rol_id' => ['role'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('rol_id');
+
+    $this->assertDatabaseCount('users', $count);
+    $this->assertDatabaseMissing('users', ['email' => 'array-role@test.local']);
 });
 
 it('hashes the new user password', function () {
@@ -69,10 +87,30 @@ it('persists user updates', function () {
         'last_name' => 'Name',
         'email' => 'new@test.local',
         'telephone' => '99999999',
-        'rol_id' => $this->adminRol->id,
+        'rol_id' => (string) $this->adminRol->id,
     ])->assertRedirect('admin/users');
 
-    $this->assertDatabaseHas('users', ['email' => 'new@test.local']);
+    $this->assertDatabaseHas('users', ['email' => 'new@test.local', 'rol_id' => $this->adminRol->id]);
+});
+
+it('rejects an array role when updating a user and leaves the account unchanged', function () {
+    $user = $this->createAdminUser('unchanged-role@test.local', '0002');
+    $user->update(['rol_id' => $this->adminRol->id]);
+
+    $this->actingAs($this->admin)->putJson(route('users.update', $user), [
+        'name' => 'Changed',
+        'last_name' => 'Name',
+        'email' => 'changed-role@test.local',
+        'telephone' => '99999999',
+        'rol_id' => ['role'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('rol_id');
+
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+        'name' => $user->name,
+        'email' => 'unchanged-role@test.local',
+        'rol_id' => $this->adminRol->id,
+    ]);
 });
 
 it('toggles the enabled state', function () {

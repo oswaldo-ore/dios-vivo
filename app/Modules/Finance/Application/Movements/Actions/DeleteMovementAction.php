@@ -14,20 +14,18 @@ final readonly class DeleteMovementAction
         private BusinessRepositoryInterface $businesses,
     ) {}
 
-    public function execute(string $movement_id): bool
+    public function execute(string $movement_id): void
     {
-        return $this->businesses->run(function () use ($movement_id): bool {
+        $this->businesses->run(function () use ($movement_id): void {
             $businessId = $this->businesses->lockFirst();
             $movement = $this->movements->lockAndDelete($movement_id);
             if ($movement === null) {
-                return false;
+                return;
             }
 
             if ($businessId !== null) {
                 $this->businesses->reverseSaldo($businessId, $movement['type'], $movement['saldo']);
             }
-
-            return true;
         });
     }
 }

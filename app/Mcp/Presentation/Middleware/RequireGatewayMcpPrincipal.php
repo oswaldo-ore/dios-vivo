@@ -8,14 +8,15 @@ use App\Mcp\Presentation\Support\InvalidMcpJson;
 use App\Mcp\Presentation\Support\StrictMcpJson;
 use App\Models\User;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
+use App\Modules\Gateway\Application\Contracts\GatewayDelegatedTokenStoreInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayTechnicalPrincipalResolverInterface;
+use App\Modules\Gateway\Application\Login\DTOs\GatewayDelegatedPrincipalDTO;
 use App\Modules\Gateway\Application\TechnicalTokens\DTOs\GatewayTechnicalPrincipalDTO;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use JsonException;
-use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -24,6 +25,7 @@ final class RequireGatewayMcpPrincipal
     public function __construct(
         private readonly StrictMcpJson $json,
         private readonly GatewayTechnicalPrincipalResolverInterface $technicalPrincipals,
+        private readonly GatewayDelegatedTokenStoreInterface $delegatedTokens,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -87,11 +89,11 @@ final class RequireGatewayMcpPrincipal
         if ($delegated === null) {
             return $this->failure('delegated_token_invalid', 401, 'Delegated credential is invalid.');
         }
-        [$user, $authorized] = $delegated;
-        if (! $authorized) {
+        if (! $delegated->authorized) {
             return $this->failure('delegated_access_denied', 403, 'Delegated credential is not authorized.');
         }
 
+        $user = $delegated->actor;
         $request->attributes->set(GatewayTechnicalPrincipalDTO::class, $technical);
         $request->attributes->set(User::class, $user);
         $request->attributes->set(GatewayFinancialActor::class, $user);
@@ -107,8 +109,7 @@ final class RequireGatewayMcpPrincipal
         }
     }
 
-    /** @return array{User, bool}|null */
-    private function delegatedPrincipal(Request $request): ?array
+    private function delegatedPrincipal(Request $request): ?GatewayDelegatedPrincipalDTO
     {
         $headers = $request->headers->all('authorization');
         if (count($headers) !== 1 || preg_match('/\ABearer ([^\s,]+)\z/i', $headers[0], $matches) !== 1
@@ -116,31 +117,8 @@ final class RequireGatewayMcpPrincipal
             || preg_match('/\A([1-9][0-9]*)\|([\x21-\x7E]+)\z/', $matches[1], $parts) !== 1) {
             return null;
         }
-        $token = PersonalAccessToken::query()->find($parts[1]);
-        if (! $token instanceof PersonalAccessToken || ! $token->exists
-            || (string) $token->getKey() !== $parts[1]
-            || ! hash_equals($token->token, hash('sha256', $parts[2]))
-            || ! $token->created_at || ! $token->expires_at
-            || $token->expires_at->getTimestamp() <= now()->getTimestamp()
-            || $token->expires_at->getTimestamp() - $token->created_at->getTimestamp() > 86_400) {
-            return null;
-        }
-        $user = null;
-        if (in_array($token->tokenable_type, [(new User)->getMorphClass(), User::class], true)) {
-            $user = User::withTrashed()->find($token->tokenable_id);
-        }
 
-        if (! $user instanceof User) {
-            return null;
-        }
-
-        return [
-            $user,
-            $token->name === 'gateway-mcp'
-                && $token->abilities === ['mcp:execute']
-                && ! $user->trashed()
-                && $user->getAttribute('is_enabled') == 1,
-        ];
+        return $this->delegatedTokens->resolveMcpPrincipal($parts[1], $parts[2]);
     }
 
     private function requiredAbility(object $payload): ?string

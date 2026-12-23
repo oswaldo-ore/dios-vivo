@@ -7,7 +7,6 @@ namespace App\Mcp\Presentation\Tools\Finance;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Finance\Application\Balances\Actions\GetBalanceAction;
 use App\Modules\Finance\Application\Balances\DTOs\GetBalanceDTO;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use App\Modules\Finance\Domain\Exceptions\BusinessBalanceUnavailable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
@@ -56,9 +55,12 @@ final class GetBalanceTool extends Tool
         }
 
         try {
-            $result = $this->getBalance->execute(new GetBalanceDTO(new FinancialActor($actor->gatewayActorId())));
+            $result = $this->getBalance->execute(GetBalanceDTO::withoutValidation(['user_id' => $actor->gatewayActorId()]));
 
-            return GatewayMcpReadResult::make($result, "Saldo actual: {$result['balance']} {$result['currency']}");
+            return GatewayMcpReadResult::make([
+                'balance' => $result->balance,
+                'currency' => $result->currency,
+            ], "Saldo actual: {$result->balance} {$result->currency}");
         } catch (BusinessBalanceUnavailable $failure) {
             return Response::error($failure->reason);
         } catch (Throwable) {

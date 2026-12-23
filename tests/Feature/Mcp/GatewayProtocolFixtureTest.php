@@ -40,15 +40,25 @@ it('freezes the approved SDK version and canonical argument bytes', function ():
             continue;
         }
 
-        // This fixture uses flat ASCII-keyed objects; preserve string bytes and {} independently.
-        $arguments = (array) $exchange->request->params->arguments;
-        ksort($arguments, SORT_STRING);
-        $actual = json_encode((object) $arguments, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+        $actual = json_encode(sortGatewayFixtureArguments($exchange->request->params->arguments),
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
             | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS);
         expect($actual)->toBe($exchange->canonical_arguments)
             ->and(hash('sha256', $actual))->toBe($exchange->arguments_sha256);
     }
 });
+
+function sortGatewayFixtureArguments(mixed $value): mixed
+{
+    if ($value instanceof stdClass) {
+        $fields = get_object_vars($value);
+        ksort($fields, SORT_STRING);
+
+        return (object) array_map(sortGatewayFixtureArguments(...), $fields);
+    }
+
+    return is_array($value) ? array_map(sortGatewayFixtureArguments(...), $value) : $value;
+}
 
 it('consumes the frozen exchanges through the stateless canonical SDK route', function (): void {
     $fixture = $this->gatewayProtocol;
@@ -138,7 +148,8 @@ it('consumes the frozen exchanges through the stateless canonical SDK route', fu
         } elseif ($name === 'read' || $name === 'write') {
             $response->assertJsonPath('result.content.0.type', 'text');
             if ($name === 'write') {
-                $movementId = $response->json('result.structuredContent.movement_id');
+                $response->assertJsonCount(1, 'result.structuredContent.movement_ids');
+                $movementId = $response->json('result.structuredContent.movement_ids.0');
                 expect($movementId)->toMatch('/\A[1-9][0-9]*\z/');
                 $response->assertJsonMissingPath('result.structuredContent.description');
             }
@@ -163,8 +174,12 @@ it('consumes the frozen exchanges through the stateless canonical SDK route', fu
         'id' => $movementId, 'user_id' => $values->user_id, 'category_id' => $values->category_id,
         'haber' => '2.50', 'debe' => '0.00', 'saldo' => '2.50',
     ])->assertDatabaseHas('businesses', ['id' => $business->id, 'saldo_total' => '9.70'])
+        ->assertDatabaseCount('more_description_books', 2)
         ->assertDatabaseCount('books', 1)
         ->assertDatabaseCount('mcp_idempotency_records', 1);
+    $details = DB::table('more_description_books')->where('book_id', $movementId)->orderBy('id')->get(['nombre', 'precio']);
+    expect($details->pluck('nombre')->all())->toBe(['Detalle B', 'Detalle A'])
+        ->and($details->pluck('precio')->all())->toBe(['0.100000', '0.200000']);
 });
 
 it('keeps the stateless endpoint closed to non-POST HTTP transport methods', function (): void {

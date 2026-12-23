@@ -11,38 +11,31 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 final class UpdateGatewayProjectSettingsRequest extends FormRequest
 {
-    private function fields(): array
-    {
-        return match ($this->route('section')) {
-            'login' => ['login_url' => 'login_url'],
-            'mcp' => ['url' => 'url', 'technical_credential' => 'technical_credential'],
-            'agent' => ['name' => 'name', 'prompt' => 'prompt'],
-        } + ['etag' => 'etag'];
-    }
-
     public function rules(): array
     {
-        return UpdateGatewayProjectSettingsDTO::rules($this->route('section'));
+        return UpdateGatewayProjectSettingsDTO::rules();
+    }
+
+    public function messages(): array
+    {
+        return UpdateGatewayProjectSettingsDTO::messages();
+    }
+
+    public function toDto(): UpdateGatewayProjectSettingsDTO
+    {
+        return UpdateGatewayProjectSettingsDTO::withoutValidation($this->validated());
     }
 
     public function validationData(): array
     {
-        $body = $this->isJson() ? $this->json()->all() : $this->request->all();
-        $data = [];
-        foreach ($this->fields() as $formField => $field) {
-            if (array_key_exists($formField, $body)) {
-                $data[$field] = $body[$formField];
-            }
-        }
-
-        return $data;
+        return $this->getInputSource()->all();
     }
 
     public function after(): array
     {
         return [
             function (Validator $validator): void {
-                $allowed = [...array_keys($this->fields()), '_token', '_method'];
+                $allowed = [...array_keys($this->rules()), '_token', '_method'];
                 if ($this->query->count() !== 0 || array_diff(array_keys($this->all()), $allowed) !== []) {
                     $validator->errors()->add('request', 'Unexpected request field.');
                 }
@@ -55,7 +48,7 @@ final class UpdateGatewayProjectSettingsRequest extends FormRequest
         // Do not use Laravel's automatic input flashing for this write-only credential form.
         throw new HttpResponseException(redirect()
             ->route('admin.gateway.whatsapp.index', status: 303, headers: ['Cache-Control' => 'no-store, private'])
-            ->with('gateway_settings_tab', $this->route('section'))
+            ->with('gateway_settings_tab', 'mcp')
             ->with('gateway_settings_status', 'invalid'));
     }
 }

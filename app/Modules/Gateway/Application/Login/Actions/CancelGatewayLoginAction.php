@@ -14,14 +14,12 @@ final readonly class CancelGatewayLoginAction
         private GatewayDelegatedTokenStoreInterface $tokens,
     ) {}
 
-    public function execute(): bool
+    public function execute(): void
     {
         $delivery = $this->contexts->pendingDelivery();
         if ($delivery !== null && ! $this->tokens->revoke($delivery->token_id)) {
-            return false;
+            return;
         }
         $this->contexts->clear();
-
-        return true;
     }
 }

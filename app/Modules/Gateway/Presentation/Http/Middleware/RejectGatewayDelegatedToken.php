@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Gateway\Presentation\Http\Middleware;
 
+use App\Modules\Gateway\Application\Contracts\GatewayDelegatedTokenStoreInterface;
 use Closure;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\Sanctum;
@@ -11,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class RejectGatewayDelegatedToken
 {
+    public function __construct(private readonly GatewayDelegatedTokenStoreInterface $delegatedTokens) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         // D03 currently registers MCP outside the web/api groups. Preserve the
@@ -31,13 +34,10 @@ final class RejectGatewayDelegatedToken
             return $next($request);
         }
 
-        if (str_contains($bearer, '|')) {
-            $model = new Sanctum::$personalAccessTokenModel;
-            if ($model->getKeyType() === 'int') {
-                [$id, $secret] = explode('|', $bearer, 2);
-                if (! ctype_digit($id) || empty($secret)) {
-                    return $next($request);
-                }
+        if (str_contains($bearer, '|') && $this->delegatedTokens->usesIntegerTokenKeys()) {
+            [$id, $secret] = explode('|', $bearer, 2);
+            if (! ctype_digit($id) || empty($secret)) {
+                return $next($request);
             }
         }
 
@@ -46,13 +46,12 @@ final class RejectGatewayDelegatedToken
         }
 
         try {
-            $model_class = Sanctum::$personalAccessTokenModel;
-            $token = $model_class::findToken($bearer);
+            $delegated = $this->delegatedTokens->isDelegatedToken($bearer);
         } catch (\Throwable) {
             return response()->json(['message' => 'Authentication unavailable.'], 503);
         }
 
-        if (! $token instanceof $model_class || $token->name !== 'gateway-mcp') {
+        if (! $delegated) {
             return $next($request);
         }
 

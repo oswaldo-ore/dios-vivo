@@ -14,11 +14,11 @@ final class GatewayWhatsAppErrorResponse
     {
         [$code, $status] = match ($failure->reason) {
             'not_configured' => ['not_configured', 503],
-            'stale_generation' => ['stale_state', 409],
-            'account_not_selected', 'busy', 'outcome_unknown', 'unknown_state', 'conflict' => [$failure->reason, 409],
+            'account_not_selected', 'busy', 'outcome_unknown', 'conflict' => [$failure->reason, 409],
             'invalid_request', 'rejected' => ['invalid_request', 422],
             'rate_limited' => ['rate_limited', 429],
             'invalid_response' => ['gateway_invalid_response', 502],
+            'provider_failure' => ['gateway_unavailable', 502],
             default => ['gateway_unavailable', 503],
         };
 

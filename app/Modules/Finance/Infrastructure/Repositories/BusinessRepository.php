@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Infrastructure\Repositories;
 
 use App\Models\Business;
-use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;use App\Modules\Finance\Domain\Exceptions\BusinessBalanceUnavailable;
+use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
+use App\Modules\Finance\Domain\Exceptions\BusinessBalanceUnavailable;
 use App\Modules\Finance\Domain\Exceptions\MovementWriteRejected;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
-use App\Modules\Finance\Domain\ValueObjects\MovementAmount;
 use App\Shared\Infrastructure\Repositories\BaseRepository;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\QueryException;
@@ -23,7 +22,7 @@ final class BusinessRepository extends BaseRepository implements BusinessReposit
         return Business::class;
     }
 
-    public function getFirst(FinancialActor $actor): array
+    public function getFirst(string $userId): array
     {
         try {
             // The verified actor reads the only shared ledger, not a per-user business.
@@ -65,23 +64,32 @@ final class BusinessRepository extends BaseRepository implements BusinessReposit
         return $id === null ? null : (string) $id;
     }
 
-    public function changeBalance(string $businessId, string $type, MovementAmount $amount): string
+    public function applyNetBalanceAndRead(string $businessId, string $net): string
     {
-        $delta = $type === 'ingreso' ? $amount->decimal : '-'.$amount->decimal;
+        $this->applyNetBalance($businessId, $net);
 
-        $updated = $this->newQuery()
-            ->whereRaw('businesses.id = CAST(? AS UNSIGNED)', [$businessId])
-            ->whereRaw(
-                'saldo_total + CAST(? AS DECIMAL(18, 2)) BETWEEN -9999999999999999.99 AND 9999999999999999.99',
-                [$delta],
-            )
-            ->increment('saldo_total', $delta);
+        return $this->readLockedBalance($businessId);
+    }
 
-        if ($updated !== 1) {
-            throw MovementWriteRejected::balanceOutOfRange();
+    public function applyNetBalance(string $businessId, string $net): void
+    {
+        // No UPDATE is needed for a zero net (MySQL may report zero changed rows).
+        if ($net !== '0.00') {
+            $updated = $this->newQuery()
+                ->whereRaw('businesses.id = CAST(CAST(? AS CHAR) AS UNSIGNED)', [$businessId])
+                ->whereRaw(
+                    'saldo_total + CAST(? AS DECIMAL(65, 2)) BETWEEN -9999999999999999.99 AND 9999999999999999.99',
+                    [$net],
+                )
+                ->increment('saldo_total', (string) BigDecimal::of($net)->toScale(2));
+            if ($updated !== 1) {
+                throw MovementWriteRejected::balanceOutOfRange();
+            }
         }
+    }
 
-        // CHAR keeps the result a string; the guard above already bound the value.
+    private function readLockedBalance(string $businessId): string
+    {
         $balance = $this->connection()->scalar(
             'SELECT CAST(`saldo_total` AS CHAR) FROM `businesses` WHERE `id` = CAST(CAST(? AS CHAR) AS UNSIGNED)',
             [$businessId],
@@ -98,10 +106,5 @@ final class BusinessRepository extends BaseRepository implements BusinessReposit
     {
         $amount = BigDecimal::of($saldo);
         Business::updateSaldoTotal($businessId, $type === 'egreso' ? $amount : $amount->negated());
-    }
-
-    public function applyNetBalance(string $businessId, string $net): void
-    {
-        Business::updateSaldoTotal($businessId, BigDecimal::of($net));
     }
 }

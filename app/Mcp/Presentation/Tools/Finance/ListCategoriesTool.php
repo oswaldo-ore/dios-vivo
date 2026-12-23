@@ -7,7 +7,6 @@ namespace App\Mcp\Presentation\Tools\Finance;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Finance\Application\Categories\Actions\SearchCategoriesAction;
 use App\Modules\Finance\Application\Categories\DTOs\CategorySearchDTO;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use App\Modules\Finance\Domain\Exceptions\CategoryResultLimit;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
@@ -41,19 +40,19 @@ final class ListCategoriesTool extends Tool
             return Response::error('actor_required');
         }
 
-        $rules = CategorySearchDTO::rules();
-        if (array_diff_key($request->all(), $rules) !== []) {
+        $arguments = $request->all();
+        if (array_diff_key($arguments, ['include_disabled' => true]) !== []) {
             return Response::error('invalid_arguments');
         }
 
         try {
-            $data = $request->validate($rules, CategorySearchDTO::messages());
+            $input = CategorySearchDTO::from(['user_id' => $actor->gatewayActorId()] + $arguments);
         } catch (ValidationException) {
             return Response::error('invalid_arguments');
         }
 
         try {
-            $items = $this->action->execute(CategorySearchDTO::fromValidated(new FinancialActor($actor->gatewayActorId()), $data));
+            $items = $this->action->execute($input);
 
             $groups = [];
             foreach ($items as $category) {
