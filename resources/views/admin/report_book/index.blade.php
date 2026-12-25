@@ -1,5 +1,7 @@
 @extends('layout.template')
 
+@include('admin.book.format-number')
+
 @push('css')
 @endpush
 

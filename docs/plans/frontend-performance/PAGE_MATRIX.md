@@ -1,89 +1,74 @@
 # Blade page and asset ownership matrix
 
-Baseline: `main` at `e605b9954332d5e92ef687bea4b4b9f8d61d8ffa`.
+F01 reconciled all 56 baseline Blade templates at `98090b7` with Git, including root-level `home` and `welcome`. The inventory below covers all 58 templates after adding two asset partials. Paths are relative to `resources/views/`. Included views and AJAX fragments have no independent layout unless indicated.
 
-All 56 tracked Blade templates under `resources/views` were enumerated and scanned for inheritance, includes, asset references, CSS/JS stacks, inline scripts, common plugin usage and page-specific UI. This matrix is the page inventory for F02/F03. Review relevant pages only; do not create a separate bundle for every view.
+## Global asset sets
 
-## Admin entry pages
-
-| Page / route | Blade entry | Initial source observations | Planned review |
-|---|---|---|---|
-| Dashboard `admin/` | `admin/dashboard/index.blade.php` | Table-like markup and a page JS stack; no first-party DataTables initialization found in the view. | Determine required table styles and whether global widgets are needed. |
-| Management `admin/management` | `admin/dashboard/index-management.blade.php` | Chart.js canvas and page-loaded datalabels/zoom plugins. | Isolate chart libraries/plugins and dashboard widget dependencies. |
-| Categories `admin/category` | `admin/category/index.blade.php` | Includes category modal/edit/delete/enable partials; page JS stack. | Trace Select2 and modal dependencies; remove empty partial script push. |
-| Register movement `admin/book` | `admin/book/index.blade.php` | Includes two modal/search partials; loads money-input and Flatpickr locale; inline JS. | Map all controls and script dependencies; split only after preserving registration and batch behavior. |
-| Transfer `admin/transfer` | `admin/transfermoney/index.blade.php` | Loads money-input; includes Yearpicker CSS although no Yearpicker control/initializer appears in the view. | Confirm rendered DOM and remove the unused stylesheet if no transitive consumer exists. |
-| Book report `admin/report` | `admin/report_book/index.blade.php` | Flatpickr locale, Select2 controls and inline report JS. | Isolate report filters and any required table styles. |
-| Yearly report `admin/report/yearly` | `admin/report_yearly/index.blade.php` | Yearpicker CSS/JS and Flatpickr locale. | Keep year picker scoped here; inspect AJAX result partial separately. |
-| Annual close box `admin/close-box` | `admin/close_box/index.blade.php` | Yearpicker CSS/JS and Flatpickr locale. | Keep year picker scoped; verify closure flow. |
-| Monthly closure `admin/monthly-box` | `admin/monthly_closure/index.blade.php` | Includes two modal partials; Flatpickr locale and inline JS. | Map modal/contacts dependencies and closure flow. |
-| Business settings `admin/business` | `admin/business/index.blade.php` | Yearpicker CSS/JS, Flatpickr locale and WhatsApp Business modal. | Keep legacy WhatsApp Business intact; scope date/year controls. |
-| User administration `admin/users` | `admin/users/index.blade.php` | Includes search and user modal; empty CSS stack; page JS. | Trace modal/Select2 dependencies and authorization flow. |
-| Profile `admin/users/profile/{user}` | `admin/users/update.blade.php` | Empty CSS stack and page JS. | Identify actual page controls and remove empty stack if safe. |
-| Gateway WhatsApp / MCP `admin/gateway/whatsapp` | `admin/gateway/whatsapp/index.blade.php` | Chooses one tab include; WhatsApp CSS and JS are scoped in its partial; MCP partial has no custom assets. | Preserve separate WhatsApp/MCP loading; verify configured and unconfigured WhatsApp states. |
-| Roles | `admin/rol/index.blade.php` | Page JS stack; corresponding routes are commented in `routes/web.php`. | Confirm whether still reachable through another route/binding before any asset cleanup; do not delete the view in this plan. |
-
-## Admin partials and AJAX-rendered fragments
-
-| Blade file | Current role / observed dependencies | Planned review |
+| Set | CSS | JS and shared behavior |
 |---|---|---|
-| `admin/book/modal-more-description.blade.php` | Movement detail modal; pushes inline JS. | Include only on movement registration; validate detail calculations and modal behavior. |
-| `admin/book/search-category.blade.php` | Search/category result partial; Select2 markup and inline JS; uses global `getFormatNumber`. | Confirm AJAX insertion lifecycle and dependency on global helpers. |
-| `admin/business/modal/modal-whatsapp.blade.php` | Legacy WhatsApp Business QR modal; inline JS. | Preserve existing WhatsApp Business behavior and keep separate from Gateway WhatsApp. |
-| `admin/category/modal-category.blade.php` | Category modal; contains an empty pushed script block. | Remove empty block only as part of scoped category task. |
-| `admin/category/modal-delete.blade.php` | Category delete modal. | Verify whether it depends on global modal/plugin behavior. |
-| `admin/category/modal-edit.blade.php` | Category edit modal; Select2 markup. | Verify Select2 availability when included. |
-| `admin/category/modal-is-enable.blade.php` | Category state modal. | Verify modal dependency. |
-| `admin/category/sub-category.blade.php` | Recursive category partial. | Verify recursion and that it remains presentation-only. |
-| `admin/gateway/whatsapp/mcp-tab.blade.php` | Static MCP server information; no page-specific JS/CSS. | Keep independent of WhatsApp assets. |
-| `admin/gateway/whatsapp/whatsapp-tab.blade.php` | WhatsApp panel; CSS scoped; JS conditionally pushed when configured. | Preserve existing conditional load and QR lifecycle. |
-| `admin/monthly_closure/modal-monthly-closure.blade.php` | Monthly closure modal. | Verify modal-only dependencies. |
-| `admin/monthly_closure/modal/modal-select-group.blade.php` | Contact selection/send modal; inline JS and Toastr. | Verify lazy contact table loading and loading states. |
-| `admin/monthly_closure/modal/table-contacts-v2.blade.php` | AJAX contact-table fragment. | Confirm returned markup does not require duplicate global assets. |
-| `admin/monthly_closure/modal/table-contacts.blade.php` | Legacy contact-table fragment. | Reverse-search callers; retain unless proven unused and separately approved. |
-| `admin/report_yearly/search.blade.php` | AJAX yearly-report result fragment. | Verify inserted markup relies only on already-loaded styles and no page-level scripts. |
-| `admin/users/modal-is-enable.blade.php` | User state modal. | Verify modal dependency. |
-| `admin/users/modal-user-delete.blade.php` | User deletion modal. | Verify modal dependency. |
-| `admin/users/modal-user-edit.blade.php` | User edit modal; Select2 markup. | Verify Select2 availability and modal initialization. |
-| `admin/users/modal-user.blade.php` | User creation modal; inline JS and Select2 markup. | Verify password validation and Select2 behavior. |
-| `admin/users/search.blade.php` | User search partial; includes enable/edit/delete modals. | Trace inclusion from user administration and avoid duplicate modal assets. |
+| Metronic | Poppins, `assets/plugins/global/plugins.bundle.css`, `assets/css/style.bundle.css` | `assets/plugins/global/plugins.bundle.js` (jQuery, Bootstrap, Toastr, SweetAlert, Select2, Flatpickr, Chart.js and other vendor code), then `assets/js/scripts.bundle.js` for Metronic UI, then inline flash messages. |
+| Admin | Metronic | Metronic assets plus the admin shell markup for menu, drawers, scroll, branding and user header. No separate vendor imports in the admin wrapper. |
+| Laravel UI | Nunito, `css/app.css` | Deferred `js/app.js`; independent Mix entries. |
 
-## Authentication, public and shared layouts
+## Admin pages
 
-| Blade file | Current role / observed dependencies | Planned review |
-|---|---|---|
-| `auth/login.blade.php` | Extends Metronic `layout.app`; includes large admin asset stack through the layout. | Separate minimal login assets without changing authentication UX. |
-| `auth/passwords/confirm.blade.php` | Extends `layout.app`. | Determine whether it needs admin shell or only auth assets. |
-| `auth/passwords/email.blade.php` | Extends Laravel UI `layouts.app`. | Keep separate; measure app.css/app.js. |
-| `auth/passwords/reset.blade.php` | Extends `layouts.app`. | Keep separate; measure app.css/app.js. |
-| `auth/register.blade.php` | Extends `layouts.app`. | Keep separate; measure app.css/app.js. |
-| `auth/verify.blade.php` | Extends `layouts.app`. | Keep separate; measure app.css/app.js. |
-| `home.blade.php` | Extends `layouts.app`. | Verify whether route remains used and keep minimal public layout. |
-| `welcome.blade.php` | Extends `layout.app`. | Confirm whether reachable; avoid loading admin assets for a public landing page if still active. |
-| `layout/app.blade.php` | Shared Metronic document shell; includes link/scripts partials and CSS/JS stacks. | Define minimal shared assets and page-specific extension points. |
-| `layout/template.blade.php` | Admin shell; sidebar, header, footer and logo markup. | Separate admin-only shell assets and review responsive logo requests. |
-| `layout/parts/aside-menu.blade.php` | Shared navigation markup. | Check icon/font dependencies and avoid per-page asset duplication. |
-| `layout/parts/footer.blade.php` | Shared footer markup. | Check for external assets or scripts. |
-| `layout/parts/link.blade.php` | Global Poppins, DataTables CSS, plugins CSS and Metronic CSS. | Split page vendor styles only after CSS selector and visual proof. |
-| `layout/parts/scripts.blade.php` | Global plugins, Metronic, DataTables, file manager, widgets, chat, modal scripts and Toastr/helper inline JS. | Establish shared JS core and page-level asset ownership. |
-| `layout/parts/wrapper.blade.php` | Shared user/header wrapper with avatar/logo images. | Inspect actual image requests and responsive usage. |
-| `layouts/app.blade.php` | Separate Laravel UI layout; loads `js/app.js`, `css/app.css` and Nunito. | Keep separate from Metronic until consumer and CSS requirements are known. |
+| View / Page | Layout | Global assets | Specific assets / includes | F01 changes |
+|---|---|---|---|---|
+| `admin/dashboard/index.blade.php` — Dashboard | `layout.template` | Admin | Table markup, Metronic CountUp, inline navigation JS; `admin/dashboard/table-styles.blade.php` | DataTables CSS stays ahead of global CSS for `.dataTable`; no DataTables initializer. |
+| `admin/dashboard/index-management.blade.php` — Management | `layout.template` | Admin | Same CSS partial; two chart canvases; `chartjs-plugin-datalabels.js`, `chartjs-plugin-zoom.min.js`, then inline Chart.js setup | Same DataTables CSS ownership. Global vendor `window.Chart` remains before the two plugins. |
+| `admin/book/index.blade.php` — Movement registration | `layout.template` | Admin | `js/money-input.js`, `flatpickr-locale-es.js`, Select2, inline form/batch JS; includes movement modal, category search and formatter | Formatter now local; dependencies available to included scripts. |
+| `admin/report_book/index.blade.php` — Book report | `layout.template` | Admin | `flatpickr-locale-es.js`, Select2, SweetAlert, inline report/filter code; includes formatter | Formatter now local ahead of filter/report JS. |
+| `admin/category/index.blade.php` — Categories | `layout.template` | Admin | Creates/includes category modals; inline navigation and creation code, Bootstrap and Select2 | Shared trim only. |
+| `admin/business/index.blade.php` — Business | `layout.template` | Admin | `css/yearpicker.css`, `yearpicker.js`, `flatpickr-locale-es.js`, Select2; inline settings/date JS and conditional legacy WhatsApp modal | Shared trim only. |
+| `admin/close_box/index.blade.php` — Annual closure | `layout.template` | Admin | `css/yearpicker.css`, `yearpicker.js`, `flatpickr-locale-es.js`, inline year selection and preview opening | Shared trim only. |
+| `admin/monthly_closure/index.blade.php` — Monthly closure | `layout.template` | Admin | `flatpickr-locale-es.js`, inline date/preview/download JS; includes closure modal and, when connected, contact modal | Shared trim only. |
+| `admin/report_yearly/index.blade.php` — Yearly report | `layout.template` | Admin | `css/yearpicker.css`, `yearpicker.js`, `flatpickr-locale-es.js`, Select2, inline filters and AJAX results | Shared trim only. |
+| `admin/transfermoney/index.blade.php` — Transfer | `layout.template` | Admin | `js/money-input.js`, `css/yearpicker.css`, Select2, SweetAlert, Toastr and inline transfer form | Shared trim only; the page-local Yearpicker candidate belongs to F02. |
+| `admin/users/index.blade.php` — User administration | `layout.template` | Admin | Includes user list and create modal; inline JS, Bootstrap modals and Select2 | Shared trim only. |
+| `admin/users/update.blade.php` — Profile | `layout.template` | Admin | Inline form, password and AJAX handling | Shared trim only. |
+| `admin/gateway/whatsapp/index.blade.php` — Gateway | `layout.template` | Admin | Renders exactly one of `mcp-tab` and `whatsapp-tab`; no direct custom assets | Shared trim only; tab conditions preserved. |
+| `admin/rol/index.blade.php` — Roles | `layout.template` | Admin | Inline page JS; controller view exists but routes are commented out | Shared trim if rendered; no view or route removed. |
 
-## PDF and report templates
+## Components and AJAX responses
 
-| Blade file | Current role / observed dependencies | Planned review |
-|---|---|---|
-| `pdf/close-box.blade.php` | Interactive HTML closure preview; includes shared admin CSS and script partials; uses jQuery AJAX and SweetAlert. | Replace broad shared bundles with minimal required preview dependencies. |
-| `pdf/close-box-monthly.blade.php` | Interactive HTML monthly closure preview; includes shared admin CSS/scripts; uses jQuery AJAX and SweetAlert. | Same as annual preview; preserve irreversible-action confirmation. |
-| `pdf/download-books-monthly.blade.php` | DomPDF report template; embeds business logo as base64. | Keep browser JS out; measure generated PDF size and embedded image behavior. |
-| `pdf/download-books-yearly.blade.php` | DomPDF yearly report template; embeds business logo as base64. | Keep browser JS out; measure generated PDF size and embedded image behavior. |
-| `pdf/download-books.blade.php` | DomPDF report template; embeds business logo as base64. | Keep browser JS out; measure generated PDF size and embedded image behavior. |
-| `pdf/libro.blade.php` | HTML report preview with Bootstrap CSS and date/report form. | Verify it does not inherit admin bundles and preserve print/download flow. |
+| View / Page | Layout / host | Global assets | Specific assets / includes | F01 changes |
+|---|---|---|---|---|
+| `admin/dashboard/table-styles.blade.php` | Both dashboard pages | Host | `datatables.bundle.css` in `vendor-css` | Single stylesheet owner. |
+| `admin/book/format-number.blade.php` | Movement registration and book report | Host | Inline `getFormatNumber` prepended to `js` | Single formatter owner. |
+| `admin/book/modal-more-description.blade.php` | Movement registration | Host | Inline cloned detail fields and handlers via `js` | No fragment imports added. |
+| `admin/book/search-category.blade.php` | Movement registration | Host | Inline AJAX search and HTML row rendering via `js`, Select2, formatter | Blade include at page render; AJAX returns data and does not reload this Blade file or its scripts. |
+| `admin/business/modal/modal-whatsapp.blade.php` | Business | Host | Inline QR/status AJAX and Bootstrap modal | Existing conditional include and handlers preserved. |
+| `admin/category/modal-category.blade.php`, `admin/category/modal-edit.blade.php` | Categories | Host | Modal markup; Select2; creation modal has empty `js` push | Shared plugin initialization preserved. |
+| `admin/category/modal-delete.blade.php`, `admin/category/modal-is-enable.blade.php` | Categories | Host | Bootstrap modal and form markup only | Shared plugin preserved. |
+| `admin/category/sub-category.blade.php` | Self-recursive; no external caller found | None directly | Category rows only | Retained. |
+| `admin/gateway/whatsapp/whatsapp-tab.blade.php` | Gateway WhatsApp tab | Host | `css/gateway-whatsapp.css`; deferred `js/gateway-whatsapp.js` only when configured | Conditions preserved. |
+| `admin/gateway/whatsapp/mcp-tab.blade.php` | Gateway MCP tab | Host | Static content | No WhatsApp CSS/JS. |
+| `admin/monthly_closure/modal-monthly-closure.blade.php` | Monthly closure | Host | Bootstrap modal and date inputs | Parent owns date JS. |
+| `admin/monthly_closure/modal/modal-select-group.blade.php` | Connected monthly closure | Host | Pushed inline contact modal AJAX, selection/send and Toastr | Parent loads vendors once; `.chats` receives HTML. |
+| `admin/monthly_closure/modal/table-contacts.blade.php`, `admin/monthly_closure/modal/table-contacts-v2.blade.php` | AJAX, no layout | Host on insertion | Markup; `WhatsappController` renders both variants. The current modal calls `getContactsHtml` for v2. | No duplicate imports; legacy handler/view retained. |
+| `admin/report_yearly/search.blade.php` | Yearly report AJAX response | Host on insertion | Result markup inserted into `#cuerpo`; no new CSS/JS | Parent dependencies preserved. |
+| `admin/users/search.blade.php` | User administration | Host | List markup includes edit, enable and delete modals | No additional imports. |
+| `admin/users/modal-user-edit.blade.php`, `admin/users/modal-is-enable.blade.php`, `admin/users/modal-user-delete.blade.php` | Nested in user list | Host | Bootstrap modal/forms; edit uses Select2 | Parent provides modal and Select2 JS. |
+| `admin/users/modal-user.blade.php` | User administration | Host | Select2, Bootstrap modal and pushed password handling | Existing handlers preserved. |
 
-## Asset and runtime checks
+## Authentication, public, and report documents
 
-- Confirm route/controller mappings before treating a view or asset as active or unused.
-- Trace asset references, DOM selectors, inline scripts and dynamic fragment consumers before moving or removing resources.
-- Map Metronic bundle dependencies before splitting or deleting vendor assets.
-- Inspect Network requests for pages being changed; do not require a separate bundle or measurement report for every Blade file.
-- Review AJAX fragments in their rendered parent page.
+| View / Page | Layout | Global assets | Specific assets / includes | F01 changes |
+|---|---|---|---|---|
+| `auth/login.blade.php` and `auth/passwords/confirm.blade.php` | `layout.app` | Metronic | Native forms and validation markup; login has logo | Shared trim removes admin feature assets; common UI/scrolltop and flash remain. |
+| `welcome.blade.php` | `layout.app` | Metronic | Only toolbar sections, not yielded by this layout; no active caller found | Shared trim if rendered. |
+| `auth/passwords/email.blade.php`, `auth/passwords/reset.blade.php`, `auth/register.blade.php`, `auth/verify.blade.php`, `home.blade.php` | `layouts.app` | Laravel UI | Forms/status; no additional CSS/JS. Register/reset and home routes exist; no verification route is registered. | Unchanged and isolated from Metronic. |
+| `pdf/close-box.blade.php`, `pdf/close-box-monthly.blade.php` | No parent; includes `layout.parts.link` and `layout.parts.scripts` | Metronic | Inline report CSS, jQuery/AJAX and SweetAlert confirmation/submission, existing image markup | Shared trim; the Metronic base remains intact. |
+| `pdf/libro.blade.php` | Standalone; `/reporte` and admin print/report preview | None | `css/bootstrap.css` (URL in browser, filesystem path in background mode), inline CSS and report markup | Unchanged. |
+| `pdf/download-books.blade.php`, `pdf/download-books-monthly.blade.php`, `pdf/download-books-yearly.blade.php` | Standalone DomPDF | None | Inline Bootstrap-derived/report CSS and base64 image; no browser JS | Unchanged. |
+
+## Shared layouts and their partials
+
+| View / Page | Layout / callers | Global assets | Specific assets / includes | F01 changes |
+|---|---|---|---|---|
+| `layout/app.blade.php` | Metronic document for admin template, login, confirmation and welcome | Metronic | `layout.parts.link` then `css` stack in head; content and scrolltop; inline `hostUrl`, `layout.parts.scripts`, then `js` stack | Inheritance and existing stacks preserved. |
+| `layout/template.blade.php` | Extends `layout.app`; inherited by all admin entries | Admin | Sidebar, wrapper, footer, logo assets and menu/content sections | Shell unchanged; the demo Create App trigger is Blade-commented out. |
+| `layout/parts/aside-menu.blade.php`, `layout/parts/wrapper.blade.php`, `layout/parts/footer.blade.php` | Included by `layout.template` | Admin | Menu/drawer/user header and footer markup, avatar/media references, no CSS/JS imports | Shared Metronic UI still initializes shell controls. |
+| `layout/parts/link.blade.php` | `layout.app` and both closure previews | Metronic CSS | Poppins, favicon, canonical metadata; `vendor-css` before global styles | No unconditional DataTables stylesheet. Existing dashboard cascade preserved. |
+| `layout/parts/scripts.blade.php` | `layout.app` and both closure previews | Metronic | Vendor bundle, Metronic UI script, then inline Toastr flash setup | Eight unused script links removed; formatter moved to its two callers. |
+| `layouts/app.blade.php` | Laravel UI guest/auth pages and home | Laravel UI | Navbar and content yield; no Metronic stack | Unchanged. |

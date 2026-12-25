@@ -1,5 +1,7 @@
 @extends('layout.template')
 
+@include('admin.dashboard.table-styles')
+
 @section('page-menu-title')
     Dashboard
 @endsection

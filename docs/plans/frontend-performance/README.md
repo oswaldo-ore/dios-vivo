@@ -1,12 +1,12 @@
 # Frontend performance — page-by-page asset loading
 
-**Status:** Planning proposal. Runtime implementation is not authorized by this PR.
+**Status:** F01 implemented on the existing plan branch; browser acceptance is pending.
 
 ## Objective
 
 Reduce unnecessary CSS and JavaScript downloads and execution on Dios Vivo pages. Keep the existing Laravel Blade, Metronic and Laravel Mix 6 architecture. Preserve page appearance and all existing business flows.
 
-The source audit covers 56 tracked Blade templates. [PAGE_MATRIX.md](PAGE_MATRIX.md) is the inventory of pages, layouts and partials. [AUDIT.md](../../audits/2026-12-25-frontend-performance/AUDIT.md) records the concrete findings.
+The baseline audit covers 56 tracked Blade templates. [PAGE_MATRIX.md](PAGE_MATRIX.md) reconciles that baseline and the F01 asset partials. [AUDIT.md](../../audits/2026-12-25-frontend-performance/AUDIT.md) records the baseline observations; [F01](phases/F01_SHARED_ASSETS.md) records the implementation, evidence and acceptance status.
 
 ## Scope
 
@@ -60,13 +60,11 @@ Avoid repeating the same full review after every small edit. Verify the affected
 
 ## Approval boundary
 
-This PR changes documentation only. Do not modify runtime code, delete assets, change dependencies, merge or deploy until implementation is separately authorized. Use local non-sensitive data; never use production credentials. If the local application is unavailable, report the blocker rather than inventing measurements.
+Authorization covers F01 on `docs/frontend-performance-audit-plan`, including one local commit. F02–F04, a remote push, merge, and deployment require separate approval. Use local non-sensitive data; never use production credentials.
 
 ## Current status
 
-- Source audit and page inventory: documented.
-- Runtime measurements: not captured.
-- Runtime implementation: not authorized.
-- Next step after approval: F01.
+- Source coverage: all 58 current templates, including the two new partials.
+- Evidence: local HTTP asset measurements for login and server-side HTML inspection. Browser acceptance is still open.
 
 History: [HISTORY.md](HISTORY.md)

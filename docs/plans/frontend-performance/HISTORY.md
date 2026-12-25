@@ -1,6 +1,10 @@
 # Execution history
 
-No runtime code, assets, dependencies or production configuration have been changed by this planning PR.
+## F01 — Shared assets implementation
+
+- Reconciled 56 baseline Blade views and documented asset ownership across all 58 current templates.
+- Removed unused global script references; scoped DataTables CSS to both dashboard pages and the formatter to movement registration and book reporting. Kept the established admin, authentication and preview dependencies.
+- Measured login CSS/JS bytes over local HTTP and inspected Blade-rendered asset order. F01 remains unchecked pending manual browser review. See [F01 evidence](phases/F01_SHARED_ASSETS.md).
 
 ## Planning publication
 
@@ -9,4 +13,4 @@ No runtime code, assets, dependencies or production configuration have been chan
 - Identified global asset inclusion, dashboard widget initialization, page-level asset candidates, authentication layout inheritance and broad asset loading in interactive close-box previews.
 - Browser Network measurements and runtime visual review remain outstanding and must be collected locally during implementation.
 - The plan was simplified from six documentation-heavy phases to four implementation phases. Repeated acceptance checklists were removed and manual verification is the only verification approach.
-- This PR remains documentation-only; no implementation or deployment is included.
+- The initial PR was documentation-only.
