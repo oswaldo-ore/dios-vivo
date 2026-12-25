@@ -2,7 +2,7 @@
 
 Baseline: `main` at `e605b9954332d5e92ef687bea4b4b9f8d61d8ffa`.
 
-All 56 tracked Blade templates under `resources/views` were enumerated and scanned for inheritance, includes, asset references, CSS/JS stacks, inline scripts, common plugin usage and page-specific UI. This matrix is the authoritative checklist for D02/D04. A file's presence here does not mean it should receive a new bundle: first prove its rendered consumers.
+All 56 tracked Blade templates under `resources/views` were enumerated and scanned for inheritance, includes, asset references, CSS/JS stacks, inline scripts, common plugin usage and page-specific UI. This matrix is the page inventory for F02/F03. Review relevant pages only; do not create a separate bundle for every view.
 
 ## Admin entry pages
 
@@ -82,8 +82,8 @@ All 56 tracked Blade templates under `resources/views` were enumerated and scann
 
 ## Asset and runtime checks
 
-- Confirm route/controller mappings from `routes/web.php` and view composers; do not infer reachability from a filename.
-- Reverse-search each asset and DOM selector before moving or removing it.
-- Inspect the full dependency graph of `plugins.bundle.js`, `scripts.bundle.js`, DataTables, widgets and Metronic custom scripts.
-- Capture Network requests for all entry pages and dynamic fragments; the view matrix is not a substitute for runtime evidence.
-- Confirm AJAX fragments work after insertion and do not require loading scripts a second time.
+- Confirm route/controller mappings before treating a view or asset as active or unused.
+- Trace asset references, DOM selectors, inline scripts and dynamic fragment consumers before moving or removing resources.
+- Map Metronic bundle dependencies before splitting or deleting vendor assets.
+- Inspect Network requests for pages being changed; do not require a separate bundle or measurement report for every Blade file.
+- Review AJAX fragments in their rendered parent page.
