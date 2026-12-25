@@ -14,7 +14,7 @@ F01 reconciled all 56 baseline Blade templates at `98090b7` with Git, including 
 
 | View / Page | Layout | Global assets | Specific assets / includes | F01 changes |
 |---|---|---|---|---|
-| `admin/dashboard/index.blade.php` — Dashboard | `layout.template` | Admin | Table markup, Metronic CountUp, inline navigation JS; `admin/dashboard/table-styles.blade.php` | DataTables CSS stays ahead of global CSS for `.dataTable`; no DataTables initializer. |
+| `admin/dashboard/index.blade.php` — Dashboard | `layout.template` | Admin | Table markup, server-rendered amounts, inline navigation JS; `admin/dashboard/table-styles.blade.php` | DataTables CSS stays ahead of global CSS for `.dataTable`; no DataTables initializer. The [Dashboard follow-up](../../audits/2026-12-25-frontend-performance/AUDIT.md#dashboard-follow-up) removed CountUp from this page after measuring its layout shifts. |
 | `admin/dashboard/index-management.blade.php` — Management | `layout.template` | Admin | Same CSS partial; two chart canvases; `chartjs-plugin-datalabels.js`, `chartjs-plugin-zoom.min.js`, then inline Chart.js setup | Same DataTables CSS ownership. Global vendor `window.Chart` remains before the two plugins. |
 | `admin/book/index.blade.php` — Movement registration | `layout.template` | Admin | `js/money-input.js`, `flatpickr-locale-es.js`, Select2, inline form/batch JS; includes movement modal, category search and formatter | Formatter now local; dependencies available to included scripts. |
 | `admin/report_book/index.blade.php` — Book report | `layout.template` | Admin | `flatpickr-locale-es.js`, Select2, SweetAlert, inline report/filter code; includes formatter | Formatter now local ahead of filter/report JS. |
