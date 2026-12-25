@@ -1,5 +1,7 @@
 # Testing strategy
-Use Pest for all automated tests. Run the suite with `./vendor/bin/pest`.
+Use the locally installed PHP, Composer and Pest with the existing `.env.testing` configuration and a single reusable, dedicated MySQL test database. Run `php artisan test --compact` or `php vendor/bin/pest <path> --compact`. Keep the test database guard enabled.
+
+Reuse existing services. Docker requires a specific technical need and explicit authorization. If local testing is blocked, record the blocker before proposing alternative infrastructure. Inventory Docker resources read-only and obtain approval before removing any of them.
 
 ## Isolation
 Automated tests must never communicate with real external services. Mock or fake external contracts or transports (HTTP, MCP, Gateway, Evolution, AI, mail, storage and webhooks). Unexpected external requests must fail. Cover every transport, including SDKs that bypass Laravel HTTP. Use synthetic fixtures and an isolated production-equivalent database for persistence integration; never use production credentials or data.
@@ -10,7 +12,7 @@ For a channel-independent Finance use case, verify that each adapter maps its au
 ## External scenarios
 Cover applicable success, validation/authentication failures, missing resources, rate limits, server errors, timeout/connection failure, malformed responses and duplicate delivery/idempotency. Assert outgoing contract and side effects.
 ## Verification economy
-Run applicable targeted tests per task; broader regressions at phase acceptance when safe. Reuse successful evidence only while code, dependencies, configuration and fixtures remain relevant and unchanged. Never skip required acceptance checks. Record command, result and limitations concisely.
+Run targeted tests during implementation and the full suite once at the end of the stage. Reuse successful evidence only while code, dependencies, configuration and fixtures remain relevant and unchanged. Record commands, results and limitations.
 ## Live verification
 Real external service checks require separate explicit authorization and remain outside the default automated suite. Use isolated test accounts and no production side effects.
 ## Artifacts

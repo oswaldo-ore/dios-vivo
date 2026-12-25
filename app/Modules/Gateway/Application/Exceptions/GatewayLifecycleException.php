@@ -10,11 +10,7 @@ final class GatewayLifecycleException extends RuntimeException
 {
     public const NOT_CONFIGURED = 'not_configured';
     public const ACCOUNT_NOT_SELECTED = 'account_not_selected';
-    public const BUSY = 'busy';
-    public const COORDINATION_UNAVAILABLE = 'coordination_unavailable';
     public const STORAGE_UNAVAILABLE = 'storage_unavailable';
-    public const STALE_GENERATION = 'stale_generation';
-    public const UNKNOWN_STATE = 'unknown_state';
     public const OUTCOME_UNKNOWN = 'outcome_unknown';
 
     /**

@@ -17,7 +17,7 @@ presentation. `app/Modules/{Module}/Presentation/Listeners/`
 
 - **File / class:** `{EventOrResponsibility}Listener.php` / matching class (for example, `ExpenseCreatedListener`).
 - **Namespace:** `App\Modules\{Module}\Presentation\Listeners`.
-- **Handler:** Preserve Laravel's `handle()` method name; event parameters and collaborators follow the general naming standard.
+- **Handler:** Preserve Laravel's `handle()` method name. Use camelCase for event parameters and collaborator properties.
 
 ## Rules
 - One event-handling responsibility; delegate business work.

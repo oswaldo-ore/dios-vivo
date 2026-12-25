@@ -14,8 +14,6 @@ use Throwable;
 
 final class CorrelateMcpErrors
 {
-    public const ACTOR_FAILURE_ATTRIBUTE = self::class.'.actor_failure';
-
     private const GENERIC_MESSAGE = 'Something went wrong while processing the request.';
 
     private const INTERNAL_ERROR = -32603;
@@ -23,12 +21,6 @@ final class CorrelateMcpErrors
     public function handle(Request $request, Closure $next): Response
     {
         $correlationId = (string) Str::uuid();
-        try {
-            Log::shareContext(['mcp_correlation_id' => $correlationId]);
-        } catch (Throwable) {
-            // Correlation is still available locally if the logging sink is unavailable.
-        }
-
         try {
             $response = $next($request);
 
@@ -42,14 +34,6 @@ final class CorrelateMcpErrors
                 self::GENERIC_MESSAGE,
                 $correlationId,
             );
-        } finally {
-            $request->attributes->remove(self::ACTOR_FAILURE_ATTRIBUTE);
-            try {
-                Log::withoutContext(['mcp_correlation_id']);
-                Log::flushSharedContext();
-            } catch (Throwable) {
-                // Logging cleanup must not mask the outcome of the request.
-            }
         }
     }
 
@@ -103,8 +87,6 @@ final class CorrelateMcpErrors
             $this->logFailure($request, $code, $correlationId);
         }
 
-        $this->logActorFailure($request, $correlationId);
-
         return $response;
     }
 
@@ -139,33 +121,26 @@ final class CorrelateMcpErrors
         ]);
     }
 
-    private function logActorFailure(Request $request, string $correlationId): void
-    {
-        $reason = $request->attributes->get(self::ACTOR_FAILURE_ATTRIBUTE);
-        if (in_array($reason, ['rejected', 'expired', 'replayed', 'unavailable'], true)) {
-            $this->warn('mcp.actor_assertion_failed', [
-                'mcp_correlation_id' => $correlationId,
-                'reason' => $reason,
-            ]);
-        }
-    }
-
     private function logToolFailure(Request $request, array $result, string $correlationId): void
     {
         $payload = json_decode($request->getContent(), true);
         $tool = match ($payload['params']['name'] ?? null) {
             'list_categories' => 'list_categories',
+            'create_category' => 'create_category',
             'get_balance' => 'get_balance',
             'list_movements' => 'list_movements',
-            'register_income' => 'register_income',
-            'register_expense' => 'register_expense',
+            'register_movements' => 'register_movements',
             default => 'unknown',
         };
         $block = $result['content'][0] ?? [];
         $text = ($block['type'] ?? null) === 'text' ? ($block['text'] ?? null) : null;
         $reason = match ($text) {
-            'idempotency_conflict', 'movement_write_unavailable', 'balance_out_of_range', 'category_not_found' =>
-                in_array($tool, ['register_income', 'register_expense'], true) ? $text : 'unknown',
+            'idempotency_conflict' =>
+                in_array($tool, ['create_category', 'register_movements'], true) ? $text : 'unknown',
+            'category_parent_unavailable', 'category_disabled', 'category_write_unavailable' =>
+                $tool === 'create_category' ? $text : 'unknown',
+            'movement_write_unavailable', 'balance_out_of_range', 'category_not_found' =>
+                $tool === 'register_movements' ? $text : 'unknown',
             'actor_required', 'invalid_arguments', 'invalid_period', 'result_limit', 'finance_read_unavailable',
             'business_uninitialized', 'business_balance_unavailable' => $text,
             default => 'unknown',

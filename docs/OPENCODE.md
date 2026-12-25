@@ -18,6 +18,20 @@ Local smoke check: open the repository root with OpenCode, verify commands appea
 
 References: https://opencode.ai/docs/commands/ ; https://opencode.ai/docs/skills/ ; https://opencode.ai/docs/permissions/ .
 
+## Project skill catalog
+
+OpenCode discovers project skills automatically from `.opencode/skills/`. Load them by exact ID.
+
+| Skill | Purpose |
+| --- | --- |
+| [`atomic-commits`](../.opencode/skills/atomic-commits/SKILL.md) | Organize and validate approved commits |
+| [`audit`](../.opencode/skills/audit/SKILL.md) | Trace behavior, dependencies and impact |
+| [`audit-code`](../.opencode/skills/audit-code/SKILL.md) | Audit source against repository standards; defaults to all first-party code |
+| [`create-plan`](../.opencode/skills/create-plan/SKILL.md) | Design executable plans |
+| [`execute-plan`](../.opencode/skills/execute-plan/SKILL.md) | Execute authorized plan tasks |
+| [`resume-plan`](../.opencode/skills/resume-plan/SKILL.md) | Recover interrupted execution |
+| [`review`](../.opencode/skills/review/SKILL.md) | Review changes and affected flows |
+
 ## Agent profiles and validation
 Primary orchestrator: GPT-6.2 Medium preferred; worker-low: Luna Low; worker-medium: Luna Medium; recorder: cheapest suitable model. These are preferences, not verified IDs or enforced variants. Run opencode models and inspect supported variants before pinning. Validate agent discovery, child delegation, escalation and parallel execution with harmless independent tasks; use serial fallback if unsupported. Record checks in D00-06. No project permission overrides.
 

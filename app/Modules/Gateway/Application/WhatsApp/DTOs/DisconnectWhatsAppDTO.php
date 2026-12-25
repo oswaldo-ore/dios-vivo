@@ -10,9 +10,17 @@ final readonly class DisconnectWhatsAppDTO extends BaseDTO
 {
     public static function rules(): array
     {
-        return ['confirmed' => ['accepted'], 'expected_generation' => ['required', 'integer', 'min:0']];
+        return ['confirmed' => ['accepted']];
     }
-    public static function messages(): array { return []; }
 
-    public function __construct(public int $expected_generation) {}
+    public static function withoutValidation(array $data): static
+    {
+        if (in_array($data['confirmed'] ?? null, ['yes', 'on', '1', 1, true, 'true'], true)) {
+            $data['confirmed'] = true;
+        }
+
+        return parent::withoutValidation($data);
+    }
+
+    public function __construct(public true $confirmed) {}
 }

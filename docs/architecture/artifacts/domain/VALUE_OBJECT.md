@@ -18,11 +18,12 @@ domain. `app/Modules/{Module}/Domain/ValueObjects/`
 
 - **File / class:** `{ValueConcept}.php` / `{ValueConcept}` (for example, `Money.php` / `Money`).
 - **Namespace:** `App\Modules\{Module}\Domain\ValueObjects`.
-- **Properties:** Use value-language names and do not append `Model` or `DTO`; follow the general naming standard.
+- **Properties:** Use camelCase names that describe the value. Do not append `Model` or `DTO` to the class name.
 
 ## Rules
 - Immutable value with validated invariants; this example is expense-specific.
-- Never use floating point for monetary persistence.
+- Create a Value Object when a concept has domain invariants or value semantics that must hold across use cases. Do not introduce one solely to name an input field or wrap a Laravel validation rule.
+- Represent money with exact decimal strings or integer minor units where the range fits. Accept and emit decimal strings at boundaries that need to preserve precision, and reuse the domain conversion rather than implementing it in each adapter.
 
 ## Example
 `Money.php` (illustrative target PHP; not existing schema).

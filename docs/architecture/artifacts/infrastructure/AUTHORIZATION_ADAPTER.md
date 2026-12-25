@@ -6,7 +6,7 @@
 - **Purpose:** Adapt trusted actor context to the existing business authorization mechanism.
 - **Dependencies:** Injected authorization framework/API and Application authorization port.
 - **Allowed:** Verify existing permissions and ownership for a trusted actor.
-- **Forbidden:** Parse Gateway assertions, validate HMACs, trust raw external subjects, or bypass existing business policy.
+- **Forbidden:** Parse Gateway transport credentials, trust raw external subjects, or bypass existing business policy.
 - **Special:** Gateway authentication/context resolution occurs in MCP Presentation middleware; keep technical principal distinct from resolved human actor.
 - **Naming:** Follow the Naming Convention section below.
 
@@ -17,7 +17,7 @@ infrastructure. `app/Modules/{Module}/Infrastructure/Authorization/`
 
 - **File / class:** `{Technology}{Resource}Authorizer.php` / matching class (for example, `LaravelExpenseAuthorizer`).
 - **Namespace:** `App\Modules\{Module}\Infrastructure\Authorization`.
-- **Methods:** Use the authorization operation names defined by the Application port (for example, `authorizeCreation()`); parameters and properties follow the general naming standard.
+- **Methods:** Use the authorization operation names defined by the Application port (for example, `authorizeCreation()`). Use camelCase for parameters and properties.
 
 ## Rules
 - Reuse existing business permissions; policy must verify trusted actor and ownership.
@@ -50,4 +50,4 @@ Test cross-user denial.
 
 See the [Dios Vivo/Gateway integration plan](../../../plans/mcp-gateway/README.md) and [actor-authentication contract](../../../plans/mcp-gateway/CONTRACT.md).
 
-The Gateway signed actor assertion is an authentication/context input, not a business permission. Verify it in the MCP HTTP authentication/context middleware, map the signed externalSubject to the existing enabled Laravel User, then pass that resolved actor to the normal business authorization adapter. The adapter must not parse Gateway metadata, validate HMACs, accept raw external subjects from Tools or bypass existing business policies. Keep the technical integration principal distinct from the resolved human actor.
+MCP HTTP middleware verifies the Gateway technical credential and resolves the existing enabled Laravel User from the delegated Sanctum PAT. Pass that resolved actor to the normal business authorization adapter. The adapter must not parse transport credentials, accept raw external subjects from Tools or bypass existing business policies. Keep the technical integration principal distinct from the resolved human actor.

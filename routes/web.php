@@ -12,13 +12,14 @@ use App\Http\Controllers\ReportBookDiaryController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WhatsappController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Modules\Gateway\Presentation\Http\Controllers\DisconnectWhatsAppController;
 use App\Modules\Gateway\Presentation\Http\Controllers\GetWhatsAppStatusController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ReconnectWhatsAppController;
-use App\Modules\Gateway\Presentation\Http\Controllers\RenewWhatsAppQrController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppPanelController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppQrController;
 use App\Modules\Gateway\Presentation\Http\Controllers\StartWhatsAppConnectionController;
+use App\Modules\Gateway\Presentation\Http\Controllers\UpdateGatewayProjectSettingsController;
 use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayWhatsAppResponse;
 use App\Modules\Gateway\Presentation\Http\Middleware\RequireEnabledGatewayAdministrator;
 use Illuminate\Support\Facades\Auth;
@@ -62,7 +63,7 @@ Route::prefix('admin')->group(function(){
 
         Route::get('report', [ReportBookDiaryController::class, 'index'])->name('report.book.index');
         Route::get('report/range', [ReportBookDiaryController::class, 'getBookRange'])->name('report.getBookRange');
-        Route::get('report/range/v2', [ReportBookDiaryController::class, 'getBookRangeV2'])->name('report.getBookRange.v2');
+        Route::get('report/range/v2', [ReportBookDiaryController::class, 'getBookRange'])->name('report.getBookRange.v2');
         Route::delete('report/delete/{book}', [ReportBookDiaryController::class, 'deleteBook'])->name('report.delete.book');
 
         Route::get('report/yearly', [ReportBookDiaryController::class, 'indexReportYearly'])->name('report.yearly.index');
@@ -112,12 +113,19 @@ Route::prefix('admin')->group(function(){
                 Route::post('start', StartWhatsAppConnectionController::class)->name('start');
                 Route::get('status', GetWhatsAppStatusController::class)->name('status');
                 Route::post('qr', ShowWhatsAppQrController::class)->name('qr');
-                Route::post('qr/renew', RenewWhatsAppQrController::class)->name('qr.renew');
 
                 Route::middleware('password.confirm:password.confirm,300')->group(function () {
                     Route::post('disconnect', DisconnectWhatsAppController::class)->name('disconnect');
                     Route::post('reconnect', ReconnectWhatsAppController::class)->name('reconnect');
                 });
+            });
+
+        Route::prefix('gateway/settings')->name('admin.gateway.settings.')
+            ->middleware([
+                ProtectGatewayWhatsAppResponse::class,
+                RequireEnabledGatewayAdministrator::class,
+            ])->group(function () {
+                Route::put('mcp', UpdateGatewayProjectSettingsController::class)->name('mcp.update');
             });
 
         Route::get('whatsapp/start-session',[WhatsappController::class,'startSession'])->name('admin.business.whatsapp.startSession');
@@ -132,5 +140,7 @@ Route::prefix('admin')->group(function(){
         Route::get('whatsapp/close-session',[WhatsappController::class,'terminateSession'])->name('admin.business.whatsapp.terminateSession');
 
     });
-    Auth::routes();
+    Auth::routes(['login' => false]);
+    Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('login', [LoginController::class, 'login'])->middleware('guest');
 });

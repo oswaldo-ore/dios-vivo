@@ -11,6 +11,6 @@ final class DisconnectWhatsAppResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return ['state' => $this->resource['state'], 'generation' => $this->resource['generation']];
+        return ['outcome' => $this->resource];
     }
 }

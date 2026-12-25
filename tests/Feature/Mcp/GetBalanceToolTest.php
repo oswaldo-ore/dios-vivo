@@ -7,7 +7,6 @@ use App\Mcp\Presentation\Tools\Finance\GetBalanceTool;
 use App\Models\Business;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
-use App\Modules\Finance\Domain\ValueObjects\FinancialActor;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -147,7 +146,7 @@ it('returns a safe error for an overflowing balance in a legacy DOUBLE schema', 
 it('passes the exact request actor through the DTO and Action to the repository port', function (): void {
     $repository = Mockery::mock(BusinessRepositoryInterface::class);
     $repository->shouldReceive('getFirst')->once()->withArgs(
-        fn (FinancialActor $actor): bool => $actor->userId === $this->balanceActor->gatewayActorId(),
+        fn (string $userId): bool => $userId === $this->balanceActor->gatewayActorId(),
     )
         ->andReturn(['balance' => '1.20', 'currency' => 'Bs.']);
     $this->app->instance(BusinessRepositoryInterface::class, $repository);

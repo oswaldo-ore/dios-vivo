@@ -17,7 +17,7 @@ presentation. `app/Modules/{Module}/Presentation/Http/Middleware/`
 
 - **File / class:** Name the middleware for its behavior (for example, `RequireIdentity.php` / `RequireIdentity`); retain an established class name rather than adding a redundant suffix.
 - **Namespace:** `App\Modules\{Module}\Presentation\Http\Middleware`.
-- **Framework entry point:** Preserve the required `handle()` method signature; request/next/response variables follow the general naming standard.
+- **Framework entry point:** Preserve the required `handle()` method signature.
 
 ## Rules
 - Use built-in authentication middleware when sufficient.

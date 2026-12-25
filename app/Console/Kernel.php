@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\DisabledReportPublic;
+use App\Modules\Gateway\Presentation\Console\Commands\IssueGatewayMcpTokenCommand;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -16,6 +17,7 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         DisabledReportPublic::class,
+        IssueGatewayMcpTokenCommand::class,
     ];
 
     protected function schedule(Schedule $schedule)

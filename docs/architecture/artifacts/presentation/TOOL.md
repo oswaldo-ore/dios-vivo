@@ -9,7 +9,7 @@
 - **Allowed:** Schema, transport validation, trusted actor mapping and response adaptation.
 - **Forbidden:** Queries, business rules, direct persistence, caller-supplied actor identity or operation enum.
 - **Consumers:** MCP client; same Action/DTO may be used by other transport adapters.
-- **Special:** Respect SDK lifecycle/parent-constructor exceptions; Gateway actor assertion is verified by middleware before Tool dispatch.
+- **Special:** Respect SDK lifecycle/parent-constructor exceptions; MCP middleware authenticates both credentials before Tool dispatch.
 - **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
@@ -24,9 +24,10 @@ presentation. `app/Mcp/Presentation/Tools/{Context}/`
 
 ## Rules
 - Constructor injection required where SDK supports it; verify construction and parent initialization in D04. Document SDK-required exceptions.
-- One Tool per capability; use SDK schema, validation and response APIs.
+- One Tool per capability. Retain the SDK schema, protocol checks and response APIs; use the input DTO's `from()` for unvalidated arguments under [BaseDTO](../shared/BASE_DTO.md), rather than duplicating semantic rules in the Tool.
+- Preserve protocol distinctions that PHP arrays erase, such as JSON objects versus lists. The protocol check does not replace validation by the [input DTO](../application/DTO.md#rules).
 - Trusted identity only; call one Action, no queries or business rules.
-- For Finance, map authenticated context to neutral `FinancialActor`, then invoke the same Action and DTO contract available to possible HTTP and Job consumers. Do not accept actor ID or `FinanceOperation` as tool arguments. The Action selects the operation; preserve existing business policy.
+- For Finance, derive the user ID string from the verified request context, then invoke the shared Action and DTO contract. Do not accept user IDs or `FinanceOperation` as tool arguments. The Action selects the operation and applies business policy.
 - Illustrative SDK API must be verified against installed version; use structured response and persistent idempotency for production writes.
 
 ## Example
@@ -52,15 +53,11 @@ final class CreateExpenseTool extends Tool {
             'currency' => $schema->string()->required()];
     }
     public function handle(Request $request): Response {
-        $data = $request->validate([
-            'account_id' => 'required|string', 'amount' => 'required|integer|min:1',
-            'currency' => 'required|string|size:3',
-        ]);
         $actor = $request->user();
         abort_unless($actor, 401);
         $expense = $this->action->execute(CreateExpenseDTO::from([
-            'actor_id' => (string) $actor->id, 'account_id' => $data['account_id'],
-            'amount' => (int) $data['amount'], 'currency' => $data['currency'],
+            'user_id' => (string) $actor->id,
+            ...array_intersect_key($request->all(), array_flip(['account_id', 'amount', 'currency'])),
         ]));
         return Response::text(json_encode(['id' => $expense->id], JSON_THROW_ON_ERROR));
     }
@@ -69,7 +66,7 @@ final class CreateExpenseTool extends Tool {
 
 ## Finance write adapter example
 
-This excerpt reflects the existing MCP actor mapping and names. The validation result represents typed normalized values from the shared write-input mapper; caller arguments contain no actor or operation enum.
+The protocol decoder preserves JSON object/list distinctions. Caller arguments contain no actor or operation enum. The DTO validates and maps the shared input.
 
 ```php
 $gatewayActor = $httpRequest->attributes->get(GatewayFinancialActor::class);
@@ -77,20 +74,22 @@ if (! $gatewayActor instanceof GatewayFinancialActor) {
     return Response::error('actor_required');
 }
 
-$arguments = MovementWriteInput::validate($request->all());
-if ($arguments === null) {
+$arguments = MovementWriteInput::decodeArguments($request->all(), $httpRequest->getContent());
+if ($arguments === null || array_diff_key($arguments, ['idempotency_key' => true, 'movements' => true]) !== []) {
     return Response::error('invalid_arguments');
 }
 
-return Response::structured($this->action->execute(
-    new RegisterIncomeDTO(
-        new FinancialActor($gatewayActor->gatewayActorId()),
-        ...$arguments,
-    ),
-));
+try {
+    $input = RegisterMovementBatchDTO::from(['user_id' => $gatewayActor->gatewayActorId()] + $arguments);
+} catch (ValidationException) {
+    return Response::error('invalid_arguments');
+}
+
+$result = $this->action->execute($input);
+return Response::structured(['movement_ids' => $result->movement_ids, 'balance' => $result->balance]);
 ```
 
-The same `RegisterIncomeAction` and `RegisterIncomeDTO` are used by possible HTTP/Job adapters (examples: [Controller](CONTROLLER.md), [Job](JOB.md)); those are illustrative consumers, not current production callers. Authentication/actor derivation is transport-specific, while business policy remains as currently defined.
+The web batch controller calls the same `RegisterMovementBatchAction` with the DTO built by `RegisterMovementBatchRequest::toDto()`. The Request maps the validated `movements` JSON collection and the authenticated session user's ID.
 
 ## Testing
 Test discovery, schema, identity, errors and execution.
@@ -100,4 +99,4 @@ Test discovery, schema, identity, errors and execution.
 
 See the [Dios Vivo/Gateway integration plan](../../../plans/mcp-gateway/README.md) and [actor-authentication contract](../../../plans/mcp-gateway/CONTRACT.md).
 
-For Gateway-originated `tools/call` requests, DV02 middleware verifies the signed actor assertion before SDK dispatch and resolves its `externalSubject` to an existing enabled Laravel User. The Tool obtains the verified actor from the current HTTP request and passes it explicitly through its DTO to its single Action. Tool arguments and the Gateway technical principal are not actor sources. Actor state must never persist across requests. DV04 verifies client compatibility after the five Tools are registered.
+For Gateway-originated `tools/call` requests, MCP middleware validates the technical credential and resolves the delegated PAT through Sanctum to an existing enabled Laravel User. The Tool obtains the verified actor from the current HTTP request and passes it explicitly through its DTO to its single Action. Tool arguments and the Gateway technical principal are not actor sources. Actor state must never persist across requests.

@@ -10,18 +10,12 @@ use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException as Fail
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
 use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
 use App\Modules\Gateway\Domain\Entities\GatewayAssistantRegistration;
-use SensitiveParameter;
+use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
+use App\Modules\Gateway\Domain\Enums\WhatsAppProvider;
+use Closure;
 use Throwable;
 
-/**
- * Loads server-held assistant scope and projects trusted client results.
- *
- * @phpstan-import-type ChannelConnectionState from GatewayAssistantClient
- * @phpstan-import-type AccountStatus from GatewayAssistantClient
- * @phpstan-type Connection array{state: ChannelConnectionState, generation: int}
- * @phpstan-type AccountConnection array{state: ChannelConnectionState, generation: int, provider: string, connection_method: string}
- * @phpstan-type QrResult array{qr: string, state: ChannelConnectionState, expires_at: string|null}
- */
+/** Loads server-held assistant scope and projects trusted client results. */
 final readonly class GatewayAssistantContext
 {
     public function __construct(
@@ -31,15 +25,7 @@ final readonly class GatewayAssistantContext
 
     public function selected(): GatewayAssistantConfiguration
     {
-        try {
-            $registration = $this->integrations->assistantRegistration();
-        } catch (Throwable) {
-            throw new Failure(Failure::STORAGE_UNAVAILABLE);
-        }
-
-        if ($registration === null) {
-            throw new Failure(Failure::NOT_CONFIGURED);
-        }
+        $registration = $this->registration();
 
         if (!$registration->hasSelectedAccount()) {
             throw new Failure(Failure::ACCOUNT_NOT_SELECTED);
@@ -48,78 +34,79 @@ final readonly class GatewayAssistantContext
         return self::configuration($registration);
     }
 
+    public function registration(): GatewayAssistantRegistration
+    {
+        try {
+            $registration = $this->integrations->assistantRegistration();
+        } catch (Throwable) {
+            throw new Failure(Failure::STORAGE_UNAVAILABLE);
+        }
+
+        return $registration ?? throw new Failure(Failure::NOT_CONFIGURED);
+    }
+
     public static function configuration(GatewayAssistantRegistration $registration): GatewayAssistantConfiguration
     {
+        if ($registration->account_id !== null && !$registration->hasSelectedAccount()) {
+            throw new Failure(GatewayAssistantException::INVALID_CONFIGURATION);
+        }
+
         return new GatewayAssistantConfiguration(
-            project_key: $registration->project_key,
-            provider: $registration->provider ?? throw new Failure(GatewayAssistantException::INVALID_CONFIGURATION),
-            admin_bearer: $registration->admin_bearer,
+            provider: $registration->provider ?? WhatsAppProvider::Evolution->value,
             gateway_project_id: $registration->project_id,
             gateway_account_id: $registration->account_id,
         );
     }
 
-    /** Matches the lifecycle mutation guard for the selected assistant. */
-    public static function scope(GatewayAssistantConfiguration $configuration): string
+    public function selectedForChange(): GatewayAssistantConfiguration
     {
-        return hash('sha256', $configuration->gateway_project_id."\0".strtolower($configuration->gateway_account_id));
+        $configuration = $this->selected();
+        $this->projectIdentity($configuration);
+
+        return $configuration;
     }
 
-    /** @return Connection */
-    public function status(GatewayAssistantConfiguration $configuration): array
-    {
-        return self::connection($this->fetchStatus($configuration));
-    }
-
-    /** @return AccountConnection */
-    public function accountStatus(GatewayAssistantConfiguration $configuration): array
-    {
-        return self::accountConnection($this->fetchStatus($configuration));
-    }
-
-    /** @return AccountStatus */
-    private function fetchStatus(GatewayAssistantConfiguration $configuration): array
+    public function projectIdentity(GatewayAssistantConfiguration $configuration): string
     {
         try {
-            return $this->client->status($configuration);
+            return $this->client->projectIdentity($configuration)['id'];
         } catch (GatewayAssistantException $failure) {
             throw self::clientFailure($failure);
         }
     }
 
-    /**
-     * @param array{status: ChannelConnectionState, connectionGeneration: int} $response
-     * @return Connection
-     */
-    public static function connection(array $response): array
+    public function status(GatewayAssistantConfiguration $configuration): WhatsAppAccountStatus
     {
-        return ['state' => $response['status'], 'generation' => $response['connectionGeneration']];
-    }
+        try {
+            $status = $this->client->status($configuration)['status'] ?? null;
+        } catch (GatewayAssistantException $failure) {
+            throw self::clientFailure($failure);
+        }
 
-    /**
-     * @param AccountStatus $response
-     * @return AccountConnection
-     */
-    public static function accountConnection(array $response): array
-    {
-        return self::connection($response) + [
-            'provider' => $response['provider'],
-            'connection_method' => $response['connectionMethod'],
-        ];
-    }
+        $observed = is_string($status) ? WhatsAppAccountStatus::tryFrom($status) : null;
 
-    /**
-     * @param array{qr: string, status: ChannelConnectionState, expiresAt: string|null} $response
-     * @return QrResult
-     */
-    public static function qr(#[SensitiveParameter] array $response): array
-    {
-        return ['qr' => $response['qr'], 'state' => $response['status'], 'expires_at' => $response['expiresAt']];
+        return $observed ?? throw new Failure(GatewayAssistantException::INVALID_RESPONSE);
     }
 
     public static function clientFailure(GatewayAssistantException $failure): Failure
     {
         return new Failure($failure->reason, $failure->correlation_id);
+    }
+
+    /**
+     * @template T
+     * @param Closure(): T $send
+     * @return T
+     */
+    public function sendChange(Closure $send): mixed
+    {
+        try {
+            return $send();
+        } catch (GatewayAssistantException $failure) {
+            throw self::mayHaveMutated($failure)
+                ? new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id)
+                : self::clientFailure($failure);
+        }
     }
 
     public static function mayHaveMutated(GatewayAssistantException $failure): bool

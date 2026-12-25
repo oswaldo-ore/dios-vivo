@@ -15,20 +15,17 @@ final class GatewayMcpReadResult
 
     private const MAX_MIRRORED_BYTES = 64 * 1024;
 
-    public static function make(#[SensitiveParameter] array $result): Response|ResponseFactory
+    public static function make(#[SensitiveParameter] array $result, #[SensitiveParameter] string $summary): Response|ResponseFactory
     {
-        $size = strlen(json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        $json = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $size = strlen($json);
 
         if ($size > self::MAX_STRUCTURED_BYTES) {
             return Response::error('result_limit');
         }
 
-        if ($size > self::MAX_MIRRORED_BYTES) {
-            // Avoid sending a second copy of the records as text; the structured result is intact.
-            return Response::make(Response::text('Complete result is in structuredContent.'))
-                ->withStructuredContent($result);
-        }
-
-        return Response::structured($result);
+        $mirror = $size > self::MAX_MIRRORED_BYTES ? 'Complete result is in structuredContent.' : $json;
+        return Response::make([Response::text($mirror), Response::text($summary)])
+            ->withStructuredContent($result);
     }
 }

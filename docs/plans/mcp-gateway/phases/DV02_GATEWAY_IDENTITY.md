@@ -1,7 +1,8 @@
 # DV02 — Laravel Gateway identity adapter
 
-Scope: Dios Vivo Laravel only. Gateway is assumed to have already authenticated the WhatsApp sender and to issue the signed actor assertion defined in CONTRACT.md. This is not the WhatsApp login/link/code/session implementation.
-Objective: establish the minimum secure identity boundary required before finance Tools so every MCP call resolves to the correct existing enabled Dios Vivo user.
+> **Historical acceptance only — superseded.** The original HMAC actor assertion, `externalSubject` lookup, and assertion replay path documented below are retired, not execution requirements. Use delegated [C05](../../gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials) and [C06](../../gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery) for the current dual-PAT route.
+
+This phase covered the original Laravel identity boundary, not the WhatsApp login/link/code/session implementation. It assumed Gateway had already authenticated the sender and issued the signed actor assertion in the original contract.
 
 ## Tasks
 
@@ -13,13 +14,13 @@ Objective: establish the minimum secure identity boundary required before financ
 
 ## Tests and acceptance
 
-Unit tests for claim parsing, signature, canonical bytes, audience/scope/arguments hash, expiry and subject parsing. Feature tests against the actual MCP HTTP route and installed SDK using synthetic fixed HMAC keys, technical PATs and enabled/disabled users. Cover two users under one service token, wrong project/connection/tool, missing or forged assertion, expired/future assertion, replay, DB failure and concurrent requests. No live Gateway dependency is required for these tests.
+The original test plan covered claim parsing, signature, canonical bytes, audience/scope/arguments hash, expiry and subject parsing. It called for HTTP and SDK tests with synthetic fixed HMAC keys, technical PATs and enabled/disabled users, including two users under one token, wrong project/connection/tool, missing or forged assertions, expired/future assertions, replay, DB failure and concurrent requests. It did not require live Gateway.
 
 ### DV04-02 preflight
 
 - An offline PHP 8.3 HTTP-kernel probe using the actual Laravel MCP v1.4.0 registrar and a synthetic `tools/call` passed. A route middleware saw the original raw body, `params._meta["gateway/actor-assertion"]`, and the empty argument object before SDK dispatch; the SDK dispatched `smoke_test` successfully. The probe registered its test-only route in memory and did not exercise production identity or contact Gateway.
-- The owner approved aligning [`docs/architecture/MCP.md`](../../../architecture/MCP.md#gateway-authentication-and-actor-identity) with the [active contract](../CONTRACT.md#3-service-authentication-and-actor-identity): actor verification belongs to DV02 before finance dispatch; DV04 verifies protocol and client compatibility after tool registration. The contract is unchanged.
-- Read-only Gateway source inspection found that `hmac-mcp-actor-assertion.ts:19–25` still omits `externalSubject` and `jti`. Gateway must supply both claims for live parity; retain the strict contract and use synthetic assertions in local tests. No Gateway changes or live calls.
+- The owner approved aligning the [MCP architecture](../../../architecture/MCP.md#gateway-authentication-and-project-administration) with the [then-active contract](../CONTRACT.md#3-service-authentication-and-actor-identity): DV02 handled identity verification before dispatch; DV04 covered protocol and client compatibility after registration. This did not change the contract at the time.
+- Read-only Gateway source inspection found that `hmac-mcp-actor-assertion.ts:19–25` then omitted `externalSubject` and `jti`. Both claims were required for parity under the former contract; local tests used synthetic assertions. No Gateway changes or live calls were made.
 
 ### DV04-02 and DV04-05 verification
 
@@ -51,4 +52,4 @@ No WhatsApp link/code UI, phone verification, challenge creation/verification, 1
 
 The normal MCP call path can authenticate the Gateway service, verify a valid signed actor, resolve the existing enabled Laravel user and provide an isolated request-scoped user context. All invalid or ambiguous cases fail closed. The adapter is ready for the five finance Tools.
 
-**Accepted locally.** Native isolated MySQL verification passed for MCP, including the replay DDL rehearsal and contention. The offline Linux full regression passed **409 tests / 1,922 assertions**, with four skips: three independently run migration/contended tests and an optional GD codec. The native Windows full run encountered the known DV01 directory-sync limitation; the resulting synthetic fixture was removed from `dios_vivo_testing`. Live Gateway parity requires the issuer to supply `externalSubject` and `jti`. Next phase: DV03.
+**Accepted locally at the time.** Native isolated MySQL verification passed for MCP, including the replay DDL rehearsal and contention. The offline Linux full regression passed **409 tests / 1,922 assertions**, with four skips: three independently run migration/contended tests and an optional GD codec. The native Windows full run encountered the known DV01 directory-sync limitation; the resulting synthetic fixture was removed from `dios_vivo_testing`. Live parity under the original contract still depended on the issuer supplying `externalSubject` and `jti`. The original delivery continued with DV03.

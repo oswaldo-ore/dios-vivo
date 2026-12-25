@@ -2,8 +2,8 @@
 
 ## Quick Contract
 
-- **Layer / location:** Presentation / `app/Modules/{Module}/Presentation/Http/Rules/`.
-- **Purpose:** Encapsulate reusable transport-level validation.
+- **Layer / location:** Owning Application context for DTO rules; Presentation for transport-only rules.
+- **Purpose:** Encapsulate an input check that native Laravel rules do not express equivalently.
 - **Input / output:** Attribute/value / validation pass or failure.
 - **Dependencies:** Laravel validation contract and framework-free value checks.
 - **Allowed:** Reusable input-shape/format rules.
@@ -12,17 +12,17 @@
 - **Naming:** Follow the Naming Convention section below.
 
 ## Layer and location
-presentation. `app/Modules/{Module}/Presentation/Http/Rules/`
+Use `app/Modules/{Module}/Application/{Context}/Rules/` for a rule referenced by a DTO, or `Application/Rules/` when multiple contexts in the module share it. Use `Presentation/Http/Rules/` for an HTTP-specific rule. A DTO never imports a Presentation rule.
 
 ## Naming Convention
 
 - **File / class:** `{RuleName}Rule.php` / `{RuleName}Rule` (for example, `CurrencyCodeRule`).
-- **Namespace:** `App\Modules\{Module}\Presentation\Http\Rules`.
-- **Framework method:** Preserve `validate()` and the installed Laravel `ValidationRule` signature; parameter names follow the general naming standard.
+- **Namespace:** Match the owning layer and context.
+- **Framework method:** Preserve `validate()` and the installed Laravel `ValidationRule` signature.
 
 ## Rules
-- Reusable transport validation only; domain invariants still enforced.
-- Prefer built-in rules when sufficient.
+- Follow the [DTO rule-selection strategy](../application/DTO.md#rules). Prefer a named Rule for a check that needs custom code; keep it focused and leave business policy in the Domain or Action.
+- If a Rule checks a Domain value, delegate to its existing invariant rather than duplicating it. The consuming DTO owns custom input messages.
 
 ## Example
 `CurrencyCodeRule.php` (illustrative target PHP; not existing schema).

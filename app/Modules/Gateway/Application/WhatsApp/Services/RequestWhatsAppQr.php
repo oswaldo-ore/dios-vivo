@@ -5,43 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Gateway\Application\WhatsApp\Services;
 
 use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
-use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
-use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException;
-use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException as Failure;
+use App\Modules\Gateway\Application\Contracts\GatewayQrEncoder;
+use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppQrResultDTO;
+use SensitiveParameter;
 
-/** @phpstan-import-type QrResult from GatewayAssistantContext */
+/** @phpstan-import-type Connection from GatewayAssistantClient */
 final readonly class RequestWhatsAppQr
 {
-    public function __construct(
-        private GatewayAssistantContext $assistant,
-        private GatewayAssistantClient $client,
-        private GatewayLifecycleLock $lock,
-    ) {}
+    public function __construct(private GatewayQrEncoder $encoder) {}
 
-    /** @return QrResult */
-    public function execute(bool $renew): array
+    /**
+     * @param Connection $response
+     */
+    public function imageResult(#[SensitiveParameter] array $response): WhatsAppQrResultDTO
     {
-        return $this->lock->synchronized(function () use ($renew): array {
-            $configuration = $this->assistant->selected();
-            $pending = $this->lock->pending(GatewayAssistantContext::scope($configuration));
-            if ($pending !== null) {
-                try {
-                    $observed = $this->assistant->status($configuration);
-                } catch (Failure $failure) {
-                    throw new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id);
-                }
-                if ($observed['generation'] <= $pending['generation']) {
-                    throw new Failure(Failure::OUTCOME_UNKNOWN);
-                }
-            }
+        $qr = $response['qr']['code'] ?? $response['qr']['base64'] ?? null;
 
-            try {
-                return GatewayAssistantContext::qr($renew
-                    ? $this->client->renewQr($configuration)
-                    : $this->client->requestQr($configuration));
-            } catch (GatewayAssistantException $failure) {
-                throw GatewayAssistantContext::clientFailure($failure);
-            }
-        });
+        return new WhatsAppQrResultDTO($response['outcome'], $qr === null ? null : $this->encoder->toImage($qr));
     }
 }

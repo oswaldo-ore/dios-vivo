@@ -12,8 +12,6 @@ use App\Providers\AppServiceProvider;
 use App\Shared\Infrastructure\Repositories\BaseRepository;
 use App\Shared\Infrastructure\Repositories\BaseSearchRepository;
 use Illuminate\Container\Container;
-use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActorRepositoryInterface;
-use App\Modules\Accounts\Infrastructure\Repositories\GatewayFinancialActorRepository;
 use App\Modules\Finance\Domain\Contracts\BusinessRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\CategoryRepositoryInterface;
 use App\Modules\Finance\Domain\Contracts\IdempotencyRepositoryInterface;
@@ -22,10 +20,8 @@ use App\Modules\Finance\Infrastructure\Repositories\BusinessRepository;
 use App\Modules\Finance\Infrastructure\Repositories\CategoryRepository;
 use App\Modules\Finance\Infrastructure\Repositories\BookRepository;
 use App\Modules\Finance\Infrastructure\Repositories\MySqlIdempotencyRepository;
-use App\Modules\Gateway\Domain\Contracts\GatewayActorReplayRepositoryInterface;
 use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
 use App\Modules\Gateway\Infrastructure\Repositories\GatewayIntegrationRepository;
-use App\Modules\Gateway\Infrastructure\Repositories\MySqlGatewayActorReplayRepository;
 
 arch('Finance application does not depend on persistence or presentation')
     ->expect('App\Modules\Finance\Application')
@@ -84,11 +80,9 @@ it('binds fixed-purpose repository interfaces to resolvable implementations', fu
     $connection = Mockery::mock(\Illuminate\Database\ConnectionInterface::class);
     $container->instance(\Illuminate\Database\ConnectionInterface::class, $connection);
 
-    expect($container->make(GatewayFinancialActorRepositoryInterface::class))->toBeInstanceOf(GatewayFinancialActorRepository::class)
-        ->and($container->make(BusinessRepositoryInterface::class))->toBeInstanceOf(BusinessRepository::class)
+    expect($container->make(BusinessRepositoryInterface::class))->toBeInstanceOf(BusinessRepository::class)
         ->and($container->make(BookRepositoryInterface::class))->toBeInstanceOf(BookRepository::class)
         ->and($container->make(CategoryRepositoryInterface::class))->toBeInstanceOf(CategoryRepository::class)
         ->and($container->make(IdempotencyRepositoryInterface::class))->toBeInstanceOf(MySqlIdempotencyRepository::class)
-        ->and($container->make(GatewayActorReplayRepositoryInterface::class))->toBeInstanceOf(MySqlGatewayActorReplayRepository::class)
         ->and($container->make(GatewayIntegrationRepositoryInterface::class))->toBeInstanceOf(GatewayIntegrationRepository::class);
 });

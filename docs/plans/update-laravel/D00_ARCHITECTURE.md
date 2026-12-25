@@ -19,7 +19,7 @@ Approved feature branch.
   - Evidence: Dependency flow Domain→Application→Infrastructure←Presentation enforced. Constructor injection mandatory for services; Jobs resolve in handle(); MCP SDK method injection documented. Action/Repository/Adapter/Registry/Pipeline patterns confirmed. No CQRS or command buses. Approved.
 - [x] D00-03 — Review artifact rules
   - Depends on: D00-02
-  - Required reading: `docs/architecture/NAMING_CONVENTIONS.md`, `docs/architecture/artifacts/README.md`.
+   - Required reading: [artifact index and local Naming Convention sections](../../architecture/artifacts/README.md#reading-policy).
   - Acceptance: All artifact responsibilities, naming conventions, BaseDTO contract and helper policy approved.
   - Evidence: PascalCase classes/files, camelCase methods, snake_case DTO properties/DB columns/MCP schema keys. BaseDTO::from maps explicit named fields. Full artifact index reviewed (entity, VO, repo, action, DTO, model, mapper, controller, request, resource, tool, mcp_server, test, mock, fake, fixture, shared). Approved.
 - [x] D00-04 — Review legacy and test strategy

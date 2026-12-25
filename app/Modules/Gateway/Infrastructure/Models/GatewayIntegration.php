@@ -24,21 +24,16 @@ final class GatewayIntegration extends Model implements AuthenticatableContract
     protected $attributes = ['id' => 1];
 
     protected $fillable = [
-        'project_key',
         'provider',
         'gateway_project_id',
         'gateway_account_id',
         'assistant_creation_key',
-        'admin_bearer',
     ];
-
-    protected $hidden = ['admin_bearer'];
 
     protected function casts(): array
     {
         return [
             'id' => 'integer',
-            'admin_bearer' => 'encrypted',
         ];
     }
 }

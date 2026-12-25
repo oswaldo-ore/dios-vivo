@@ -83,8 +83,8 @@
                         <label class="required form-label">Cantidad: </label>
                         <!--end::Label-->
                         <!--begin::Input-->
-                        <input class="form-control form-control-solid" type="number" autocomplete="off"
-                            placeholder="" required id="amount" min="0" value="0" step=".10"
+                        <input class="form-control form-control-solid" type="text" inputmode="decimal" autocomplete="off"
+                            placeholder="" required id="amount" data-money-scale="2"
                             name="amount" />
                         <!--end::Input-->
                     </div>
@@ -176,6 +176,9 @@
             <div class="row">
                 <div class="col-md-12">
                     <div class="col-auto text-end">
+                        <label for="book-idempotency-key" class="form-label">Clave de guardado (opcional)</label>
+                        <input id="book-idempotency-key" class="form-control mb-2" type="text" maxlength="128"
+                            autocomplete="off">
                         <a id="guardar" class="btn btn-primary"> Guardar </a>
                     </div>
                 </div>
@@ -186,14 +189,41 @@
     @include('admin.book.search-category')
 @endsection
 
+@prepend('js')
+    <script src="{{ asset('js/money-input.js') }}"></script>
+@endprepend
+
 @push('js')
     <script src="{{ asset('flatpickr-locale-es.js') }}"></script>
     <script>
         var libroDiario = [];
+        const maxMovementCents = 999999999999999999n;
+        const bookKeyStorage = 'books_idempotency_key';
+
+        function parseBookDecimal(value, scale, maxWholeDigits) {
+            const match = typeof value === 'string' && /^([0-9]*)(?:\.([0-9]*))?$/.exec(value);
+            if (!match || match[0] !== value || !(match[1] || match[2])) {
+                return null;
+            }
+            const whole = match[1].replace(/^0+/, '') || '0';
+            const fraction = match[2] ?? '';
+            if (whole.length > maxWholeDigits || fraction.length > scale) {
+                return null;
+            }
+
+            return BigInt(whole + fraction.padEnd(scale, '0'));
+        }
+
+        function formatBookDecimal(units, scale) {
+            const digits = units.toString().padStart(scale + 1, '0');
+            return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+        }
+
         $('#active_more_description').on('change', function() {
             if ($(this).is(':checked')) {
                 $('#button_more_description').show();
-                $('#amount').prop('readonly', true);
+                const amount = $('#amount').prop('readonly', true)[0];
+                MoneyInput.set(amount, more_description_amount);
                 $('#more_description_text_area').show();
             } else {
                 $('#button_more_description').hide();
@@ -236,14 +266,15 @@
                     more_description = more_description_list;
                     have_more_description = true;
                 }
-                if (amount.value > 0) {
+                const cents = parseBookDecimal(MoneyInput.read(amount), 2, 16);
+                if (cents !== null && cents > 0n && cents <= maxMovementCents) {
                     libroDiario.push({
                         date: date.value,
-                        category_id: category.value,
-                        category_name: category.options[category.selectedIndex].text,
+                        category_id: categoria.value,
+                        category_name: categoria.options[categoria.selectedIndex].text,
                         type: tipo.value,
-                        description: description.value,
-                        amount: amount.value,
+                        description: descripcion.value,
+                        amount: formatBookDecimal(cents, 2),
                         have_more_description: have_more_description,
                         more_description: more_description,
                     });
@@ -251,32 +282,54 @@
                     updateList();
                     clearInput();
                 } else {
-                    toastr.error("Cantidad no puede estar en 0", 'Datos invalidos!');
+                    toastr.error('Ingrese un monto mayor a cero, con hasta dos decimales y dentro del rango permitido.', 'Datos inválidos.');
                 }
             });
 
 
             $('#guardar').on('click', function() {
-                // var myForm = $(document.createElement('form'));
-                // $(myForm).attr("action", "{{ route('book.store') }}");
-                // $(myForm).attr("method", "POST");
+                if (libroDiario.length === 0) {
+                    toastr.error('No hay movimientos para guardar.', 'Datos invalidos!');
+                    return;
+                }
 
-                // var input = $("<input>").attr("type", "hidden").attr("name", "books").val(JSON.stringify(
-                //     libroDiario));
-
-                // var csrf = $("<input>").attr("type", "hidden").attr("name", "_token").val(
-                //     "{{ csrf_token() }}");
-
-                // $(myForm).append($(input));
-                // $(myForm).append($(csrf));
-                // $(document.body).append(myForm);
+                const key = $('#book-idempotency-key').val().trim();
+                if (key !== '' && !/^[A-Za-z0-9._:-]{1,128}$/.test(key)) {
+                    toastr.error('La clave de guardado no es válida.', 'Datos inválidos.');
+                    return;
+                }
+                const movements = [];
+                for (const book of libroDiario) {
+                    const cents = parseBookDecimal(book.amount, 2, 16);
+                    const details = [];
+                    for (const detail of (book.more_description ?? [])) {
+                        const units = parseBookDecimal(detail.price, 6, 24);
+                        if (units === null || units === 0n) {
+                            toastr.error('El borrador contiene un precio inválido. Quite el movimiento y vuelva a registrarlo.', 'Datos inválidos.');
+                            return;
+                        }
+                        details.push({name: detail.name, price: formatBookDecimal(units, 6)});
+                    }
+                    if (cents === null || cents === 0n || cents > maxMovementCents) {
+                        toastr.error('El borrador contiene un monto inválido. Quite el movimiento y vuelva a registrarlo.', 'Datos inválidos.');
+                        return;
+                    }
+                    movements.push({
+                        type: book.type,
+                        date: book.date,
+                        category_id: book.category_id,
+                        amount: formatBookDecimal(cents, 2),
+                        description: book.description,
+                        more_description: details,
+                    });
+                }
+                const payload = key === '' ? {movements} : {movements, idempotency_key: key};
                 $.ajax({
                     url:"{{ route('book.store') }}",
                     type:"POST",
-                    data:{
-                        _token: "{{ csrf_token() }}",
-                        books:JSON.stringify(libroDiario),
-                    },
+                    contentType: 'application/json',
+                    headers: {'X-CSRF-TOKEN': "{{ csrf_token() }}"},
+                    data: JSON.stringify(payload),
                     success:function(response){
                         toastr.success(response.message, 'Registro guardados');
                         clearBooks();
@@ -284,15 +337,17 @@
                             location.reload();
                         }, 2000);
                     },
-                    error:function(err,err1,err2){
-                        var errors = err.responseJSON.message;
-                        toastr.error( errors, "Ocurrio un error.");
+                    error:function(err){
+                        const message = err.responseJSON?.message ?? 'No se pudo completar la operación.';
+                        toastr.error(message, "Ocurrio un error.");
                     }
                 });
-                // $(myForm).submit();
             });
 
             libroDiario = getBooks() ?? [];
+            $('#book-idempotency-key').val(localStorage.getItem(bookKeyStorage) ?? '').on('input', function() {
+                localStorage.setItem(bookKeyStorage, this.value);
+            });
             if (libroDiario.length > 0) {
                 $('.cantidad_sin_guardar').text(libroDiario.length);
                 updateList();
@@ -308,9 +363,11 @@
             var descripcion = document.getElementById("description");
             var amount = document.getElementById("amount");
             descripcion.value = "";
-            amount.value = "";
-            $('#more_description').text("");
+            MoneyInput.set(amount, '');
+            $('#more_description').val("");
             $('#body_more_description').html("");
+            more_description_list = [];
+            more_description_amount = '';
             $('#button_more_description').hide();
             $('#amount').prop('readonly', false);
             $('#more_description_text_area').hide();
@@ -329,14 +386,14 @@
             var contador = 0;
             libroDiario.forEach(function(book, index) {
                 //activo y gasto => debe --> pasivo e ingresos --> haber
-                var debe = book.type == "egreso" ? book.amount : 0;
-                var haber = book.type == "ingreso" ? book.amount : 0;
+                const displayAmount = MoneyInput.format(book.amount, 2);
+                const signedAmount = book.type === 'egreso' ? `-${displayAmount}` : displayAmount;
                 var more_description_string = "";
                 if (book.have_more_description) {
                     more_description_string = ": ";
                     book.more_description.forEach((moreDescription, index, array) => {
                         more_description_string +=
-                            `${moreDescription.name} ( ${moreDescription.price} ) ${index == array.length-1 ? ".": ", "}`;
+                            `${moreDescription.name} ( ${MoneyInput.format(moreDescription.price, 6)} ) ${index == array.length-1 ? ".": ", "}`;
                     });
                 }
 
@@ -347,7 +404,7 @@
                                 <td>${book.description}${more_description_string}</td>
                                 <td>
                                     <span class="badge ${book.type == "egreso" ? 'badge-light-danger fs-6' : 'badge-light-primary fs-6'} ">
-                                        ${debe > 0 ? (-1*debe): (haber)}
+                                        ${signedAmount}
                                     </span>
                                 </td>
 
@@ -388,6 +445,7 @@
 
         function clearBooks() {
             localStorage.removeItem('books');
+            localStorage.removeItem(bookKeyStorage);
         }
     </script>
 @endpush

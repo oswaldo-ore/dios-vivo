@@ -37,13 +37,13 @@ function ledgerLockMovement(Category $category, string $type, string $amount): a
 
 it('posts exact cents in a mixed batch and never reverses a stale book or category twice', function (): void {
     $secondBusiness = Business::query()->create(['saldo_total' => '200.00', 'whatsapp_instance' => 'LEDGER02']);
-    $this->actingAs($this->ledgerUser)->post(route('book.store'), [
-        'books' => json_encode([
+    $this->actingAs($this->ledgerUser)->postJson(route('book.store'), [
+        'movements' => [
             ledgerLockMovement($this->incomeCategory, 'ingreso', '1000000000000000.02'),
             ledgerLockMovement($this->expenseCategory, 'egreso', '1000000000000000.01'),
-        ], JSON_THROW_ON_ERROR),
+        ],
     ], ['X-Requested-With' => 'XMLHttpRequest'])
-        ->assertOk()->assertJsonPath('data', 0.01);
+        ->assertOk()->assertJsonPath('data', '0.01');
 
     $income = Book::query()->where('type', Book::INGRESO)->firstOrFail();
     $expense = Book::query()->where('type', Book::EGRESO)->firstOrFail();
@@ -65,13 +65,14 @@ it('posts exact cents in a mixed batch and never reverses a stale book or catego
         ->and($this->ledgerBusiness->fresh()->getRawOriginal('saldo_total'))->toBe('1000000000000000.00');
 });
 
-it('rolls back a legacy batch rather than rounding a fractional-cent line', function (): void {
-    $this->actingAs($this->ledgerUser)->post(route('book.store'), [
-        'books' => json_encode([
+it('rejects a batch before writing rather than rounding a fractional-cent line', function (): void {
+    $this->actingAs($this->ledgerUser)->postJson(route('book.store'), [
+        'movements' => [
             ledgerLockMovement($this->incomeCategory, 'ingreso', '0.01'),
             ledgerLockMovement($this->expenseCategory, 'egreso', '1.001'),
-        ], JSON_THROW_ON_ERROR),
-    ], ['X-Requested-With' => 'XMLHttpRequest'])->assertForbidden();
+        ],
+    ], ['X-Requested-With' => 'XMLHttpRequest'])->assertUnprocessable()
+        ->assertJsonValidationErrors('movements.1.amount');
 
     expect(Book::withTrashed()->exists())->toBeFalse()
         ->and($this->ledgerBusiness->fresh()->getRawOriginal('saldo_total'))->toBe('1000000000000000.00');

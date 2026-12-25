@@ -11,17 +11,22 @@ Server: metadata and explicit Tool registration. Tool: input/output schema, boun
 ## Flow
 MCP Client → authenticated route → Server → Tool → DTO → Application Action → Domain contract → Infrastructure Repository → structured MCP response.
 
-MCP is an inbound Presentation adapter, not a business module. Finance Actions remain transport-independent. The existing MCP Tool invokes the shared Action/DTO contract; HTTP and Job adapters are possible consumers, not assertions that such callers currently exist. No direct Model/DB access or business rules in Tools. Derive a trusted `FinancialActor` from authenticated context; never trust caller-supplied identity. Actor identity is not authorization: preserve existing business policy, bounded reads, safe errors and persistent idempotency for writes.
+MCP is an inbound Presentation adapter, not a business module. Finance Actions remain transport-independent; web and MCP share the batch Action and DTO. No direct Model/DB access or business rules in Tools. Derive the user ID from the verified delegated user and pass it as a string. Never accept caller-supplied identity. Preserve business authorization, bounded reads, safe errors and persistent idempotency for writes.
 
-## MVP
-Exactly five Tools: `list_categories`, `get_balance`, `list_movements`, `register_income`, and `register_expense`. [DV03](../plans/mcp-gateway/phases/DV03_FINANCIAL_WRITES.md) defines their delivery after the DV02 identity boundary. No custom catalog, ToolSearch, Resources, Prompts, Apps, Skills, streaming, or local STDIO.
+## Current Tool catalog
+The MCP server registers five Tools: `list_categories`, `create_category`, `get_balance`, `list_movements`, and `register_movements`. Category creation does not register a ledger movement. [DV09](../plans/mcp-gateway/phases/DV09_BULK_MOVEMENTS.md#contract) defines the single batch write and its result. SDK registration remains the only discovery catalog.
 
 ## Testing
 SDK server/tool tests, HTTP authentication tests, synthetic DB fixtures and MCP Inspector. Test discovery, schemas, identity, isolation, happy paths, failures, write idempotency/concurrency/rollback and full HTTP/Blade regressions. External services are mocked; tests must not access external networks.
 
 
-## Gateway authentication and actor identity
+## Gateway authentication and project administration
 
-The [active contract](../plans/mcp-gateway/CONTRACT.md) and [DV02](../plans/mcp-gateway/phases/DV02_GATEWAY_IDENTITY.md) define two separate checks: the technical Sanctum credential authenticates Gateway, and the signed actor assertion identifies the financial user. The technical principal is never the financial actor. Before SDK dispatch of a finance `tools/call`, verify the original signed value in `params._meta["gateway/actor-assertion"]`, check its claims and argument binding, resolve the canonical `externalSubject` to an existing enabled Laravel User, and atomically reject replays.
+The [delegated authentication contract (C05)](../plans/gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials) requires two independent Sanctum credentials for every MCP RPC:
 
-The Tool consumes the verified actor from the current HTTP request and passes it explicitly to its DTO and Action. It must not parse Gateway metadata, trust a caller-supplied actor ID, or mutate global authentication. The assertion HMAC secret is separate from the technical Bearer. Metadata preservation was confirmed in DV02 using the installed SDK and a synthetic HTTP request; [DV04](../plans/mcp-gateway/phases/DV04_MCP_COMPATIBILITY.md) covers the full protocol and client compatibility after tool registration.
+- `X-Gateway-MCP-Token: <technicalCredential>` carries the integration-owned PAT in its established secret-only form, not the project REST token. It authenticates the bound Gateway project with `mcp:discover` for initialization and discovery or `mcp:call` for execution. It never identifies a financial actor.
+- `Authorization: Bearer <delegatedToken>` carries the user's complete persisted PAT. Direct Sanctum lookup must resolve a non-revoked `gateway-mcp` token with exactly `mcp:execute`, explicit unelapsed expiry within 24 hours of issuance, and an enabled, non-deleted user. Web/SPA cookies do not qualify; ordinary admin and general API routes reject this delegated PAT.
+
+[C06](../plans/gateway-delegated-authentication/CONTRACTS.md#c06--mcp-methods-errors-and-recovery) defines the protocol, error and recovery behavior. The former MCP HMAC actor assertion and its replay verifier are not part of the current contract.
+
+The Tool consumes the verified user from the current HTTP request and passes it explicitly to its DTO and Action. The Dios Vivo panel uses scoped Gateway REST for MCP configuration only; it does not display a catalog or execute Tools. Gateway discovers tools using both MCP credentials under a valid delegated session.

@@ -31,4 +31,9 @@ class UserRequest extends FormRequest
     {
         return CreateUserDTO::messages();
     }
+
+    public function toDto(): CreateUserDTO
+    {
+        return CreateUserDTO::withoutValidation($this->validated());
+    }
 }

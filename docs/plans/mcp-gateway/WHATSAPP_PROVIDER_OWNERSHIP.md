@@ -1,5 +1,7 @@
 # WhatsApp provider ownership
 
+> **DEPRECATED FOR FUTURE EXECUTION.** Retained as historical evidence for WPO-01–WPO-03 and the former provider contract. The authoritative plan for future Dios Vivo WhatsApp assistant work is [docs/plans/whatsapp-integration/README.md](../whatsapp-integration/README.md). Do not treat this document as an active checklist or modify legacy WhatsApp Business under the new plan.
+
 The owner authorized local implementation in both repositories on December 13, 2026. This joint change assigns separate Gateway and Dios Vivo tasks; it does not authorize either repository's agent to write the other's files. The owner approved the exact Dios Vivo migration hash below for disposable MySQL only. No working database changes, live traffic, commit, push, merge, or deployment are authorized.
 
 ## Tasks
@@ -8,9 +10,9 @@ The owner authorized local implementation in both repositories on December 13, 2
 - [x] **WPO-02 — Dios Vivo provider consumer.** The panel displays the selected provider, follows the Gateway-reported connection method, and consumes the account API. The original development migration defines the provider field and omits the Evolution server column.
 - [x] **WPO-03 — Local contract parity and acceptance.** All six compiled Gateway operations matched the Dios Vivo client. The approved migration and targeted regressions passed in disposable MySQL. Live and release checks remain separate.
 
-## Joint contract
+## Current WhatsApp account flow
 
-Base path: `/api/v1/projects/{key}/channels/accounts`. All operations require the project's existing admin Bearer. An account from another project is inaccessible.
+The [approved REST cutover](../gateway-project-integration/integration/README.md#approved-exact-rest-cutover) defines the account routes under `/api/v1/channels/accounts`. Dios Vivo sends `GATEWAY_PROJECT_TOKEN` through its centralized REST client for every operation. Gateway derives the project from the token and returns `404` for an account outside that project.
 
 | Operation | Request | Success body |
 | --- | --- | --- |
@@ -25,9 +27,9 @@ Base path: `/api/v1/projects/{key}/channels/accounts`. All operations require th
 
 Gateway resolves a sole enabled Evolution server for a new account and rejects missing or ambiguous choices instead of selecting an arbitrary server. An in-flight start retains its server association on retries. Gateway returns the same account for the same creation key and rejects mismatched replay input.
 
-## Development schema and verification
+## Historical development schema and verification
 
-The owner confirmed this is a development-only change. The original Dios Vivo migration defines the final table; there is no legacy backfill or compatibility path. Verify against a fresh, isolated development test database. Do not reset a working database. The project ID remains necessary for Laravel's MCP actor binding and response scope validation.
+The initial provider-ownership change was verified against a fresh, isolated development database. The current schema includes the [forward cleanup migration](../gateway-project-integration/dios-vivo/README.md#dv-04--remove-obsolete-rest-integration-fields). The project ID remains necessary for Laravel's MCP actor binding and response scope validation.
 
 ## Affected consumers
 
@@ -42,7 +44,7 @@ The owner confirmed this is a development-only change. The original Dios Vivo mi
 | `/channels/evolution/instances` | Removed from the project API. The Gateway HTTP test checks the old endpoints return `404`; the Dios Vivo discovery audit records the historical routes. |
 | `channelAccountId` | Retained as the shared account identifier for QR, status, disconnect and reconnect. Dios Vivo also retains the project identifier for project binding and MCP actor verification. |
 
-## Verification evidence
+## Historical provider-ownership verification evidence
 
 - **Gateway:** `npm run build`, `npm run build -- --force`, `npm test -- --runInBand` (137 tests, 30 suites), `npm run test:e2e` (8 tests, 2 suites), and lint passed. The optional PostgreSQL/Redis/Evolution integration fixture was updated and compiled under Jest; its tests were deliberately skipped. Two concurrent requests can reach the same deterministic upstream instance name; the mock verifies reconciliation into one instance and one account, not exactly one upstream POST.
 - **Cross-project wire probe:** Node v22 read the compiled Nest route/verb/header metadata and serialized the actual Gateway response resources. A guarded Laravel bootstrap sent all six requests through the real Dios Vivo REST client with `Http::fake()` and `preventStrayRequests()`. Create, QR, renewal, status, disconnect and reconnect matched the compiled contract, including project Bearer, creation request and idempotency key, no bodies on account operations, and QR cache headers. No server was started.

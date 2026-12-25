@@ -5,16 +5,15 @@ declare(strict_types=1);
 use App\Modules\Gateway\Presentation\Http\Requests\StartWhatsAppConnectionRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
-it('validates the selected provider and phone without forwarding a form CSRF token', function () {
-    $input = ['provider' => 'evolution', 'phone_e164' => '+12025550123'];
-    $request = StartWhatsAppConnectionRequest::create('/synthetic', 'POST', $input + ['_token' => 'synthetic']);
+it('accepts empty start input without forwarding a form CSRF token', function () {
+    $request = StartWhatsAppConnectionRequest::create('/synthetic', 'POST', ['_token' => 'synthetic']);
     $request->setContainer($this->app)->validateResolved();
 
-    expect($request->validated())->toEqual($input);
+    expect($request->validated())->toBe([]);
 });
 
 it('rejects unexpected or unsupported start inputs without echoing them', function (array $input) {
-    $request = StartWhatsAppConnectionRequest::create('/synthetic', 'POST', ['phone_e164' => '+12025550123', ...$input]);
+    $request = StartWhatsAppConnectionRequest::create('/synthetic', 'POST', $input);
     try {
         $request->setContainer($this->app)->validateResolved();
     } catch (HttpResponseException $failure) {
@@ -28,8 +27,8 @@ it('rejects unexpected or unsupported start inputs without echoing them', functi
 
     test()->fail('Expected invalid request.');
 })->with([
-    'missing provider' => [[]],
-    'unsupported provider' => [['provider' => 'meta']],
-    'injected scope' => [['provider' => 'evolution', 'project_key' => 'untrusted']],
-    'injected infrastructure' => [['provider' => 'evolution', 'serverId' => 'untrusted']],
+    'phone' => [['phone_e164' => '+12025550123']],
+    'provider' => [['provider' => 'evolution']],
+    'injected scope' => [['project_key' => 'untrusted']],
+    'injected infrastructure' => [['serverId' => 'untrusted']],
 ]);

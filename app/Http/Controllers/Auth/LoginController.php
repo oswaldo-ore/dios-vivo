@@ -32,14 +32,18 @@ class LoginController extends Controller
      */
     protected $redirectTo = RouteServiceProvider::HOME;
 
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
     public function __construct()
     {
-        $this->middleware('guest')->except('logout');
+        $this->middleware('cache.headers:no_store;private')->only('showLoginForm');
+    }
+
+    public function showLoginForm(Request $request)
+    {
+        if ($request->user() !== null) {
+            return redirect('/admin');
+        }
+
+        return response()->view('auth.login');
     }
 
     public function username()
@@ -77,7 +81,6 @@ class LoginController extends Controller
             ->withInput($request->only($this->username(), 'remember'))
             ->withErrors($errors);
     }
-
 
     public function logout(Request $request)
     {

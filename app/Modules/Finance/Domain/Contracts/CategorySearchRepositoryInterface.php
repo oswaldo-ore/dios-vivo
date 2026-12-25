@@ -6,11 +6,14 @@ namespace App\Modules\Finance\Domain\Contracts;
 
 use App\Modules\Finance\Domain\Exceptions\CategoryResultLimit;
 
+/**
+ * @phpstan-type CategoryTreeItem array{id: int|string, name: string, enabled: bool, children: list<array{id: int|string, name: string, enabled: bool, children: array{}}>}
+ */
 interface CategorySearchRepositoryInterface
 {
     /**
      * @param array{include_disabled?: bool|null} $filters
-     * @return list<array{id: int|string, name: string, enabled: bool, children: list<array{id: int|string, name: string, enabled: bool, children: array{}}>}>
+     * @return list<CategoryTreeItem>
      *
      * @throws CategoryResultLimit
      */

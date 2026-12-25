@@ -21,7 +21,7 @@ it('produces a fixed-scale decimal and exact integer cents for a valid amount', 
     'fraction padded' => ['12.3', '12.30', 1230],
     'leading zeroes' => ['00012.30', '12.30', 1230],
     'leading zeroes below one unit' => ['000.01', '0.01', 1],
-    'maximum' => ['999999.99', '999999.99', 99_999_999],
+    'maximum' => ['9999999999999999.99', '9999999999999999.99', 999_999_999_999_999_999],
 ]);
 
 it('normalizes equivalent lexical inputs for the same idempotency amount', function (): void {
@@ -39,8 +39,8 @@ it('rejects amounts outside the permitted range or decimal grammar', function (s
     'zero whole' => ['0'],
     'zero decimal' => ['000.00'],
     'smaller than one cent' => ['0.009'],
-    'above maximum' => ['1000000.00'],
-    'above maximum with padding' => ['0001000000'],
+    'above maximum' => ['10000000000000000.00'],
+    'above maximum with padding' => ['00010000000000000000'],
     'extra precision even when equivalent' => ['1.000'],
     'negative' => ['-0.01'],
     'explicit positive sign' => ['+1.00'],
@@ -67,6 +67,19 @@ it('rejects non-string values without coercion', function (): void {
     foreach ([1, 1.0, true, false, null, ['1.00'], $stringable] as $invalid) {
         expect(MovementAmount::parse($invalid))->toBeNull();
     }
+});
+
+it('normalizes detail prices without rounding or changing historical cent formatting', function (): void {
+    expect(MovementAmount::normalizeDetailPrice('0001.2'))->toBe('1.20')
+        ->and(MovementAmount::normalizeDetailPrice('1.200000'))->toBe('1.20')
+        ->and(MovementAmount::normalizeDetailPrice('0.000001'))->toBe('0.000001')
+        ->and(MovementAmount::normalizeDetailPrice('1.234500'))->toBe('1.2345')
+        ->and(MovementAmount::normalizeDetailPrice('999999999999999999999999.999999'))
+        ->toBe('999999999999999999999999.999999')
+        ->and(MovementAmount::normalizeDetailPrice('1000000000000000000000000'))->toBeNull()
+        ->and(MovementAmount::normalizeDetailPrice('1.1234560'))->toBeNull()
+        ->and(MovementAmount::normalizeDetailPrice('0.000000'))->toBeNull()
+        ->and(MovementAmount::normalizeDetailPrice('-0.000001'))->toBeNull();
 });
 
 it('bounds raw input even when a longer value would normalize to valid cents', function (): void {

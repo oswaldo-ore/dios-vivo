@@ -74,14 +74,27 @@ test('book index renders blade view', function (): void {
         ->assertSee('id="amount"', false)
         ->assertSee('id="cuerpo"', false)
         ->assertSee('id="guardar"', false)
+        ->assertSee('id="book-idempotency-key"', false)
+        ->assertSee('js/money-input.js', false)
+        ->assertSee('data-money-scale="2"', false)
+        ->assertSee('data-money-scale="6"', false)
         ->assertSee("url:\"".route('book.store')."\"", false)
         ->assertSee('type:"POST"', false)
-        ->assertSee('books:JSON.stringify(libroDiario)', false)
-        ->assertSee('date: date.value', false)
-        ->assertSee('category_id: category.value', false)
-        ->assertSee('type: tipo.value', false)
-        ->assertSee('description: description.value', false)
-        ->assertSee('amount: amount.value', false);
+        ->assertSee("contentType: 'application/json'", false)
+        ->assertSee("'X-CSRF-TOKEN':", false)
+        ->assertSee('data: JSON.stringify(payload)', false);
+});
+
+test('transfer renders the same monetary formatter without changing its form route', function (): void {
+    $this->seedParentCategories();
+
+    $this->actingAs($this->user)->get('/admin/transfer')
+        ->assertOk()
+        ->assertViewIs('admin.transfermoney.index')
+        ->assertSee(route('transfer.save'), false)
+        ->assertSee('id="form_transfer_update"', false)
+        ->assertSee('js/money-input.js', false)
+        ->assertSee('data-money-scale="2"', false);
 });
 
 test('scheduler registers reportpublic disabled command', function (): void {

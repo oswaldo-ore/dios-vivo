@@ -2,17 +2,13 @@
 
 namespace App\Models;
 
-use Brick\Math\BigDecimal;
-use Brick\Math\Exception\NumberFormatException;
-use Brick\Math\Exception\RoundingNecessaryException;
-use Brick\Math\NumberSyntax;
+use App\Modules\Finance\Domain\ValueObjects\LedgerAmount;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
-use InvalidArgumentException;
+use RuntimeException;
 
 class Book extends Model
 {
@@ -39,77 +35,10 @@ class Book extends Model
         return $this->hasMany(MoreDescriptionBook::class);
     }
 
-    public static function addDebeHaberBooks($request): BigDecimal
-    {
-        $datas = json_decode($request->books, flags: JSON_BIGINT_AS_STRING | JSON_THROW_ON_ERROR);
-        $net = BigDecimal::zero();
-
-        foreach ($datas as $data) {
-            //activo y gasto => debe --> pasivo e ingresos --> haber
-            $amount = self::ledgerAmount($data->amount);
-            $debe = $data->type == "egreso" ? $amount : BigDecimal::zero();
-            $haber = $data->type == "ingreso" ? $amount : BigDecimal::zero();
-            $book = new Book([
-                "date" => $data->date,
-                "debe" => (string) $debe,
-                "haber" => (string) $haber,
-                'saldo' => (string) ($debe->isPositive() ? $debe : $haber),
-                "description" => $data->description,
-                "type" => $data->type,
-                "category_id" => $data->category_id,
-                "user_id" => Auth::user()->id,
-            ]);
-            $book->save();
-            $moreDescription = [];
-            $dataMore = json_decode(json_encode($data->more_description),true);
-            foreach ($dataMore as $dataM) {
-                $moreDescription[] = [
-                    'nombre' => $dataM['name'],
-                    'precio' => $dataM['price'],
-                    "created_at" => Carbon::now(),
-                    "updated_at" => Carbon::now(),
-                    'book_id' => $book->id,
-                ];
-            }
-            MoreDescriptionBook::insert($moreDescription);
-
-            $net = $net->plus($haber)->minus($debe);
-        }
-
-        return $net;
-    }
-
-    private static function ledgerAmount(mixed $value): BigDecimal
-    {
-        if (is_float($value)) {
-            // At this magnitude a decoded numeric token may already have lost cents.
-            if (!is_finite($value) || abs($value) >= 70_368_744_177_664) {
-                throw new InvalidArgumentException('Envíe el monto como texto decimal para conservar los centavos.');
-            }
-            $value = json_encode($value, JSON_THROW_ON_ERROR);
-        }
-
-        if (!is_int($value) && !is_string($value)) {
-            throw new InvalidArgumentException('Monto inválido.');
-        }
-
-        try {
-            $amount = BigDecimal::parse(trim((string) $value), NumberSyntax::SCIENTIFIC, 100)->toScale(2);
-        } catch (NumberFormatException|RoundingNecessaryException) {
-            throw new InvalidArgumentException('Monto inválido: use un valor exacto en centavos.');
-        }
-
-        if ($amount->abs()->isGreaterThan('9999999999999999.99')) {
-            throw new InvalidArgumentException('El monto excede el rango permitido.');
-        }
-
-        return $amount;
-    }
-
-    public static function transfer($category_id, $amount, ?string $businessId)
+    public static function transfer($category_id, $amount, ?string $businessId, string $actorId)
     {
         $business = Business::ledgerBusiness($businessId);
-        $exactAmount = self::ledgerAmount($amount);
+        $exactAmount = LedgerAmount::parse($amount)->decimal;
         $balance = (string) $business->getRawOriginal('saldo_total');
         if ($exactAmount->isGreaterThan($balance)) {
             throw new Exception("No se pudo completar la transferencia porque la cantidad es mayor al saldo total, Saldo total: ".$balance, 1);
@@ -124,7 +53,7 @@ class Book extends Model
             "description" => "Retiro la cantidad de ".$amount." para el abono a la categoría: ".$cate->name,
             "type" => "egreso",
             "category_id" => $category->id,
-            "user_id" => Auth::user()->id,
+            "user_id" => $actorId,
         ]);
         $book->save();
         $description = "Abono la cantidad de ".$amount." a la categoría: ".$cate->name;
@@ -136,10 +65,18 @@ class Book extends Model
             "description" => $description,
             "type" => "ingreso",
             "category_id" => $category_id,
-            "user_id" => Auth::user()->id,
+            "user_id" => $actorId,
         ]);
-        $admissionBook->save();
-        $transaction = Transaction::createTransaction($description,$amount,$admissionBook->id);
+        if (! $admissionBook->save()) {
+            throw new RuntimeException('No se pudo registrar el abono de la transferencia.');
+        }
+        // Read the exact generated ID from the same write connection, not Eloquent's integer key.
+        $admissionId = $admissionBook->getConnection()->scalar('SELECT CAST(LAST_INSERT_ID() AS CHAR)', [], false);
+        if (! is_string($admissionId) || preg_match('/\A[1-9][0-9]{0,19}\z/', $admissionId) !== 1) {
+            throw new RuntimeException('No se pudo registrar el abono de la transferencia.');
+        }
+
+        $transaction = Transaction::createTransaction($description, $amount, $admissionId, $actorId);
         return $transaction;
     }
 

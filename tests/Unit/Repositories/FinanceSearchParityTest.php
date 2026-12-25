@@ -80,15 +80,13 @@ beforeEach(function (): void {
     Facade::clearResolvedInstance('date');
     Facade::setFacadeApplication($container);
 
-    $request = new HttpRequest;
-    $request->attributes->set(GatewayFinancialActor::class, (new User)->forceFill(['id' => 1]));
+    $this->httpRequest = new HttpRequest;
+    $this->httpRequest->attributes->set(GatewayFinancialActor::class, (new User)->forceFill(['id' => 1]));
     $this->categories = new ListCategoriesTool(
         new SearchCategoriesAction(new CategorySearchRepository),
-        $request,
     );
     $this->movements = new ListMovementsTool(
         new SearchMovementsAction(new MovementSearchRepository),
-        $request,
         new Config(['app' => ['timezone' => 'America/Los_Angeles']]),
     );
 });
@@ -113,11 +111,11 @@ it('preserves the category tree, default visibility and strict MCP input', funct
         'children' => [['id' => 2, 'name' => 'Child', 'enabled' => true, 'children' => []]],
     ]]];
 
-    $all = $this->categories->handle(new Request(['include_disabled' => true]))->getStructuredContent()['items'];
-    $rejected = $this->categories->handle(new Request(['include_disabled' => null]));
+    $all = $this->categories->handle(new Request(['include_disabled' => true]), $this->httpRequest)->getStructuredContent()['items'];
+    $rejected = $this->categories->handle(new Request(['include_disabled' => null]), $this->httpRequest);
 
-    expect($this->categories->handle(new Request)->getStructuredContent())->toBe($default)
-        ->and($this->categories->handle(new Request(['include_disabled' => false]))->getStructuredContent())->toBe($default)
+    expect($this->categories->handle(new Request, $this->httpRequest)->getStructuredContent())->toBe($default)
+        ->and($this->categories->handle(new Request(['include_disabled' => false]), $this->httpRequest)->getStructuredContent())->toBe($default)
         ->and(array_column($all, 'id'))->toBe([1, 4])
         ->and(array_column($all[0]['children'], 'id'))->toBe([2, 3])
         ->and(array_column($all[1]['children'], 'id'))->toBe([5])
@@ -127,7 +125,7 @@ it('preserves the category tree, default visibility and strict MCP input', funct
 it('preserves the MCP list argument schemas and timezone-based default period', function (): void {
     $categories = $this->categories->toArray()['inputSchema'];
     $movements = $this->movements->toArray()['inputSchema'];
-    $defaultPage = $this->movements->handle(new Request)->getStructuredContent();
+    $defaultPage = $this->movements->handle(new Request, $this->httpRequest)->getStructuredContent();
 
     expect(array_keys($categories['properties']))->toBe(['include_disabled'])
         ->and($categories['properties']['include_disabled']['default'])->toBeFalse()
@@ -140,19 +138,19 @@ it('preserves the MCP list argument schemas and timezone-based default period', 
 
 it('translates the combined category cap into the existing MCP error', function (): void {
     $this->fixtureConnection->extraCategories = 498;
-    $items = $this->categories->handle(new Request)->getStructuredContent()['items'];
+    $items = $this->categories->handle(new Request, $this->httpRequest)->getStructuredContent()['items'];
 
     expect($items)->toHaveCount(499)
         ->and($items[0]['children'])->toHaveCount(1)
-        ->and((string) $this->categories->handle(new Request(['include_disabled' => true]))->content())->toBe('result_limit');
+        ->and((string) $this->categories->handle(new Request(['include_disabled' => true]), $this->httpRequest)->content())->toBe('result_limit');
 
     $this->fixtureConnection->extraCategories = 499;
-    expect((string) $this->categories->handle(new Request)->content())->toBe('result_limit');
+    expect((string) $this->categories->handle(new Request, $this->httpRequest)->content())->toBe('result_limit');
 });
 
 it('preserves combined movement filters, category hierarchy, pagination and response shape', function (): void {
     $period = ['date_start' => '2026-04-01', 'date_end' => '2026-04-30'];
-    $search = fn (array $input) => $this->movements->handle(new Request([...$period, ...$input]))->getStructuredContent();
+    $search = fn (array $input) => $this->movements->handle(new Request([...$period, ...$input]), $this->httpRequest)->getStructuredContent();
 
     expect($search(['category_id' => 1, 'per_page' => 1]))->toBe([
         'items' => [[
@@ -173,7 +171,7 @@ it('preserves combined movement filters, category hierarchy, pagination and resp
 });
 
 it('preserves movement error codes for oversized results, periods and page inputs', function (): void {
-    $error = fn (array $input): string => (string) $this->movements->handle(new Request($input))->content();
+    $error = fn (array $input): string => (string) $this->movements->handle(new Request($input), $this->httpRequest)->content();
 
     expect($error(['date_start' => '2026-05-01', 'date_end' => '2026-05-01']))->toBe('result_limit')
         ->and($error(['date_start' => '2026-05-02', 'date_end' => '2026-05-01']))->toBe('invalid_period')

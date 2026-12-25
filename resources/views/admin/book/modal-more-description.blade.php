@@ -48,8 +48,8 @@
         <div class="col-md-5">
             <div class="form-group mb-4">
                 <label for="" class="form-label required"> Precio: </label>
-                <input type="text" class="form-control form-control-solid" value="0"
-                    placeholder="Ingrese un precio" name="price_description"  oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');" required autocomplete="off">
+                <input type="text" inputmode="decimal" data-money-scale="6" class="form-control form-control-solid" value="0"
+                    placeholder="Ingrese un precio (hasta 6 decimales)" name="price_description" required autocomplete="off">
             </div>
         </div>
         <div class="col-md-1 align-self-end text-end mb-4">
@@ -62,6 +62,7 @@
 @push('js')
     <script>
         let more_description_list = [];
+        let more_description_amount = '';
         function removeParent(element) {
             console.log($(this).closest('div.description_more'));
             $(element).closest('div.description_more').remove();
@@ -76,50 +77,40 @@
         });
 
         function guardarNameAndPrice() {
-            var description_list = getMoreDescriptionList();
-            if (description_list != null) {
-                var precio_total = 0;
-                var description_cad = "";
-                description_list.forEach((description, index, array) => {
-                    description_cad +=
-                        `${description.name} ( ${description.price} ) ${index == array.length-1 ? ".": ", "}`;
-                    precio_total += parseFloat(description.price);
-                });
-                $('#more_description').text(description_cad);
-                $('#amount').val(precio_total.toFixed(2));
-                $('#modal_more_description').modal('hide');
-            }
-
-        }
-
-        function getMoreDescriptionList() {
-            more_description_list = [];
-            var listadenombres = $(`input[name="description_name"]`).map(function() {
-                return $(this).val();
-            }).get();
-
-            var listadeprecios = $(`input[name="price_description"]`).map(function() {
-                return $(this).val();
-            }).get();
-            if (listadenombres.length == listadeprecios.length) {
-                for (let index = 0; index < listadenombres.length - 1 && index < listadeprecios.length - 1; index++) {
-                    if (listadenombres[index] == "") {
-                        toastr.error('El campo nombre no debe estar vacio', "Datos incorrectos");
-                        return null;
-                    }
-                    if (listadeprecios[index] <= 0) {
-                        toastr.error('El campo precio debe ser mayor a 0', "Datos incorrectos");
-                        return null;
-                    }
-                    more_description_list.push({
-                        name: listadenombres[index],
-                        price: listadeprecios[index],
-                    });
+            const details = [];
+            let total = 0n;
+            for (const row of document.querySelectorAll('#body_more_description .description_more')) {
+                const name = row.querySelector('[name="description_name"]').value;
+                const price = MoneyInput.read(row.querySelector('[name="price_description"]'));
+                if (name.trim() === '') {
+                    toastr.error('El campo nombre no debe estar vacío.', 'Datos incorrectos.');
+                    return;
                 }
-            } else {
-                console.log("Error");
+                const units = parseBookDecimal(price, 6, 24);
+                if (units === null || units === 0n) {
+                    toastr.error('Ingrese un precio mayor a cero, con hasta seis decimales.', 'Datos incorrectos.');
+                    return;
+                }
+                details.push({name, price});
+                total += units;
             }
-            return more_description_list;
+
+            // Sum millionths first, then round half-up once to cents.
+            const cents = (total + 5000n) / 10000n;
+            if (cents > maxMovementCents) {
+                toastr.error('El total excede el rango permitido.', 'Datos incorrectos.');
+                return;
+            }
+            if (details.length > 0 && cents === 0n) {
+                toastr.error('El total debe ser al menos 0.01.', 'Datos incorrectos.');
+                return;
+            }
+
+            more_description_list = details;
+            more_description_amount = formatBookDecimal(cents, 2);
+            $('#more_description').val(details.map(detail => `${detail.name} ( ${MoneyInput.format(detail.price, 6)} )`).join(', '));
+            MoneyInput.set(document.getElementById('amount'), more_description_amount);
+            $('#modal_more_description').modal('hide');
         }
     </script>
 @endpush

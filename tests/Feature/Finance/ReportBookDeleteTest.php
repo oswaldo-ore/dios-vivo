@@ -8,6 +8,7 @@ use App\Models\Book;
 use App\Models\Business;
 use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\Concerns\SeedsCategories;
 use Tests\Concerns\SeedsRoles;
 
@@ -86,15 +87,19 @@ test('failed delete rolls back soft delete and balance reversal', function (): v
     $dispatcher->listen($eventName, static function (): void {
         throw new \RuntimeException('Synthetic failure after soft delete');
     });
+    Log::spy();
 
     try {
         $this->actingAs($this->user)->delete("/admin/report/delete/{$book->id}")
             ->assertOk()
-            ->assertJsonPath('codigo', 1);
+            ->assertExactJson(['codigo' => 1, 'message' => 'No se pudo eliminar el registro.', 'data' => '']);
     } finally {
         $dispatcher->forget($eventName);
     }
 
+    Log::shouldHaveReceived('warning')
+        ->with('report.book_delete_failed', ['exception_class' => \RuntimeException::class])
+        ->once();
     $this->assertDatabaseHas('books', ['id' => $book->id, 'deleted_at' => null]);
     $this->assertDatabaseHas('businesses', ['saldo_total' => 1000]);
 });
