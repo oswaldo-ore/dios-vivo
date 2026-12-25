@@ -9,7 +9,4 @@ return [
     // for this origin. No discovery or DNS fallback; update pins before IP rotation.
     'allowed_hosts' => explode(',', (string) env('GATEWAY_ALLOWED_HOSTS', '')),
     'allowed_ips' => explode(',', (string) env('GATEWAY_ALLOWED_IPS', '')),
-
-    // Persistent and private; outside Laravel's disposable application cache.
-    'lifecycle_path' => env('GATEWAY_LIFECYCLE_PATH', storage_path('app/gateway-lifecycle')),
 ];

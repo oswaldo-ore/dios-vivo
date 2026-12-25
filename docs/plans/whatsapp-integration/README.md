@@ -67,6 +67,7 @@ Primary risks are accidental deletion of shared legacy WhatsApp dependencies, ro
 - Browser never receives project tokens, PATs or technical credentials. QR is transient and `no-store`.
 - Preserve server-side admin authorization, CSRF and recent-password/explicit-confirmation requirements.
 - Preserve idempotency and reconciliation. Never blindly retry uncertain mutations.
+- Dios Vivo keeps the account binding and the account creation reservation. It reads connection status from Gateway and does not persist QR, disconnect or reconnect operations.
 - Gateway owns Evolution, provider sessions, webhooks, conversations and Gemini. Dios Vivo must not call Evolution directly.
 
 ## Decisions and boundaries

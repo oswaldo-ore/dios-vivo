@@ -3,14 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\VerifyCsrfToken;
-use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
 use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Concerns\SeedsRoles;
-use Tests\Support\InMemoryGatewayLifecycleLock;
 
 uses(RefreshDatabase::class, SeedsRoles::class);
 
@@ -49,8 +47,6 @@ beforeEach(function (): void {
         'gateway.allowed_hosts' => ['gateway.example.test'],
         'gateway.allowed_ips' => ['192.0.2.17'],
     ]);
-    $this->instance(GatewayLifecycleLock::class, new InMemoryGatewayLifecycleLock);
-
     $this->app->instance(VerifyCsrfToken::class, new class($this->app, $this->app['encrypter']) extends VerifyCsrfToken
     {
         protected function runningUnitTests(): bool
@@ -141,7 +137,7 @@ it('starts one assistant from empty input after identity and absence checks, the
         ->assertExactJson(['data' => ['state' => 'PROVISIONING']]);
     $this->getJson(route('admin.gateway.whatsapp.status'))
         ->assertOk()
-        ->assertExactJson(['data' => ['state' => 'CONNECTING', 'pending' => null]]);
+        ->assertExactJson(['data' => ['state' => 'CONNECTING']]);
 
     expect($integration->refresh()->gateway_account_id)->toBe(WHATSAPP_TEST_ACCOUNT)
         ->and($integration->gateway_project_id)->toBe(WHATSAPP_TEST_PROJECT)
@@ -160,10 +156,10 @@ it('sends one scoped Gateway GET per explicit JSON status request', function ():
         ->push(whatsAppAccount('CONNECTED', 'foreign-account'))]);
 
     $this->actingAs($this->admin)->getJson(route('admin.gateway.whatsapp.status'))
-        ->assertOk()->assertExactJson(['data' => ['state' => 'CONNECTING', 'pending' => null]]);
+        ->assertOk()->assertExactJson(['data' => ['state' => 'CONNECTING']]);
     Http::assertSentCount(1);
     $this->getJson(route('admin.gateway.whatsapp.status'))
-        ->assertOk()->assertExactJson(['data' => ['state' => 'CONNECTED', 'pending' => null]]);
+        ->assertOk()->assertExactJson(['data' => ['state' => 'CONNECTED']]);
     Http::assertSentCount(2);
     $this->getJson(route('admin.gateway.whatsapp.status'))
         ->assertStatus(502)->assertJsonPath('code', 'gateway_invalid_response')->assertDontSee('foreign-account');
@@ -212,7 +208,7 @@ it('keeps QR browser POST with CSRF and sends Gateway GET only after verified pr
     Http::assertSentCount(3);
 });
 
-it('redacts malformed QR and holds the pending guard even in debug mode', function (): void {
+it('redacts malformed QR and keeps the status request independent even in debug mode', function (): void {
     whatsAppTestIntegration();
     config(['app.debug' => true]);
     Http::fake([
@@ -231,7 +227,7 @@ it('redacts malformed QR and holds the pending guard even in debug mode', functi
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
     $this->getJson(route('admin.gateway.whatsapp.status'))->assertExactJson([
-        'data' => ['state' => 'CONNECTING', 'pending' => 'qr'],
+        'data' => ['state' => 'CONNECTING'],
     ]);
     Http::assertSentCount(4);
 });
@@ -251,8 +247,8 @@ it('returns disconnect acknowledgement separately from authoritative state', fun
         ->postJson(route('admin.gateway.whatsapp.disconnect'), ['confirmed' => 'yes'], $this->csrf)
         ->assertOk()->assertExactJson(['data' => ['outcome' => 'disconnecting']]);
 
-    $this->getJson(route('admin.gateway.whatsapp.status'))->assertExactJson(['data' => ['state' => 'CONNECTED', 'pending' => 'disconnect']]);
-    $this->getJson(route('admin.gateway.whatsapp.status'))->assertExactJson(['data' => ['state' => 'DISCONNECTED', 'pending' => null]]);
+    $this->getJson(route('admin.gateway.whatsapp.status'))->assertExactJson(['data' => ['state' => 'CONNECTED']]);
+    $this->getJson(route('admin.gateway.whatsapp.status'))->assertExactJson(['data' => ['state' => 'DISCONNECTED']]);
     Http::assertSentCount(5);
 });
 

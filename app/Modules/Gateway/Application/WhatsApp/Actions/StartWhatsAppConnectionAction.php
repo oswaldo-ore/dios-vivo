@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Gateway\Application\WhatsApp\Actions;
 
 use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
-use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException;
 use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException as Failure;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
@@ -22,68 +21,65 @@ final readonly class StartWhatsAppConnectionAction
     public function __construct(
         private GatewayIntegrationRepositoryInterface $integrations,
         private GatewayAssistantClient $client,
-        private GatewayLifecycleLock $lock,
         private GatewayAssistantContext $assistant,
     ) {}
 
     public function execute(): WhatsAppAccountStatus
     {
-        return $this->lock->synchronized(function (): WhatsAppAccountStatus {
-            $observed = $this->assistant->registration();
-            $configuration = GatewayAssistantContext::configuration($observed);
-            $project = $this->assistant->projectIdentity($configuration);
-            if ($observed->hasSelectedAccount()) {
-                return $this->assistant->status($configuration);
+        $observed = $this->assistant->registration();
+        $configuration = GatewayAssistantContext::configuration($observed);
+        $project = $this->assistant->projectIdentity($configuration);
+        if ($observed->hasSelectedAccount()) {
+            return $this->assistant->status($configuration);
+        }
+
+        $hasReservation = $observed->creation_key !== null;
+        try {
+            $account = $this->lookup($configuration);
+        } catch (GatewayAssistantException $failure) {
+            throw $hasReservation
+                ? new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id)
+                : GatewayAssistantContext::clientFailure($failure);
+        }
+
+        if ($account !== null) {
+            return $this->bind($observed, $configuration, $project, $account);
+        }
+        if ($hasReservation) {
+            throw new Failure(Failure::OUTCOME_UNKNOWN);
+        }
+
+        try {
+            $reservation = $this->integrations->run(fn () => $this->integrations->reserveAssistantCreation(
+                $observed, $project, $configuration->provider,
+            ));
+        } catch (Throwable) {
+            throw new Failure(Failure::STORAGE_UNAVAILABLE);
+        }
+        if ($reservation === null) {
+            throw new Failure(Failure::OUTCOME_UNKNOWN);
+        }
+
+        $reservedConfiguration = GatewayAssistantContext::configuration($reservation);
+        try {
+            $account = $this->client->create($reservedConfiguration);
+        } catch (GatewayAssistantException $failure) {
+            if (!GatewayAssistantContext::mayHaveMutated($failure)) {
+                $this->release($reservation);
+                throw GatewayAssistantContext::clientFailure($failure);
             }
 
-            $pending = $observed->creation_key !== null;
             try {
-                $account = $this->lookup($configuration);
-            } catch (GatewayAssistantException $failure) {
-                throw $pending
-                    ? new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id)
-                    : GatewayAssistantContext::clientFailure($failure);
+                $account = $this->lookup($reservedConfiguration);
+            } catch (GatewayAssistantException) {
+                $account = null;
             }
+            if ($account === null) {
+                throw new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id);
+            }
+        }
 
-            if ($account !== null) {
-                return $this->bind($observed, $configuration, $project, $account);
-            }
-            if ($pending) {
-                throw new Failure(Failure::OUTCOME_UNKNOWN);
-            }
-
-            try {
-                $reservation = $this->integrations->run(fn () => $this->integrations->reserveAssistantCreation(
-                    $observed, $project, $configuration->provider,
-                ));
-            } catch (Throwable) {
-                throw new Failure(Failure::STORAGE_UNAVAILABLE);
-            }
-            if ($reservation === null) {
-                throw new Failure(Failure::OUTCOME_UNKNOWN);
-            }
-
-            $reservedConfiguration = GatewayAssistantContext::configuration($reservation);
-            try {
-                $account = $this->client->create($reservedConfiguration);
-            } catch (GatewayAssistantException $failure) {
-                if (!GatewayAssistantContext::mayHaveMutated($failure)) {
-                    $this->release($reservation);
-                    throw GatewayAssistantContext::clientFailure($failure);
-                }
-
-                try {
-                    $account = $this->lookup($reservedConfiguration);
-                } catch (GatewayAssistantException) {
-                    $account = null;
-                }
-                if ($account === null) {
-                    throw new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id);
-                }
-            }
-
-            return $this->bind($reservation, $reservedConfiguration, $project, $account);
-        });
+        return $this->bind($reservation, $reservedConfiguration, $project, $account);
     }
 
     /** @return AccountStatus|null */

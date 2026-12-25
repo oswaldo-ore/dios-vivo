@@ -10,7 +10,6 @@ use App\Modules\Gateway\Application\WhatsApp\DTOs\ReconnectWhatsAppDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppPanelMcpSettingsDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppPanelResultDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppQrResultDTO;
-use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppStatusResultDTO;
 use App\Modules\Gateway\Application\WhatsApp\Services\GatewayAssistantContext;
 use App\Modules\Gateway\Application\WhatsApp\Services\RequestWhatsAppQr;
 use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
@@ -59,7 +58,7 @@ it('maps transient QR data without inventing a status, expiry, or exposing a pai
 
 it('keeps the public WhatsApp result fields and panel fallback', function (): void {
     $request = Request::create('/synthetic');
-    $status = new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Connected, 'disconnect');
+    $status = WhatsAppAccountStatus::Connected;
     $qr = new WhatsAppQrResultDTO('qr_available', 'synthetic-image');
     $settings = new WhatsAppPanelMcpSettingsDTO('https://mcp.example.test/mcp', true, '"mcp-1"');
 
@@ -68,24 +67,24 @@ it('keeps the public WhatsApp result fields and panel fallback', function (): vo
         ->and((new DisconnectWhatsAppResource('disconnecting'))->toArray($request))
         ->toBe(['outcome' => 'disconnecting'])
         ->and((new GetWhatsAppStatusResource($status))->toArray($request))
-        ->toBe(['state' => 'CONNECTED', 'pending' => 'disconnect'])
+        ->toBe(['state' => 'CONNECTED'])
         ->and((new ReconnectWhatsAppResource($qr))->toArray($request))
         ->toBe(['outcome' => 'qr_available', 'image' => 'synthetic-image'])
         ->and((new ShowWhatsAppQrResource($qr))->toArray($request))
         ->toBe(['outcome' => 'qr_available', 'image' => 'synthetic-image'])
         ->and((new ShowWhatsAppPanelResource(new WhatsAppPanelResultDTO(true, true, 'whatsapp', $status, null)))->toArray($request))
         ->toBe([
-            'panel' => ['configured' => true, 'account_selected' => true, 'tab' => 'whatsapp', 'state' => 'CONNECTED', 'pending' => 'disconnect'],
+            'panel' => ['configured' => true, 'account_selected' => true, 'tab' => 'whatsapp', 'state' => 'CONNECTED'],
             'settings' => ['mcp' => null],
         ])
         ->and((new ShowWhatsAppPanelResource(new WhatsAppPanelResultDTO(true, true, 'mcp', null, $settings)))->toArray($request))
         ->toBe([
-            'panel' => ['configured' => true, 'account_selected' => true, 'tab' => 'mcp', 'state' => 'UNKNOWN', 'pending' => null],
+            'panel' => ['configured' => true, 'account_selected' => true, 'tab' => 'mcp', 'state' => 'UNKNOWN'],
             'settings' => ['mcp' => ['url' => 'https://mcp.example.test/mcp', 'credentialConfigured' => true, 'etag' => '"mcp-1"']],
         ]);
 });
 
-it('treats only definitive rejections as safe to clear from lifecycle coordination', function (string $reason, bool $mayHaveMutated): void {
+it('distinguishes definitive rejections from uncertain Gateway outcomes', function (string $reason, bool $mayHaveMutated): void {
     expect(GatewayAssistantContext::mayHaveMutated(new GatewayAssistantException($reason)))->toBe($mayHaveMutated);
 })->with([
     'invalid local configuration' => ['invalid_configuration', false],

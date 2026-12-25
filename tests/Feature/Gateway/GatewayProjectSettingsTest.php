@@ -49,10 +49,16 @@ it('reads only MCP settings when the MCP tab is selected', function () {
     $response = $this->actingAs($this->admin)
         ->get(route('admin.gateway.whatsapp.index', ['tab' => 'mcp']))
         ->assertOk()
-        ->assertViewHas('panel', ['configured' => false, 'account_selected' => false, 'tab' => 'mcp', 'state' => 'UNKNOWN', 'pending' => null])
+        ->assertViewHas('panel', ['configured' => false, 'account_selected' => false, 'tab' => 'mcp', 'state' => 'UNKNOWN'])
         ->assertViewHas('settings', ['mcp' => ['url' => null, 'credentialConfigured' => false, 'etag' => '"mcp-1"']])
-        ->assertSee('Configuración de MCP')->assertSee('Cómo conectar MCP')
-        ->assertSee('name="url"', false)->assertSee('name="technical_credential"', false)
+        ->assertSee('id="kt_content_container" class="container-fluid"', false)
+        ->assertSee('Servidor MCP')->assertSee('¿Qué es MCP?')
+        ->assertSee('/mcp/dios-vivo')->assertSee('Streamable HTTP')->assertSee('2025-11-25')
+        ->assertSee('X-Gateway-MCP-Token')->assertSee('Authorization: Bearer')
+        ->assertSee('list_categories')->assertSee('create_category')->assertSee('get_balance')
+        ->assertSee('list_movements')->assertSee('register_movements')
+        ->assertSee('Clientes compatibles')->assertSee('Estado del servicio')
+        ->assertDontSee('name="url"', false)->assertDontSee('name="technical_credential"', false)
         ->assertDontSee(SETTINGS_TECHNICAL_TOKEN)->assertDontSee(SETTINGS_PROJECT_TOKEN);
     expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
     Http::assertSentCount(1);
@@ -80,21 +86,25 @@ it('rejects invalid tab values without sending a Gateway request', function () {
     Http::assertNothingSent();
 });
 
-it('keeps connection instructions visible when Gateway MCP settings are invalid', function (string $body, string $etag) {
+it('keeps server information visible when Gateway MCP settings are unavailable', function (string $body, string $etag, int $status = 200) {
     Http::fake([
-        SETTINGS_API.'/mcp/connections' => Http::response($body, 200, [
+        SETTINGS_API.'/mcp/connections' => Http::response($body, $status, [
             'ETag' => $etag, 'Content-Type' => 'application/json',
         ]),
     ]);
 
     $this->actingAs($this->admin)->get(route('admin.gateway.whatsapp.index', ['tab' => 'mcp']))
         ->assertOk()->assertViewHas('settings', ['mcp' => null])
-        ->assertSee('Cómo conectar MCP')->assertSee('Configuración MCP no disponible.')
+        ->assertSee('Información del servidor')
+        ->assertSee('Esta pantalla no verifica la disponibilidad del servidor MCP ni el estado de conexión de un cliente.')
+        ->assertDontSee('Configuración MCP no disponible.')
         ->assertDontSee('name="technical_credential"', false);
     Http::assertSentCount(1);
 })->with([
     'invalid JSON' => ['invalid JSON', '"mcp-3"'],
     'weak revision' => ['{"url":null,"credentialConfigured":false}', 'W/"mcp-3"'],
+    'unauthorized' => ['{}', '"mcp-3"', 401],
+    'unavailable' => ['{}', '"mcp-3"', 503],
 ]);
 
 it('writes the exact allowed MCP payload once without asking the administrator to confirm their password', function (array $fields, array $wire, array $saved) {
@@ -130,7 +140,7 @@ it('writes the exact allowed MCP payload once without asking the administrator t
         ['url' => 'https://example.test/mcp'], ['url' => 'https://example.test/mcp', 'credentialConfigured' => false]],
 ]);
 
-it('renders saved feedback and the newly read revision after saving', function () {
+it('keeps client configuration out of the server tab after an existing write redirects', function () {
     $savedConfig = ['url' => 'https://example.test/mcp/dios-vivo', 'credentialConfigured' => false];
     Http::fake([
         SETTINGS_API.'/mcp/connections' => Http::sequence()
@@ -142,11 +152,13 @@ it('renders saved feedback and the newly read revision after saving', function (
         ->withSession(['_token' => SETTINGS_CSRF, 'auth.password_confirmed_at' => time()])
         ->put(route('admin.gateway.settings.mcp.update'), [
             '_token' => SETTINGS_CSRF, 'etag' => '"mcp-1"', 'url' => $savedConfig['url'],
-        ])->assertStatus(303)->assertRedirect(route('admin.gateway.whatsapp.index'));
+        ])->assertStatus(303)->assertRedirect(route('admin.gateway.whatsapp.index'))
+        ->assertSessionHas('gateway_settings_status', 'saved');
     $this->get(route('admin.gateway.whatsapp.index'))->assertOk()
-        ->assertSee('Configuración guardada.')
-        ->assertSee('name="etag" value="&quot;mcp-2&quot;"', false)
-        ->assertSee('value="https://example.test/mcp/dios-vivo"', false);
+        ->assertSee('Información del servidor')
+        ->assertDontSee('Configuración guardada.')
+        ->assertDontSee('name="etag"', false)
+        ->assertDontSee('https://example.test/mcp/dios-vivo');
 
     Http::assertSentCount(2);
     expect(Http::recorded(fn (Request $request): bool => $request->method() === 'PUT'))->toHaveCount(1);
@@ -193,8 +205,10 @@ it('reloads the current revision after a stale write and does not replay or repo
         ->assertSessionHas('gateway_settings_status', 'conflict');
 
     $response = $this->get(route('admin.gateway.whatsapp.index'))->assertOk()
-        ->assertSee('Revisa los valores actuales y vuelve a intentarlo.')
-        ->assertSee('name="etag" value="&quot;mcp-9&quot;"', false)
+        ->assertSee('Información del servidor')
+        ->assertDontSee('Revisa los valores actuales y vuelve a intentarlo.')
+        ->assertDontSee('name="etag"', false)
+        ->assertDontSee('https://example.test/new-mcp')
         ->assertDontSee(SETTINGS_TECHNICAL_TOKEN);
     expect($response->viewData('settings')['mcp'])->toBe([
         'url' => 'https://example.test/new-mcp', 'credentialConfigured' => true, 'etag' => '"mcp-9"',

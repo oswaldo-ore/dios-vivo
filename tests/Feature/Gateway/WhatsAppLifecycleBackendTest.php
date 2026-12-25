@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
-use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException as RemoteFailure;
 use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException as Failure;
 use App\Modules\Gateway\Application\WhatsApp\Actions\DisconnectWhatsAppAction;
@@ -15,16 +14,12 @@ use App\Modules\Gateway\Application\WhatsApp\DTOs\DisconnectWhatsAppDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\ReconnectWhatsAppDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppQrResultDTO;
-use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppStatusResultDTO;
 use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
-use App\Modules\Gateway\Infrastructure\Adapters\FileGatewayLifecycleLock;
 use App\Modules\Gateway\Infrastructure\Models\GatewayIntegration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Tests\Support\InMemoryGatewayLifecycleLock;
 
 const DV01_PROJECT = 'synthetic-project-id';
 const DV01_ACCOUNT = '00000000-0000-4000-8000-000000000003';
@@ -34,8 +29,6 @@ beforeEach(function () {
     // Use a disposable, already migrated database; this suite does not run DDL.
     expect(Schema::hasColumn('gateway_integrations', 'provider'))->toBeTrue();
     expect(GatewayIntegration::query()->count())->toBe(0);
-    $this->instance(GatewayLifecycleLock::class, new InMemoryGatewayLifecycleLock);
-
     Http::preventStrayRequests();
     $this->client = Mockery::mock(GatewayAssistantClient::class);
     $this->instance(GatewayAssistantClient::class, $this->client);
@@ -55,25 +48,11 @@ beforeEach(function () {
 
         return $fixture;
     };
-    $this->useFileLifecycleLock = function (): string {
-        $path = storage_path('framework/testing/whatsapp-backend-'.Str::uuid());
-        File::ensureDirectoryExists($path);
-        $this->beforeApplicationDestroyed(static fn () => File::deleteDirectory($path));
-        config(['gateway.lifecycle_path' => $path.'/lifecycle']);
-        $this->instance(GatewayLifecycleLock::class, $this->app->make(FileGatewayLifecycleLock::class));
-
-        return $path;
-    };
 });
 
 function dv01Account(string $state = 'CONNECTING'): array
 {
     return ['id' => DV01_ACCOUNT, 'status' => $state, 'phoneE164' => null];
-}
-
-function dv01Scope(): string
-{
-    return hash('sha256', DV01_PROJECT."\0".DV01_ACCOUNT);
 }
 
 function dv01ExpectFailure(Closure $work, string $reason, ?string $correlationId = null): void
@@ -132,7 +111,7 @@ it('commits the project reservation before POST and reconciles a 409 without ano
         ->and($integration->refresh()->gateway_account_id)->toBe(DV01_ACCOUNT);
 });
 
-it('only reconciles creation after a timeout and 404 across fresh Actions and lock adapters', function () {
+it('only reconciles creation after a timeout and 404 across fresh Actions', function () {
     $integration = ($this->seedAssistant)(false);
     $this->client->shouldReceive('projectIdentity')->times(3)->andReturn(['id' => DV01_PROJECT]);
     $lookups = 0;
@@ -147,9 +126,7 @@ it('only reconciles creation after a timeout and 404 across fresh Actions and lo
 
     dv01ExpectFailure(fn () => app(StartWhatsAppConnectionAction::class)->execute(), Failure::OUTCOME_UNKNOWN, DV01_CORRELATION);
     $key = $integration->refresh()->assistant_creation_key;
-    $this->instance(GatewayLifecycleLock::class, new InMemoryGatewayLifecycleLock);
     dv01ExpectFailure(fn () => app(StartWhatsAppConnectionAction::class)->execute(), Failure::OUTCOME_UNKNOWN);
-    $this->instance(GatewayLifecycleLock::class, new InMemoryGatewayLifecycleLock);
     expect($integration->refresh()->assistant_creation_key)->toBe($key)
         ->and($integration->gateway_account_id)->toBeNull()
         ->and(app(StartWhatsAppConnectionAction::class)->execute())->toBe(WhatsAppAccountStatus::Disconnected)
@@ -198,97 +175,63 @@ it('reports missing configuration or selection without Gateway requests', functi
     dv01ExpectFailure(fn () => app(ShowWhatsAppQrAction::class)->execute(), Failure::ACCOUNT_NOT_SELECTED);
 });
 
-it('keeps an acknowledged disconnect pending until same-account status confirms it', function () {
+it('uses the current Gateway state after a disconnect acknowledgement', function () {
     ($this->seedAssistant)();
     $state = 'CONNECTED';
-    dv01ExpectObservations($this->client, $state, 5, readOnly: 1);
+    dv01ExpectObservations($this->client, $state, 3, readOnly: 1);
     $this->client->shouldReceive('disconnect')->once()->andReturn(['status' => 'disconnecting']);
 
     expect(app(DisconnectWhatsAppAction::class)->execute(new DisconnectWhatsAppDTO(true)))->toBe('disconnecting')
-        ->and(app(GetWhatsAppStatusAction::class)->execute())->toEqual(new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Connected, 'disconnect'));
-    dv01ExpectFailure(fn () => app(ReconnectWhatsAppAction::class)->execute(new ReconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN);
-    dv01ExpectFailure(fn () => app(ShowWhatsAppQrAction::class)->execute(), Failure::OUTCOME_UNKNOWN);
+        ->and(app(GetWhatsAppStatusAction::class)->execute())->toBe(WhatsAppAccountStatus::Connected);
     $state = 'DISCONNECTED';
     expect(app(DisconnectWhatsAppAction::class)->execute(new DisconnectWhatsAppDTO(true)))->toBe('already_disconnected');
 });
 
-it('allows ordinary QR after an acknowledged reconnect while blocking mutation replay', function () {
+it('requests an ordinary QR independently of reconnect', function () {
     ($this->seedAssistant)();
     $state = 'DISCONNECTED';
-    dv01ExpectObservations($this->client, $state, 4, readOnly: 1);
+    dv01ExpectObservations($this->client, $state, 3, readOnly: 1);
     $this->client->shouldReceive('reconnect')->once()->andReturn(['outcome' => 'pending']);
     $this->client->shouldReceive('requestQr')->once()->andReturn(['outcome' => 'pending']);
 
     expect(app(ReconnectWhatsAppAction::class)->execute(new ReconnectWhatsAppDTO(true)))->toEqual(new WhatsAppQrResultDTO('pending', null))
         ->and(app(ShowWhatsAppQrAction::class)->execute())->toEqual(new WhatsAppQrResultDTO('pending', null));
-    dv01ExpectFailure(fn () => app(ReconnectWhatsAppAction::class)->execute(new ReconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN);
     $state = 'CONNECTING';
-    expect(app(GetWhatsAppStatusAction::class)->execute())->toEqual(new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Connecting, null));
+    expect(app(GetWhatsAppStatusAction::class)->execute())->toBe(WhatsAppAccountStatus::Connecting);
 });
 
-it('blocks repeated or conflicting mutations and QR after uncertain reconnect until a verified transition', function (string $reason) {
+it('reports an uncertain reconnect and uses verified status for the next action', function (string $reason) {
     ($this->seedAssistant)();
     $state = 'DISCONNECTED';
-    dv01ExpectObservations($this->client, $state, 6, readOnly: 1);
+    dv01ExpectObservations($this->client, $state, 3, readOnly: 1);
     $this->client->shouldReceive('reconnect')->once()->andThrow(new RemoteFailure($reason, DV01_CORRELATION));
 
     dv01ExpectFailure(fn () => app(ReconnectWhatsAppAction::class)->execute(new ReconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN, DV01_CORRELATION);
-    dv01ExpectFailure(fn () => app(ReconnectWhatsAppAction::class)->execute(new ReconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN);
-    dv01ExpectFailure(fn () => app(DisconnectWhatsAppAction::class)->execute(new DisconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN);
-    dv01ExpectFailure(fn () => app(ShowWhatsAppQrAction::class)->execute(), Failure::OUTCOME_UNKNOWN);
-    expect(app(GetWhatsAppStatusAction::class)->execute())->toEqual(new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Disconnected, 'reconnect'));
+    expect(app(GetWhatsAppStatusAction::class)->execute())->toBe(WhatsAppAccountStatus::Disconnected);
     $state = 'CONNECTED';
     expect(app(ReconnectWhatsAppAction::class)->execute(new ReconnectWhatsAppDTO(true)))->toEqual(new WhatsAppQrResultDTO('already_connected', null));
 })->with([RemoteFailure::UNAVAILABLE, RemoteFailure::PROVIDER_FAILURE, RemoteFailure::INVALID_RESPONSE]);
 
-it('guards uncertain QR side effects until status establishes a change', function () {
-    ($this->seedAssistant)();
+it('can request a new QR explicitly after an uncertain response and an unchanged status', function () {
+    $integration = ($this->seedAssistant)();
+    $before = $integration->refresh()->getAttributes();
     $state = 'CONNECTING';
-    dv01ExpectObservations($this->client, $state, 4, readOnly: 1);
-    $this->client->shouldReceive('requestQr')->once()->andThrow(new RemoteFailure(RemoteFailure::UNAVAILABLE));
+    dv01ExpectObservations($this->client, $state, 3, readOnly: 1);
+    $this->client->shouldReceive('requestQr')->once()->ordered()->andThrow(new RemoteFailure(RemoteFailure::UNAVAILABLE));
+    $this->client->shouldReceive('requestQr')->once()->ordered()->andReturn(['outcome' => 'pending']);
 
     dv01ExpectFailure(fn () => app(ShowWhatsAppQrAction::class)->execute(), Failure::OUTCOME_UNKNOWN);
-    dv01ExpectFailure(fn () => app(ShowWhatsAppQrAction::class)->execute(), Failure::OUTCOME_UNKNOWN);
-    dv01ExpectFailure(fn () => app(DisconnectWhatsAppAction::class)->execute(new DisconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN);
-    $state = 'CONNECTED';
-    expect(app(GetWhatsAppStatusAction::class)->execute())->toEqual(new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Connected, null));
+    expect(app(GetWhatsAppStatusAction::class)->execute())->toBe(WhatsAppAccountStatus::Connecting)
+        ->and(app(ShowWhatsAppQrAction::class)->execute())->toEqual(new WhatsAppQrResultDTO('pending', null))
+        ->and($integration->refresh()->getAttributes())->toEqual($before);
 });
 
-it('does not keep a pending marker after a definitive rejection', function () {
+it('reports a definitive rejection without preventing further status checks', function () {
     ($this->seedAssistant)();
     $state = 'CONNECTED';
     dv01ExpectObservations($this->client, $state, 2, readOnly: 1);
     $this->client->shouldReceive('disconnect')->once()->andThrow(new RemoteFailure(RemoteFailure::UNAUTHORIZED, DV01_CORRELATION));
 
     dv01ExpectFailure(fn () => app(DisconnectWhatsAppAction::class)->execute(new DisconnectWhatsAppDTO(true)), RemoteFailure::UNAUTHORIZED, DV01_CORRELATION);
-    expect(app(GetWhatsAppStatusAction::class)->execute())->toEqual(new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Connected, null));
+    expect(app(GetWhatsAppStatusAction::class)->execute())->toBe(WhatsAppAccountStatus::Connected);
 });
-
-it('preserves unresolved legacy generation markers without inferring a transition', function () {
-    ($this->useFileLifecycleLock)();
-    ($this->seedAssistant)();
-    $state = 'CONNECTED';
-    dv01ExpectObservations($this->client, $state, 2, readOnly: 1);
-    File::ensureDirectoryExists(config('gateway.lifecycle_path'));
-    $path = config('gateway.lifecycle_path').'/'.dv01Scope().'.json';
-    File::put($path, '{"generation":42,"operation":"reconnect"}');
-
-    expect(app(GetWhatsAppStatusAction::class)->execute())->toEqual(new WhatsAppStatusResultDTO(WhatsAppAccountStatus::Connected, 'reconnect'));
-    dv01ExpectFailure(fn () => app(DisconnectWhatsAppAction::class)->execute(new DisconnectWhatsAppDTO(true)), Failure::OUTCOME_UNKNOWN);
-    expect(File::get($path))->toBe('{"generation":42,"operation":"reconnect"}');
-});
-
-it('fails closed for an unavailable coordination directory or malformed marker', function (bool $corruptMarker) {
-    ($this->useFileLifecycleLock)();
-    $this->client->shouldNotReceive('requestQr');
-    if ($corruptMarker) {
-        ($this->seedAssistant)();
-        $state = 'DISCONNECTED';
-        dv01ExpectObservations($this->client, $state, 1);
-        File::ensureDirectoryExists(config('gateway.lifecycle_path'));
-        File::put(config('gateway.lifecycle_path').'/'.dv01Scope().'.json', '{"operation":"qr"}');
-    } else {
-        File::put(config('gateway.lifecycle_path'), 'not a directory');
-    }
-    dv01ExpectFailure(fn () => app(ShowWhatsAppQrAction::class)->execute(), Failure::COORDINATION_UNAVAILABLE);
-})->with([true, false]);

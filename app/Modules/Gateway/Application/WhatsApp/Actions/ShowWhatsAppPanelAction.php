@@ -7,21 +7,18 @@ namespace App\Modules\Gateway\Application\WhatsApp\Actions;
 use App\Modules\Gateway\Application\Contracts\GatewayProjectSettingsClientInterface;
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException;
 use App\Modules\Gateway\Application\Exceptions\GatewayLifecycleException;
-use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\ShowWhatsAppPanelDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppPanelMcpSettingsDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppPanelResultDTO;
-use App\Modules\Gateway\Application\WhatsApp\DTOs\WhatsAppStatusResultDTO;
-use App\Modules\Gateway\Application\WhatsApp\Services\ChangeWhatsAppConnection;
+use App\Modules\Gateway\Application\WhatsApp\Services\GatewayAssistantContext;
 use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
-use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
 
 final readonly class ShowWhatsAppPanelAction
 {
     public function __construct(
         private GatewayIntegrationRepositoryInterface $integrations,
         private GatewayProjectSettingsClientInterface $settings,
-        private ChangeWhatsAppConnection $connection,
+        private GatewayAssistantContext $assistant,
     ) {}
 
     public function execute(ShowWhatsAppPanelDTO $dto): WhatsAppPanelResultDTO
@@ -31,11 +28,7 @@ final readonly class ShowWhatsAppPanelAction
         $status = null;
         if ($tab === 'whatsapp' && $configuration['account_selected']) {
             try {
-                $status = $this->connection->withStatus(
-                    static fn (GatewayAssistantConfiguration $configuration, string $scope, WhatsAppAccountStatus $state, ?array $pending): WhatsAppStatusResultDTO
-                        => new WhatsAppStatusResultDTO($state, $pending['operation'] ?? null),
-                    readOnly: true,
-                );
+                $status = $this->assistant->status($this->assistant->selected());
             } catch (GatewayLifecycleException) {
                 // Without a verified status, the browser must not offer lifecycle mutations.
             }

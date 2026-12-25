@@ -12,6 +12,7 @@ use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
 use App\Modules\Gateway\Domain\Entities\GatewayAssistantRegistration;
 use App\Modules\Gateway\Domain\Enums\WhatsAppAccountStatus;
 use App\Modules\Gateway\Domain\Enums\WhatsAppProvider;
+use Closure;
 use Throwable;
 
 /** Loads server-held assistant scope and projects trusted client results. */
@@ -57,10 +58,12 @@ final readonly class GatewayAssistantContext
         );
     }
 
-    /** Preserve the legacy scope and its records; they cannot be reconciled by generation. */
-    public static function scope(GatewayAssistantConfiguration $configuration): string
+    public function selectedForChange(): GatewayAssistantConfiguration
     {
-        return hash('sha256', $configuration->gateway_project_id."\0".strtolower($configuration->gateway_account_id ?? ''));
+        $configuration = $this->selected();
+        $this->projectIdentity($configuration);
+
+        return $configuration;
     }
 
     public function projectIdentity(GatewayAssistantConfiguration $configuration): string
@@ -88,6 +91,22 @@ final readonly class GatewayAssistantContext
     public static function clientFailure(GatewayAssistantException $failure): Failure
     {
         return new Failure($failure->reason, $failure->correlation_id);
+    }
+
+    /**
+     * @template T
+     * @param Closure(): T $send
+     * @return T
+     */
+    public function sendChange(Closure $send): mixed
+    {
+        try {
+            return $send();
+        } catch (GatewayAssistantException $failure) {
+            throw self::mayHaveMutated($failure)
+                ? new Failure(Failure::OUTCOME_UNKNOWN, $failure->correlation_id)
+                : self::clientFailure($failure);
+        }
     }
 
     public static function mayHaveMutated(GatewayAssistantException $failure): bool

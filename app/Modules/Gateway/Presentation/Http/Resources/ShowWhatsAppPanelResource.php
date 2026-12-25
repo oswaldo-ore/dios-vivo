@@ -20,8 +20,7 @@ final class ShowWhatsAppPanelResource extends JsonResource
                 'configured' => $this->resource->configured,
                 'account_selected' => $this->resource->account_selected,
                 'tab' => $this->resource->tab,
-                'state' => $this->resource->status?->state->value ?? 'UNKNOWN',
-                'pending' => $this->resource->status?->pending,
+                'state' => $this->resource->status?->value ?? 'UNKNOWN',
             ],
             'settings' => [
                 'mcp' => $mcp === null ? null : [
