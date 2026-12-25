@@ -18,10 +18,8 @@ use App\Modules\Gateway\Presentation\Http\Controllers\GetWhatsAppStatusControlle
 use App\Modules\Gateway\Presentation\Http\Controllers\ReconnectWhatsAppController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppPanelController;
 use App\Modules\Gateway\Presentation\Http\Controllers\ShowWhatsAppQrController;
-use App\Modules\Gateway\Presentation\Http\Controllers\ReceiveGatewayLinkController;
 use App\Modules\Gateway\Presentation\Http\Controllers\StartWhatsAppConnectionController;
 use App\Modules\Gateway\Presentation\Http\Controllers\UpdateGatewayProjectSettingsController;
-use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayLoginSession;
 use App\Modules\Gateway\Presentation\Http\Middleware\ProtectGatewayWhatsAppResponse;
 use App\Modules\Gateway\Presentation\Http\Middleware\RequireEnabledGatewayAdministrator;
 use Illuminate\Support\Facades\Auth;
@@ -40,14 +38,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/',function(){
     return redirect('admin/');
 });
-Route::get('/gateway/link', ReceiveGatewayLinkController::class)
-    ->middleware([ProtectGatewayLoginSession::class, 'throttle:10,1'])
-    ->name('gateway.link')
-    ->block(10, 5);
-Route::post('/gateway/login', [LoginController::class, 'login'])
-    ->middleware(ProtectGatewayLoginSession::class)
-    ->name('gateway.login')
-    ->block(10, 5);
 Route::prefix('reporte')->group(function(){
     Route::get('/',[BusinessController::class,"showReportPublic"])->name('report.public');
 });

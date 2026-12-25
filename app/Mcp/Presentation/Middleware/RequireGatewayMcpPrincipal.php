@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Modules\Gateway\Application\Contracts\GatewayDelegatedTokenStoreInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayTechnicalPrincipalResolverInterface;
-use App\Modules\Gateway\Application\Login\DTOs\GatewayDelegatedPrincipalDTO;
+use App\Modules\Gateway\Application\Mcp\DTOs\GatewayDelegatedPrincipalDTO;
 use App\Modules\Gateway\Application\TechnicalTokens\DTOs\GatewayTechnicalPrincipalDTO;
 use Closure;
 use Illuminate\Http\Request;

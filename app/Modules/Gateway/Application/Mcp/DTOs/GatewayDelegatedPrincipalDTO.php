@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Gateway\Application\Login\DTOs;
+namespace App\Modules\Gateway\Application\Mcp\DTOs;
 
 use App\Modules\Accounts\Domain\Contracts\GatewayFinancialActor;
 use App\Shared\DTOs\BaseDTO;

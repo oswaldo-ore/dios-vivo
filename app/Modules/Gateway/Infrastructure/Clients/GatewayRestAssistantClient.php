@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Gateway\Infrastructure\Clients;
 
 use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
-use App\Modules\Gateway\Application\Contracts\GatewayLoginCallbackClientInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayProjectSettingsClientInterface;
 use App\Modules\Gateway\Application\Exceptions\GatewayAssistantException as Failure;
-use App\Modules\Gateway\Application\Login\DTOs\PendingGatewayLoginDTO;
-use App\Modules\Gateway\Application\Login\Enums\GatewayLoginOutcome;
 use App\Modules\Gateway\Application\Settings\DTOs\UpdateGatewayProjectSettingsDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\GatewayAssistantConfiguration;
 use App\Modules\Gateway\Domain\Enums\WhatsAppProvider;
@@ -23,7 +20,7 @@ use SensitiveParameter;
 use stdClass;
 use Throwable;
 
-final class GatewayRestAssistantClient implements GatewayAssistantClient, GatewayLoginCallbackClientInterface, GatewayProjectSettingsClientInterface
+final class GatewayRestAssistantClient implements GatewayAssistantClient, GatewayProjectSettingsClientInterface
 {
     private const ASSISTANT_ROUTES = [
         'projectIdentity' => ['GET', '/integration/project'],
@@ -41,57 +38,6 @@ final class GatewayRestAssistantClient implements GatewayAssistantClient, Gatewa
         private readonly LoggerInterface $logger,
         private readonly Repository $config,
     ) {}
-
-    public function deliver(PendingGatewayLoginDTO $delivery): GatewayLoginOutcome
-    {
-        $correlation = (string) Str::uuid();
-        try {
-            $token = $this->config->get('gateway.project_token');
-            $integration_id = $this->config->get('gateway.integration_id');
-            if (! is_string($token)
-                || strlen($token) < 32
-                || strlen($token) > 4096
-                || ! preg_match('/\A[A-Za-z0-9._~+\/-]+=*\z/', $token)
-                || ! is_string($integration_id)
-                || ! hash_equals($integration_id, $delivery->integration_id)
-                || ! GatewayAssistantResponse::isUuid($integration_id)) {
-                return GatewayLoginOutcome::Rejected;
-            }
-
-            [$origin, $curl] = $this->endpoint->target($correlation);
-            $url = $origin.'/api/v1/auth/callbacks/'.$integration_id;
-            $pending = $this->http->createPendingRequest()
-                ->withToken($token)
-                ->withHeaders([
-                    'Accept' => 'application/json',
-                    'Accept-Encoding' => 'identity',
-                ])
-                ->withBody($delivery->request_body, 'application/json')
-                ->withoutRedirecting()
-                ->setHandler(function (#[SensitiveParameter] RequestInterface $request) use ($url, $curl, $correlation) {
-                    return $this->endpoint->transfer($request, $url, $curl, $correlation);
-                });
-
-            $response = $pending->send('POST', $url);
-            if ($response->status() === 204) {
-                return GatewayLoginOutcome::Delivered;
-            }
-            if ($response->status() === 503) {
-                return GatewayLoginOutcome::Transient;
-            }
-            if ($response->status() === 410) {
-                return GatewayLoginOutcome::Expired;
-            }
-
-            return GatewayLoginOutcome::Rejected;
-        } catch (Failure $failure) {
-            return $failure->reason === Failure::UNAVAILABLE
-                ? GatewayLoginOutcome::Transient
-                : GatewayLoginOutcome::Rejected;
-        } catch (Throwable) {
-            return GatewayLoginOutcome::Transient;
-        }
-    }
 
     public function create(GatewayAssistantConfiguration $configuration): array
     {

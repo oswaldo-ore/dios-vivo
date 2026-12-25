@@ -10,7 +10,7 @@ Consolidate the new Gateway-backed WhatsApp assistant integration in Dios Vivo a
 
 - New Dios Vivo integration under `app/Modules/Gateway`: WhatsApp administration, its Gateway REST client, configuration, routes, panel, JS and direct tests.
 - Six operations: create account, show account, show QR, show status, disconnect and reconnect.
-- The Dios Vivo panel exposes only WhatsApp and MCP configuration. Login, catalog and agent settings are no longer panel capabilities; the delegated sign-in and callback remain separate.
+- The Dios Vivo panel exposes only WhatsApp and MCP configuration. Login, catalog and agent settings are no longer panel capabilities. The delegated browser handoff and callback client have been retired separately.
 - Correct Action/Repository/DTO/Request/Resource/Controller boundaries, client transport, security, error handling and UI state.
 - File-by-file disposition inventory for every candidate.
 - Compatibility with actual Gateway routes, DTOs, authentication and errors. Gateway is external and read-only; this plan never changes its repository.

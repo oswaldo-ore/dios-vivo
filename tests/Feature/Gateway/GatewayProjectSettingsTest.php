@@ -261,12 +261,13 @@ it('requires authentication, enabled administration and CSRF for MCP settings wr
     Http::assertNothingSent();
 });
 
-it('removes the former panel write routes while retaining delegated login', function () {
+it('does not expose former panel write routes or the delegated login handoff', function () {
     $this->actingAs($this->admin);
     foreach (['login', 'agent'] as $section) {
         $this->putJson('/admin/gateway/settings/'.$section)->assertNotFound();
     }
 
-    expect(\Illuminate\Support\Facades\Route::has('gateway.login'))->toBeTrue();
+    $this->getJson('/gateway/link')->assertNotFound();
+    $this->postJson('/gateway/login')->assertNotFound();
     Http::assertNothingSent();
 });

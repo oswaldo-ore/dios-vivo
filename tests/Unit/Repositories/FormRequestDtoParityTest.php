@@ -11,8 +11,6 @@ use App\Modules\Accounts\Application\Users\DTOs\UpdateUserDTO;
 use App\Modules\Accounts\Application\Users\DTOs\ChangeOwnPasswordDTO;
 use App\Modules\Finance\Application\Movements\DTOs\RegisterMovementBatchDTO;
 use App\Modules\Finance\Domain\Enums\MovementType;
-use App\Modules\Gateway\Application\Login\DTOs\GatewayLoginContextDTO;
-use App\Modules\Gateway\Application\Login\DTOs\GatewayLoginLinkInputDTO;
 use App\Modules\Gateway\Application\Settings\DTOs\UpdateGatewayProjectSettingsDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\DisconnectWhatsAppDTO;
 use App\Modules\Gateway\Application\WhatsApp\DTOs\ReconnectWhatsAppDTO;
@@ -21,7 +19,6 @@ use App\Modules\Gateway\Presentation\Http\Requests\DisconnectWhatsAppRequest;
 use App\Modules\Gateway\Presentation\Http\Requests\ReconnectWhatsAppRequest;
 use App\Modules\Gateway\Presentation\Http\Requests\ShowWhatsAppPanelRequest;
 use App\Modules\Gateway\Presentation\Http\Requests\StartWhatsAppConnectionRequest;
-use App\Modules\Gateway\Presentation\Http\Requests\StoreGatewayLoginContextRequest;
 use App\Modules\Gateway\Presentation\Http\Requests\UpdateGatewayProjectSettingsRequest;
 use Illuminate\Container\Container;
 use Illuminate\Session\ArraySessionHandler;
@@ -232,52 +229,4 @@ it('maps only validated MCP settings and rejects blank credentials and query sel
     $invalid->after($request->after());
     expect($invalid->fails())->toBeTrue()
         ->and($invalid->errors()->has('request'))->toBeTrue();
-});
-
-it('preserves the order of the validated Gateway link fields in the DTO', function (): void {
-    $request = new StoreGatewayLoginContextRequest;
-    expect($request->messages())->toBe(GatewayLoginLinkInputDTO::messages());
-    $ids = [
-        '11111111-1111-4111-8111-111111111111',
-        '22222222-2222-4222-8222-222222222222',
-        '33333333-3333-4333-8333-333333333333',
-        '44444444-4444-4444-8444-444444444444',
-    ];
-    $challenge = str_repeat('A', 43);
-    $token = implode('.', ['gw1', ...$ids, $challenge]);
-    $request->query->set('token', $token);
-    $translator = new Translator(new ArrayLoader, 'en');
-    $validator = new Validator($translator, $request->validationData(), $request->rules());
-    $validator->after($request->after());
-    $request->setValidator($validator);
-
-    $dto = $request->toDto();
-
-    expect([$dto->project_id, $dto->integration_id, $dto->challenge_id, $dto->channel_identity_id])->toBe($ids)
-        ->and($dto->challenge)->toBe($challenge)
-        ->and(GatewayLoginContextDTO::rules())->toBe([]);
-
-    $request->query->set('extra', 'unused');
-    $modified = new Validator($translator, $request->validationData(), $request->rules());
-    $modified->after($request->after());
-    expect($modified->fails())->toBeTrue();
-
-    withFormRequestParityValidator(function () use ($token, $ids): void {
-        $prefix = implode('.', ['gw1', ...$ids]).'.';
-        $lastCanonical = $prefix.str_repeat('_', 42).'8';
-        expect(GatewayLoginLinkInputDTO::from(['token' => $token])->token)->toBe($token)
-            ->and(GatewayLoginLinkInputDTO::from(['token' => $lastCanonical])->token)->toBe($lastCanonical);
-
-        foreach ([
-            substr($token, 0, -1).'B',
-            substr($lastCanonical, 0, -1).'9',
-            substr($token, 0, -1),
-            $token.'=',
-            'gw2'.substr($token, 3),
-            str_replace($ids[0], 'not-a-uuid', $token),
-        ] as $invalid) {
-            expect(fn () => GatewayLoginLinkInputDTO::from(['token' => $invalid]))
-                ->toThrow(ValidationException::class, 'Invalid link.');
-        }
-    });
 });

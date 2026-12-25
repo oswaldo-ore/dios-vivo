@@ -18,20 +18,13 @@ use App\Modules\Finance\Infrastructure\Repositories\MovementSearchRepository;
 use App\Modules\Finance\Infrastructure\Repositories\MySqlIdempotencyRepository;
 use App\Modules\Gateway\Application\Contracts\GatewayAssistantClient;
 use App\Modules\Gateway\Application\Contracts\GatewayLifecycleLock;
-use App\Modules\Gateway\Application\Contracts\GatewayLoginContextStoreInterface;
-use App\Modules\Gateway\Application\Contracts\GatewayLoginCallbackClientInterface;
-use App\Modules\Gateway\Application\Contracts\GatewayLoginCallbackEncoderInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayProjectSettingsClientInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayDelegatedTokenStoreInterface;
-use App\Modules\Gateway\Application\Contracts\GatewayLoginCompletionClaimInterface;
 use App\Modules\Gateway\Application\Contracts\GatewayQrEncoder;
 use App\Modules\Gateway\Application\Contracts\GatewayTechnicalPrincipalResolverInterface;
 use App\Modules\Gateway\Domain\Contracts\GatewayIntegrationRepositoryInterface;
 use App\Modules\Gateway\Domain\Contracts\GatewayTechnicalTokenRepositoryInterface;
 use App\Modules\Gateway\Infrastructure\Adapters\FileGatewayLifecycleLock;
-use App\Modules\Gateway\Infrastructure\Adapters\EncryptedGatewayLoginContextStore;
-use App\Modules\Gateway\Infrastructure\Adapters\CacheGatewayLoginCompletionClaim;
-use App\Modules\Gateway\Infrastructure\Adapters\GatewayLoginCallbackEncoder;
 use App\Modules\Gateway\Infrastructure\Adapters\SanctumGatewayDelegatedTokenStore;
 use App\Modules\Gateway\Infrastructure\Adapters\SanctumGatewayTechnicalPrincipalResolver;
 use App\Modules\Gateway\Infrastructure\Adapters\GatewayQrImageEncoder;
@@ -66,11 +59,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(GatewayTechnicalTokenRepositoryInterface::class, SanctumGatewayTechnicalTokenRepository::class);
         $this->app->bind(GatewayTechnicalPrincipalResolverInterface::class, SanctumGatewayTechnicalPrincipalResolver::class);
         $this->app->bind(GatewayLifecycleLock::class, FileGatewayLifecycleLock::class);
-        $this->app->bind(GatewayLoginContextStoreInterface::class, EncryptedGatewayLoginContextStore::class);
-        $this->app->bind(GatewayLoginCallbackClientInterface::class, GatewayRestAssistantClient::class);
-        $this->app->bind(GatewayLoginCallbackEncoderInterface::class, GatewayLoginCallbackEncoder::class);
         $this->app->bind(GatewayDelegatedTokenStoreInterface::class, SanctumGatewayDelegatedTokenStore::class);
-        $this->app->bind(GatewayLoginCompletionClaimInterface::class, CacheGatewayLoginCompletionClaim::class);
         $this->app->bind(GatewayQrEncoder::class, GatewayQrImageEncoder::class);
     }
 
