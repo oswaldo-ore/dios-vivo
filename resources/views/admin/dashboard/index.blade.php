@@ -1,5 +1,7 @@
 @extends('layout.template')
 
+@include('admin.dashboard.table-styles')
+
 @section('page-menu-title')
     Dashboard
 @endsection
@@ -11,6 +13,10 @@
 @endsection
 
 @section('content')
+    @php
+        $formatDashboardAmount = static fn (float $amount): string =>
+            ($amount < 0 ? '-' : '') . $business->currency . ' ' . number_format(abs($amount), 2, '.', ',');
+    @endphp
     <h2 class="text-uppercase text-center fs-1 mb-5 text-gray-600">
         {{ $business->name == '' ? 'No se encuentra nombre de la empresa' : $business->name }} </h2>
     <div class="row mb-6 justify-content-center">
@@ -50,10 +56,8 @@
                                 class="fs-3 fw-bold  me-1 align-self-start {{ $year['total_year'] < 0 ? 'text-danger' : 'text-primary' }}">Bs.</span> --}}
                             <!--end::Currency-->
                             <!--begin::Amount-->
-                            <span data-kt-countup="true" data-kt-countup-value="{{ $year['total_year'] }}"
-                                data-kt-countup-prefix="{{ $business->currency }} "
-                                class="fs-2hx fw-bolder text-capitalize {{ $year['total_year'] < 0 ? 'text-danger' : 'text-primary' }} me-2 lh-1 "
-                                data-kt-countup-decimal-places="2">0</span>
+                            <span
+                                class="fs-2hx fw-bolder text-capitalize {{ $year['total_year'] < 0 ? 'text-danger' : 'text-primary' }} me-2 lh-1">{{ $formatDashboardAmount($year['total_year']) }}</span>
                             <!--end::Amount-->
                         </div>
                         <!--end::Info-->
@@ -106,10 +110,8 @@
                                     class="fs-3 fw-bold  me-1 align-self-start {{ $year['total_year'] < 0 ? 'text-danger' : 'text-primary' }}">Bs.</span> --}}
                                 <!--end::Currency-->
                                 <!--begin::Amount-->
-                                <span data-kt-countup="true" data-kt-countup-value="{{ $previousBalance->total }}"
-                                    data-kt-countup-prefix="{{ $business->currency }} "
-                                    class="fs-2hx fw-bolder text-capitalize {{ $previousBalance->total < 0 ? 'text-danger' : 'text-primary' }} me-2 lh-1 "
-                                    data-kt-countup-decimal-places="2">0</span>
+                                <span
+                                    class="fs-2hx fw-bolder text-capitalize {{ $previousBalance->total < 0 ? 'text-danger' : 'text-primary' }} me-2 lh-1">{{ $formatDashboardAmount($previousBalance->total) }}</span>
                                 <!--end::Amount-->
                             </div>
                             <!--end::Info-->
@@ -135,10 +137,8 @@
                             {{ $categories->name }}
                         </div>
                         <div class="card-toolbar">
-                            <div class="fs-5 badge text-capitalize {{ $categories->total_ingreso > 0 ? 'badge-primary' : 'badge-danger' }} "
-                                data-kt-countup="true" data-kt-countup-decimal-places="2"
-                                data-kt-countup-value="{{ $categories->total_ingreso }}"
-                                data-kt-countup-prefix="{{ $business->currency }}  ">Bs.
+                            <div class="fs-5 badge text-capitalize {{ $categories->total_ingreso > 0 ? 'badge-primary' : 'badge-danger' }}">
+                                {{ $formatDashboardAmount($categories->total_ingreso) }}
                             </div>
                         </div>
                     </div>

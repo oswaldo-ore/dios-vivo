@@ -1,5 +1,7 @@
 @extends('layout.template')
 
+@include('admin.book.format-number')
+
 @section('page-menu-title')
     Dashboard
 @endsection
