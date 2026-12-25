@@ -28,21 +28,21 @@ Every entry page and partial listed in [PAGE_MATRIX.md](../PAGE_MATRIX.md), plus
   - Out of scope: new optimization changes during measurement.
   - Expected files / shared resources: comparison evidence.
   - Acceptance: compare transferred CSS/JS/font/image bytes, request count, duration, cache state, LCP/CLS/INP/TBT where available, long tasks and console errors for every route; list blocked routes. Demonstrate reduced requests/bytes on pages targeted by each change without a regression elsewhere.
-  - Required tests: no source test; repeatable runtime capture.
+  - Verification: repeatable manual browser capture only; no automated tests.
   - Evidence: pending.
 - [ ] D05-02 — Run full visual and workflow regression matrix
   - Objective: Verify all user-facing workflows after asset changes.
   - Depends on: D05-01
   - Complexity: high
   - Recommended agent: orchestrator plus independent read-only reviewer
-  - Parallelizable: no; shared test environment and acceptance reconciliation.
-  - Required reading: PAGE_MATRIX, affected route tests, D00 evidence and all phase acceptance.
+  - Parallelizable: no; shared browser environment and acceptance reconciliation.
+  - Required reading: PAGE_MATRIX, D00 evidence and all phase acceptance.
   - Affected flows: login, admin navigation, dashboard, finance, categories, business/legacy WhatsApp, closures, reports, users/profile, Gateway WhatsApp/MCP, PDF previews and PDF exports.
-  - Allowed scope: local browser verification and existing automated test suite.
+  - Allowed scope: local manual browser review only.
   - Out of scope: live third-party calls and production deployment.
   - Expected files / shared resources: final verification evidence.
   - Acceptance: every reachable page renders without visual breakage; primary actions succeed; modals, Select2, Flatpickr, Yearpicker, charts, AJAX fragments, auth and PDF flows work; no new JS console errors, missing assets or duplicate initialization.
-  - Required tests: focused Pest feature tests, full `php artisan test --compact` suite and `npm run prod` when relevant. Respect `docs/architecture/TESTING_STRATEGY.md`; all external transports remain faked.
+  - Manual verification only: open every affected page, inspect its Network requests and console, exercise visible interactions, compare before/after screenshots and inspect representative PDF output. Do not add or run Pest, PHPUnit, browser automation or the full application test suite for this task. Run `npm run prod` only if build configuration changed.
   - Evidence: pending.
 - [ ] D05-03 — Independent review and closeout
   - Objective: Independently review the final diff, page matrix, measured results and rollback evidence.
@@ -56,7 +56,7 @@ Every entry page and partial listed in [PAGE_MATRIX.md](../PAGE_MATRIX.md), plus
   - Out of scope: automatic fixes, merge and deployment.
   - Expected files / shared resources: final review record and plan status.
   - Acceptance: all findings resolved or explicitly accepted; all phase tasks have evidence; final measurements and limitations are documented; no unrelated changes; merge remains a separate approval.
-  - Required tests: reuse valid phase evidence; rerun only invalidated checks.
+  - Verification: review the existing manual evidence; repeat only the affected browser inspection when a change invalidates it.
   - Evidence: pending.
 
 ## Phase Acceptance

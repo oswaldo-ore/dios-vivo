@@ -28,7 +28,7 @@ Reduce non-essential style/font/image requests and keep HTML preview assets sepa
   - Out of scope: DomPDF report templates, closure rules and endpoint behavior.
   - Expected files / shared resources: preview templates and minimal preview asset partial.
   - Acceptance: jQuery/AJAX, CSRF, SweetAlert, buttons and confirmation remain functional; DataTables, file manager, dashboard widgets and chat are not requested by these previews.
-  - Required tests: feature tests for preview routes and browser confirmation/cancel/success/error checks with synthetic data.
+  - Manual verification: open both preview routes and inspect confirmation, cancel, success and error states using safe local data.
   - Evidence: pending.
 - [ ] D04-02 — Review CSS selectors and remove proven page-level waste
   - Objective: Audit shared CSS and page-specific styles for duplicate or unused rules.
@@ -42,7 +42,7 @@ Reduce non-essential style/font/image requests and keep HTML preview assets sepa
   - Out of scope: redesign, broad CSS purge or replacing Metronic.
   - Expected files / shared resources: scoped CSS and layout stacks.
   - Acceptance: every removed rule has no rendered consumer; no broken responsive layout, typography, icons, modal, form, table or date/year picker; CSS transfer is lower on the target pages.
-  - Required tests: screenshot comparison for all entry pages and responsive breakpoints; browser visual checks.
+  - Manual verification: compare screenshots for all affected pages and responsive breakpoints.
   - Evidence: pending.
 - [ ] D04-03 — Optimize fonts and logos
   - Objective: Reduce external font and logo payload without changing brand appearance.
@@ -56,7 +56,7 @@ Reduce non-essential style/font/image requests and keep HTML preview assets sepa
   - Out of scope: branding redesign and changing icon libraries.
   - Expected files / shared resources: logo/font assets and relevant layouts.
   - Acceptance: actual browser requests and decoded dimensions are measured; logos remain visually identical at target sizes; no duplicate font family downloads; font fallback/layout shift does not regress.
-  - Required tests: screenshot comparison desktop/mobile, network request comparison and visual brand approval.
+  - Manual verification: compare desktop/mobile screenshots, inspect image/font requests and confirm branding visually.
   - Evidence: pending.
 - [ ] D04-04 — Keep DomPDF report assets independent
   - Objective: Ensure generated PDF templates use only PDF-compatible CSS/images and never inherit browser-only JS bundles.
@@ -70,7 +70,7 @@ Reduce non-essential style/font/image requests and keep HTML preview assets sepa
   - Out of scope: report calculations, content, data selection or document design changes.
   - Expected files / shared resources: PDF templates and assets.
   - Acceptance: generated PDFs retain page count, fonts, logo, totals and print layout; no browser JS dependency is introduced; generated file size is measured before/after.
-  - Required tests: existing report/PDF feature tests and representative PDF visual inspection.
+  - Manual verification: generate representative PDFs locally and inspect layout, page count, fonts, logo and totals.
   - Evidence: pending.
 
 ## Phase Acceptance

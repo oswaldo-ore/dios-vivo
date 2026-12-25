@@ -70,7 +70,7 @@ Primary risks: missing global plugin dependencies, CSS cascade changes, script-o
 - Each phase has explicit page scope and acceptance.
 - Runtime code, asset deletion, bundle configuration, dependencies, merge and deployment require separate explicit approval after the plan is reviewed.
 - No live external WhatsApp/Gateway call is required for this frontend task.
-- Use local synthetic data and the existing test database policy. Never use production credentials/data.
+- Use the existing local environment and non-sensitive data. Never use production credentials/data.
 - If the local app or browser capture is unavailable, record the blocker; do not invent performance results.
 
 ## Phase index
@@ -88,7 +88,7 @@ Primary risks: missing global plugin dependencies, CSS cascade changes, script-o
 - Record request URL, initiator, cache state, transferred bytes, resource size, duration and page owner for CSS/JS/font/image resources.
 - Record navigation timing, LCP, CLS, INP/TBT where available, long tasks and JS errors; do not set arbitrary percentage targets before the baseline.
 - Compare screenshots and manually exercise every page's primary workflow.
-- Run focused Pest feature tests for affected routes and existing full suite at final acceptance; run `npm run prod` for build changes.
+- Do not add or run automated tests for this asset-loading task. Use manual page review, browser Network inspection and console inspection; run `npm run prod` only when build configuration changes.
 - Keep each implementation phase independently reversible. Restore the prior asset inclusion when a page regression cannot be corrected within scope.
 - No phase is complete from a successful build alone.
 

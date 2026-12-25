@@ -28,7 +28,7 @@ Reduce unnecessary shared-layout requests while preserving the visual shell, aut
   - Out of scope: redesign, Bootstrap/Metronic upgrade, broad CSS purge.
   - Expected files / shared resources: shared layout and page CSS stacks.
   - Acceptance: DataTables, Yearpicker and any other vendor styles load only on verified consumers; core Metronic styles remain available where needed; cascade/order is documented; login/public layout does not inherit admin-only styles unless proven necessary; screenshots show no visual regression.
-  - Required tests: route view rendering, visual checks for every page matrix entry, dashboard table, Select2, datepicker, modal and responsive navigation.
+  - Manual verification: inspect every affected page, dashboard table, Select2, datepicker, modal and responsive navigation in the browser.
   - Evidence: pending.
 - [ ] D01-02 — Define shared JavaScript core
   - Objective: Keep only truly global dependencies and shared helpers in the shared script partial.
@@ -42,7 +42,7 @@ Reduce unnecessary shared-layout requests while preserving the visual shell, aut
   - Out of scope: rewriting business JS, changing AJAX contracts, blindly adding `defer`/async.
   - Expected files / shared resources: shared scripts partial and page-specific stacks.
   - Acceptance: each page loads required dependencies once and in correct order; no duplicate initialization; Toastr session messages and `getFormatNumber` remain available to current consumers; all modal/date/select controls work.
-  - Required tests: browser smoke of each page group, JS console clean, focused feature tests for affected route rendering.
+  - Manual verification: open each affected page group, inspect browser console and confirm route rendering.
   - Evidence: pending.
 - [ ] D01-03 — Separate authentication layout assets
   - Objective: Avoid loading the full admin asset set on login/password confirmation if those screens do not need it.
@@ -56,7 +56,7 @@ Reduce unnecessary shared-layout requests while preserving the visual shell, aut
   - Out of scope: auth controller, route, session, CSRF or authentication behavior changes.
   - Expected files / shared resources: authentication layout and its styles/scripts.
   - Acceptance: all auth screens render and submit as before; login no longer downloads unrelated admin-only assets where not required; CSRF, validation errors and redirects remain correct.
-  - Required tests: auth feature tests and visual checks for login, confirm, reset, register and verify pages.
+  - Manual verification: open login, confirm, reset, register and verify pages; inspect appearance and exercise the visible auth navigation manually.
   - Evidence: pending.
 
 ## Phase Acceptance

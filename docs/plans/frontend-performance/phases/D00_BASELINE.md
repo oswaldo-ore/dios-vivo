@@ -7,7 +7,7 @@ Establish a reproducible performance and behavior baseline before any runtime ch
 ## Prerequisites
 
 - Use the current local Dios Vivo environment with synthetic or non-sensitive data.
-- Confirm exact `main`/feature commit under test and clean working state.
+- Confirm exact `main`/feature commit under review and clean working state.
 - No code or asset changes in this phase.
 
 ## Affected components
@@ -28,7 +28,7 @@ All 56 Blade views, `routes/web.php`, controllers returning those views, shared 
   - Out of scope: source changes, production access, real WhatsApp/Gateway requests, secrets or production data.
   - Expected files / shared resources: evidence under local task notes or an approved evidence location; do not commit HAR files containing cookies/tokens.
   - Acceptance: for each entry route, record CSS/JS/font/image request URL, initiator, resource size, transferred size, duration, cache status, console errors and screenshot. Record LCP/CLS and available INP/TBT/long-task metrics under consistent conditions. Mark routes that cannot be run and why.
-  - Required tests: no source tests; runtime capture only.
+  - Verification: manual browser capture only; no automated tests.
   - Evidence: pending.
 - [ ] D00-02 — Verify route, view, include and dynamic-fragment consumers
   - Objective: Complete reverse-reference mapping for all page-specific and shared resources.
@@ -42,7 +42,7 @@ All 56 Blade views, `routes/web.php`, controllers returning those views, shared 
   - Out of scope: deleting files or changing routes.
   - Expected files / shared resources: update the plan matrix only if source evidence requires it; preserve current baseline.
   - Acceptance: every entry page has a verified route/controller/view mapping; every pushed CSS/JS asset has a list of actual DOM consumers; dynamic partials and recursive includes are mapped; disabled/unreachable views are explicitly identified; unknown consumers remain marked unknown.
-  - Required tests: none; source and runtime evidence.
+  - Verification: source tracing and manual runtime evidence only.
   - Evidence: pending.
 - [ ] D00-03 — Confirm bundle composition and production delivery
   - Objective: Distinguish repository file sizes from actual production transfer and identify plugin dependencies.
@@ -56,7 +56,7 @@ All 56 Blade views, `routes/web.php`, controllers returning those views, shared 
   - Out of scope: changing dependencies or build configuration.
   - Expected files / shared resources: baseline evidence.
   - Acceptance: record raw size, compressed transferred size, source map output, cache headers, compression algorithm and the actual plugin/dependency map for global bundles. Do not assume a plugin is unused because a view does not import it directly.
-  - Required tests: current `npm run prod` may be run only as a baseline and must not overwrite tracked generated assets without approval.
+  - Verification: inspect existing production output; a build command is not required for this read-only phase.
   - Evidence: pending.
 
 ## Phase Acceptance

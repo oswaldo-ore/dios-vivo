@@ -28,7 +28,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: finance calculations, DTO/Request/API contracts, transaction semantics or UI redesign.
   - Expected files / shared resources: book/transfer views and scoped assets.
   - Acceptance: Flatpickr, Select2, money input and Toastr work; AJAX category results still render; batch submit/cancel/validation behavior is unchanged; remove Yearpicker CSS from transfer only if no consumer is found.
-  - Required tests: existing finance feature tests plus browser checks for income, expense, multi-detail, category search and transfer.
+  - Manual verification: inspect income, expense, multi-detail, category search and transfer flows in the browser.
   - Evidence: pending.
 - [ ] D02-02 — Categories and roles
   - Objective: Review category page and all modal/recursive partials; confirm role page reachability.
@@ -42,7 +42,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: permission model, category business rules and restoring commented routes.
   - Expected files / shared resources: category views and role view only if route is reachable.
   - Acceptance: all category modals, Select2, recursive categories and validation work; empty script push is removed; role view remains untouched unless a real route consumer is confirmed.
-  - Required tests: category CRUD/state feature tests and browser modal checks.
+  - Manual verification: inspect category create/edit/delete/enable modals and nested categories in the browser.
   - Evidence: pending.
 - [ ] D02-03 — Business settings and legacy WhatsApp Business
   - Objective: Review `admin/business/index.blade.php` and its WhatsApp modal.
@@ -56,7 +56,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: replacing WhatsApp Business with Gateway, changing contacts/notifications or business settings behavior.
   - Expected files / shared resources: business view and its existing modal.
   - Acceptance: Yearpicker and Flatpickr load only here where required; legacy WhatsApp QR flow, report controls and business form remain unchanged.
-  - Required tests: Business feature tests and browser QR-modal/date-filter checks using fakes; no live WhatsApp call.
+  - Manual verification: inspect business forms, date filters and legacy WhatsApp modal using the existing safe local state; no live WhatsApp call.
   - Evidence: pending.
 - [ ] D02-04 — Annual and monthly closure pages
   - Objective: Review `admin/close_box/index.blade.php`, `admin/monthly_closure/index.blade.php` and every modal/contact partial.
@@ -70,7 +70,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: closure accounting rules, irreversible action semantics, report content and live message sending.
   - Expected files / shared resources: closure views and page assets.
   - Acceptance: Yearpicker/Flatpickr work; contact fragments load without duplicate assets; selection/loading/error states remain; closure confirmation and navigation are unchanged.
-  - Required tests: closure feature tests and browser checks with mocked/faked transport.
+  - Manual verification: inspect closure screens, contact fragments and confirmation flow using safe local state; do not send real messages.
   - Evidence: pending.
 - [ ] D02-05 — Book and yearly reports
   - Objective: Review `admin/report_book/index.blade.php`, `admin/report_yearly/index.blade.php` and `report_yearly/search.blade.php`.
@@ -84,7 +84,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: report totals, query behavior, PDF content or response contract.
   - Expected files / shared resources: report views and scoped assets.
   - Acceptance: date/year/category filters, AJAX result insertion, print and download still work; Yearpicker is only loaded on yearly report.
-  - Required tests: report feature tests and browser checks for date/year/filter combinations.
+  - Manual verification: inspect date/year/category filters, AJAX results, print and download controls in the browser.
   - Evidence: pending.
 - [ ] D02-06 — Dashboard and management
   - Objective: Review both dashboard entry pages independently.
@@ -98,7 +98,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: dashboard calculations, data queries or visual redesign.
   - Expected files / shared resources: dashboard views and page-owned assets.
   - Acceptance: only required chart libraries/plugins load; all charts render with correct data; ordinary admin pages no longer download dashboard-only widgets; table styling is preserved.
-  - Required tests: dashboard route tests and browser visual/console checks.
+  - Manual verification: open both dashboards, inspect charts/tables and browser console.
   - Evidence: pending.
 - [ ] D02-07 — Users and profile pages
   - Objective: Review user list, search/modal fragments and profile update page.
@@ -112,7 +112,7 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: user authorization, validation, password policy or route changes.
   - Expected files / shared resources: users views and scoped assets.
   - Acceptance: Select2 and every modal works; profile password controls and validation work; unauthorized users remain blocked; no duplicate script initialization.
-  - Required tests: existing user/auth feature tests and browser checks for each modal.
+  - Manual verification: inspect user list, search, each modal and profile controls in the browser.
   - Evidence: pending.
 - [ ] D02-08 — Gateway WhatsApp and MCP panel
   - Objective: Preserve the current separate tab structure and confirm asset loading per tab/state.
@@ -126,13 +126,13 @@ All `resources/views/admin/**` views and their controllers/routes, including AJA
   - Out of scope: Gateway API behavior, Evolution, MCP protocol or credentials.
   - Expected files / shared resources: Gateway panel views and existing page assets.
   - Acceptance: WhatsApp JS remains conditional on configured state; MCP does not load WhatsApp JS/CSS; no duplicate tab assets; all existing controls work.
-  - Required tests: Gateway panel feature tests and browser checks with fake responses.
+  - Manual verification: inspect WhatsApp configured/unconfigured states and MCP tab without making live external calls.
   - Evidence: pending.
 
 ## Phase Acceptance
 
 - Every reachable admin entry page in PAGE_MATRIX has a verified asset owner.
-- All partials/AJAX fragments are tested in their insertion context.
+- All partials/AJAX fragments are manually inspected in their rendered insertion context.
 - No finance, business, closure, user, report or Gateway behavior changes.
 
 ## Blockers

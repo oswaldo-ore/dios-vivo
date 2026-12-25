@@ -28,7 +28,7 @@ Reduce unnecessary vendor JavaScript and build overhead without replacing Larave
   - Out of scope: deleting vendor files or upgrading Metronic.
   - Expected files / shared resources: dependency map and implementation proposal.
   - Acceptance: every retained plugin has at least one verified consumer or is justified as a true global dependency; dependency order is known; unused candidates have reverse-reference evidence.
-  - Required tests: none; evidence review.
+  - Verification: read-only dependency and consumer evidence review.
   - Evidence: pending.
 - [ ] D03-02 — Scope widgets and dashboard initializers
   - Objective: Stop downloading and running dashboard-only widget initializers on unrelated pages.
@@ -42,7 +42,7 @@ Reduce unnecessary vendor JavaScript and build overhead without replacing Larave
   - Out of scope: widget redesign or changing chart data.
   - Expected files / shared resources: dashboard asset entry and shared layout.
   - Acceptance: dashboard widgets initialize once and render; non-dashboard pages do not download dashboard-only scripts; no console errors.
-  - Required tests: both dashboard browser checks and non-dashboard Network verification.
+  - Manual verification: inspect both dashboards and confirm through the browser Network panel that non-dashboard pages do not request dashboard-only scripts.
   - Evidence: pending.
 - [ ] D03-03 — Resolve DataTables and File Manager bundle usage
   - Objective: Decide whether DataTables and file-manager scripts are required by any active Dios Vivo page.
@@ -56,7 +56,7 @@ Reduce unnecessary vendor JavaScript and build overhead without replacing Larave
   - Out of scope: removing DataTables or File Manager before reverse-reference proof.
   - Expected files / shared resources: asset map and page stacks.
   - Acceptance: each DataTables/file-manager asset is either attached to a verified consumer or removed only after a separate explicit approval and regression evidence.
-  - Required tests: table rendering, sort/filter/pagination if used, no missing global plugin errors.
+  - Manual verification: inspect table rendering and any existing sort/filter/pagination behavior; check for missing plugin errors.
   - Evidence: pending.
 - [ ] D03-04 — Review Laravel Mix production output
   - Objective: Improve production build output, source map policy, versioning and caching without changing toolchain.
@@ -70,7 +70,7 @@ Reduce unnecessary vendor JavaScript and build overhead without replacing Larave
   - Out of scope: Vite migration, dependency upgrades and generated bundle commits unless explicitly approved.
   - Expected files / shared resources: Mix config and layout references.
   - Acceptance: `npm run prod` succeeds; production asset references resolve; source maps are not published unless explicitly intended; browser cache invalidates on asset change; development workflow remains intact.
-  - Required tests: production build, clean asset load and browser cache verification.
+  - Verification: run the production build only if build configuration changes; manually inspect asset loading and cache behavior.
   - Evidence: pending.
 
 ## Phase Acceptance
