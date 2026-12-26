@@ -4,7 +4,7 @@
 
 - users and related roles/permissions: same real identities; no new user table or copies of business users. Existing login remains the user authentication boundary.
 - gateway_integrations: project/account binding and WhatsApp lifecycle remain. Retire MCP-only token capabilities only after proven reference audit.
-- personal_access_tokens (Sanctum): identify the exact legacy gateway-technical and gateway-mcp PATs and owners; revoke only obsolete credentials after successful cutover proof, never unrelated tokens. Verify API/user and ordinary web behavior first.
+- personal_access_tokens (Sanctum): identify the exact legacy gateway-technical and gateway-mcp PATs and owners; rehearse revocation of only obsolete credentials in disposable fixtures after independent replacement proof, never unrelated tokens. Real revocation requires separately authorized production cutover after affected consumers are ready. Verify API/user and ordinary web behavior first.
 - MCP idempotency records, finance movements/categories and existing business data: unchanged.
 
 ## New data — Passport native
@@ -15,4 +15,4 @@ OAuth client registration is specific to the issuer and exact redirect URIs; sto
 
 ## Migration and rollback gates
 
-Package install and schema migration are D02 actions after D01 compatibility/owner acceptance. Inventory old and new schema, verify upgrade/rollback in disposable MySQL, no production execution. Do not delete historical migrations or drop the shared Sanctum token table. Revoke legacy credentials at retirement; credentials are not restored from backups. If rollback is required, restore only owned code/schema within the approved window and reissue credentials explicitly if needed; no unverified dual-auth fallback. Retain security logs without secrets.
+Package install and schema migration are D02 actions after D01 compatibility/owner acceptance. Inventory old and new schema, verify upgrade/rollback in disposable MySQL, no production execution. Do not delete historical migrations or drop the shared Sanctum token table. Rehearse legacy credential retirement on disposable data in D03/D04. Revoke real legacy credentials only during separately authorized production retirement after affected consumers are ready; credentials are not restored from backups. If rollback is required, restore only owned code/schema within the approved window and reissue credentials explicitly if needed; no unverified dual-auth fallback. Retain security logs without secrets.

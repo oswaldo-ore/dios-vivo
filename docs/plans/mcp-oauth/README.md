@@ -4,12 +4,12 @@
 
 ## Objective and requirements
 
-Replace the existing Gateway-specific dual-credential authentication on /mcp/dios-vivo with standard MCP OAuth user-delegated authorization, using Laravel MCP and Laravel Passport. Keep Dios Vivo an independent MCP server usable by any compatible client. The current AI Gateway is the AdonisJS repository, not the historical NestJS Gateway.
+Replace the existing Gateway-specific dual-credential authentication on /mcp/dios-vivo with standard MCP OAuth user-delegated authorization, using Laravel MCP and Laravel Passport. Keep Dios Vivo an independent MCP server usable by any compatible client. All four phases, including compatibility, implementation, cleanup and acceptance, are independent of any consumer repository, implementation status, deployment or release. Validate the replacement with a generic isolated MCP test client; real-consumer interoperability and production cutover are separate, owner-approved activities. The current AI Gateway is the AdonisJS repository, not the historical NestJS Gateway.
 
 - [ ] Existing web login authenticates the real user and resumes OAuth consent; the server validates the user and business permissions on every protected call.
 - [ ] Standard resource/authorization-server metadata, authorization-code grant with S256 PKCE, Bearer access tokens, provider-controlled expiry and optional refresh/rotation/revocation work with a generic MCP client.
 - [ ] Preserve the exact five-tool catalog, DTOs, finance Actions/repositories, idempotency, bounded reads, strict MCP validation, safe errors and existing WhatsApp/REST management.
-- [ ] Remove the legacy MCP-only technical/PAT contract and stale settings API after the replacement is proven. MCP tab remains informational and independent of a particular client.
+- [ ] Remove the legacy MCP-only technical/PAT contract and stale settings API after the replacement is proven on isolated fixtures. Real credential revocation and production cutover remain separately approved after affected consumers are ready. MCP tab remains informational and independent of a particular client.
 
 These are functional review items, not executable task checkboxes.
 
@@ -25,7 +25,7 @@ Reviewed 2026-12-26 against [Dios Vivo main 273964c](https://github.com/oswaldo-
 
 ## Solution
 
-Read [DECISIONS.md](DECISIONS.md) for library versions, compatibility and security choices; [DATA_MODEL.md](DATA_MODEL.md) for Passport-owned tables and legacy token retirement. Coordinate the contract with [AI Gateway F07](https://github.com/oswaldo-ore/ai-gateway/blob/main/docs/plans/mvp/stage-02-extensions/F07_DELEGATED_AUTH.md), but do not introduce Gateway-specific domain logic, OAuth callbacks or channel state in Dios Vivo.
+Read [DECISIONS.md](DECISIONS.md) for library versions, compatibility and security choices; [DATA_MODEL.md](DATA_MODEL.md) for Passport-owned tables and legacy token retirement. Freeze the server contract against the MCP OAuth standard and a generic isolated client, without introducing consumer-specific domain logic, proprietary OAuth callbacks or channel state in Dios Vivo.
 
 ## Exclusions
 
@@ -35,19 +35,19 @@ No finance refactor, role redesign, new users/memberships, new MCP tools, WhatsA
 
 | Phase | Dependency / outcome |
 | --- | --- |
-| [D01 — Compatibility](phases/D01_COMPATIBILITY.md) | Joint research with Gateway F07-01; freeze source-backed OAuth contract. |
-| [D02 — OAuth server](phases/D02_OAUTH_SERVER.md) | After both compatibility gates; implement Passport/MCP auth and preserve finance behavior. |
-| [D03 — Legacy cleanup](phases/D03_LEGACY_CLEANUP.md) | Only after D02 and Gateway F07-04 joined replacement proof (before production retirement). |
-| [D04 — Final acceptance](phases/D04_ACCEPTANCE.md) | After D03; regressions and release readiness, not deployment. |
+| [D01 — Compatibility](phases/D01_COMPATIBILITY.md) | Independent Laravel MCP/Passport compatibility and source-backed OAuth contract with a generic test client. |
+| [D02 — OAuth server](phases/D02_OAUTH_SERVER.md) | After D01; implement Passport/MCP auth and prove replacement with a generic isolated client. |
+| [D03 — Legacy cleanup](phases/D03_LEGACY_CLEANUP.md) | After D02 isolated replacement proof; remove obsolete code and rehearse retirement on disposable fixtures only. |
+| [D04 — Final acceptance](phases/D04_ACCEPTANCE.md) | After D03; independent regressions and release candidate acceptance, not deployment. |
 
-D02 and Gateway F07-02/03 may run independently after the shared gate. The joined proof uses the D02 replacement on isolated fixtures; D03 must not be a prerequisite for that proof. This avoids a cross-repo dependency cycle. Within this repo run serially because auth, providers, views and tests overlap.
+The only task dependencies are DV-OAUTH-01 → DV-OAUTH-02 → DV-OAUTH-03 → DV-OAUTH-04 and existing owner approval gates. Within this repo run serially because auth, providers, views and tests overlap. No consumer sign-off or integration proof blocks phase acceptance. Validate the complete replacement on disposable fixtures before deleting obsolete code; do not revoke real credentials or deploy the replacement until affected consumers are ready and the owner separately authorizes cutover.
 
 ## Verification and rollback
 
-Use current Pest/isolated MySQL strategy; fake external HTTP/Gateway/Evolution/AI, exercise real local protocol handlers and existing finance Actions. Targeted regressions per phase; full relevant suite once at final acceptance. No Docker per suite, live calls, actual user data or secrets. Separate owner approval for real WhatsApp E2E. Rehearse package migrations and rollback in a disposable DB; do not enable two auth mechanisms as an unnoticed fallback, drop historical migration files or delete unrelated data. Before production cutover confirm the compatible client, backups/rollback and token revocation inventory; obsolete tokens are not resurrected by rollback.
+Use current Pest/isolated MySQL strategy; fake external HTTP/Gateway/Evolution/AI, exercise real local protocol handlers and existing finance Actions. Targeted regressions per phase; full relevant suite once at final acceptance. No Docker per suite, live calls, actual user data or secrets. Separate owner approval for real WhatsApp E2E. Rehearse package migrations and rollback in a disposable DB; do not enable two auth mechanisms as an unnoticed fallback, drop historical migration files or delete unrelated data. Before separately authorized production cutover, verify affected consumers are ready, the compatible client, backups/rollback and exact real token revocation inventory; obsolete tokens are not resurrected by rollback. These operational checks do not block independent D04 acceptance.
 
 ## Current status and resume
 
-- Next eligible research task: DV-OAUTH-01; execution requires owner authorization. The F07-01 prerequisite F06-02 remains owned by Gateway.
+- Next eligible research task: DV-OAUTH-01; execution requires owner authorization. No consumer-owned task or phase is a prerequisite.
 - No task accepted. This plan does not supersede live middleware until replacement validation and cutover. Read AGENTS.md and applicable architecture/skill contracts before execution.
 - Evidence: [HISTORY.md](HISTORY.md). One cohesive commit per PR update; no merge/deployment implied.
