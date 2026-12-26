@@ -2,7 +2,7 @@
 
 **Status:** A00, G01–G07, revised D02, D03, D04, I02, I03 and I05 are accepted locally. I03 joined Gateway C03/MCP to Dios Vivo Sanctum/MCP over HTTP literal loopback. G07 verified the contraction on disposable PostgreSQL and retained the dependencies required by independent REST. I05 verified both projects with isolated databases and simulated services. The live HTTPS seam and owner-run O05 remain open.
 
-**Current Dios Vivo status:** The delegated browser handoff and callback client were retired. This plan records the historical delivery. WhatsApp, ordinary login and the existing MCP credential checks are independent.
+**Current Dios Vivo status:** The delegated browser handoff and callback client were retired. This plan records the historical delivery. WhatsApp, ordinary login and the existing MCP credential checks are independent. New work replaces the dual credential through the [standard MCP OAuth migration](../mcp-oauth/README.md); the existing contract stays active until the validated cutover. Do not restore the historical handoff.
 
 **Owner:** Dios Vivo coordinates this cross-repository plan; Gateway owns its runtime tasks. Each repository implements the same [shared contract](CONTRACTS.md). PRs [Gateway #2](https://github.com/oswaldo-ore/gateway/pull/2) and [Dios Vivo #5](https://github.com/oswaldo-ore/dios-vivo/pull/5) are evidence baselines, not merge prerequisites. The documentation branches remain at the pinned PR heads; local execution branches are recorded in A00.
 
