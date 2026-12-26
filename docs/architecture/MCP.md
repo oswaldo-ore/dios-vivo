@@ -22,6 +22,8 @@ SDK server/tool tests, HTTP authentication tests, synthetic DB fixtures and MCP 
 
 ## Gateway authentication and project administration
 
+**Current implementation until verified cutover:** the dual-credential contract below remains in force. New authentication work is governed by the [standard MCP OAuth migration](../plans/mcp-oauth/README.md), subject to its compatibility and approval gates; do not reintroduce the retired handoff. Update this current contract when the replacement is accepted. Gateway project REST and MCP user authorization remain separate.
+
 The [delegated authentication contract (C05)](../plans/gateway-delegated-authentication/CONTRACTS.md#c05--mcp-technical-and-delegated-credentials) requires two independent Sanctum credentials for every MCP RPC:
 
 - `X-Gateway-MCP-Token: <technicalCredential>` carries the integration-owned PAT in its established secret-only form, not the project REST token. It authenticates the bound Gateway project with `mcp:discover` for initialization and discovery or `mcp:call` for execution. It never identifies a financial actor.
